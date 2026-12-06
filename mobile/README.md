@@ -6,6 +6,9 @@ Hebrew (RTL) and English, dark and light themes.
 **Stack:** React Native + Expo (Expo Router) · Supabase (auth, Postgres + RLS, Edge Functions,
 storage) · RevenueCat (App Store / Google Play subscriptions) · Claude for the AI coach.
 
+> **מדריך הקמה בעברית, צעד-צעד:** [docs/SETUP-HE.md](docs/SETUP-HE.md)
+> Quick backend setup: `bash scripts/setup-backend.sh` (asks for your keys, then does §3 for you).
+
 | Free | Premium (29.90 ₪/mo · 199 ₪/yr, 7-day trial) | Coach (79.90 ₪/mo) |
 | --- | --- | --- |
 | 10 basic drills (text) | Full drill library with demo videos | Everything in Premium |
@@ -150,11 +153,16 @@ a free vs. premium comparison and links to the terms. It opens after the 3rd com
 ```bash
 npm i -g eas-cli
 eas login
-eas build:configure
-eas build --profile development --platform ios     # dev client for testing purchases
-eas build --profile production --platform all
+eas init
+eas build --profile preview --platform android     # installable APK for testers
+eas build --profile production --platform all      # store builds
 eas submit --platform ios   # / android
 ```
+
+Profiles are in `eas.json`. The `demo` profile sets `EXPO_PUBLIC_DEMO=1` (everything unlocked,
+premium catalog bundled, no server needed) — for showing the app only, never for the stores.
+Normal builds don't contain the premium catalog: the demo check is inlined at build time and
+the `require` is removed.
 
 Before release, set a real `ios.bundleIdentifier` / `android.package` in `app.json`
 (they are `com.example.ttcoach` now) and replace the placeholder icon and splash in
@@ -173,8 +181,9 @@ Before release, set a real `ios.bundleIdentifier` / `android.package` in `app.js
 
 This is a complete codebase, not a finished product. Still to do:
 
-- **Content:** 40 drills are included (10 free + 30 premium). The goal of 150+ drills and
-  the pro demo videos still need to be produced and added to the seed and the bucket.
+- **Content:** 152 drills are included (10 free + 142 premium) with text, tips and common
+  mistakes in both languages. The pro demo videos still need to be filmed and uploaded to the
+  `drill-videos` bucket (each drill's `videoPath` says where).
 - **Legal:** `src/content/legal.ts` holds Terms and Privacy **templates** with `[placeholders]`
   (company name, address, contact). Have a lawyer review them before release, and publish the
   same texts on a website (the stores require a privacy-policy URL).

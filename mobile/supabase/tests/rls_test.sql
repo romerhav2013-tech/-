@@ -61,20 +61,21 @@ end $$;
 insert into storage.objects (bucket_id, name) values ('drill-videos', 'fh/fh_line.mp4');
 
 -- 2. Premium drills: hidden from free users, visible to premium and coach; teasers for all.
+select count(*) as n_drills from public.drills \gset
 begin;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000a');
 select pg_temp.check((select count(*) from drills) = 0, 'free user sees no premium drills');
-select pg_temp.check((select count(*) from drill_teasers) = 30, 'free user sees teasers');
+select pg_temp.check((select count(*) from drill_teasers) = :n_drills, 'free user sees teasers');
 select pg_temp.check((select count(*) from storage.objects where bucket_id = 'drill-videos') = 0, 'free user cannot read videos');
 rollback;
 begin;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000b');
-select pg_temp.check((select count(*) from drills) = 30, 'premium user sees premium drills');
+select pg_temp.check((select count(*) from drills) = :n_drills, 'premium user sees premium drills');
 select pg_temp.check((select count(*) from storage.objects where bucket_id = 'drill-videos') = 1, 'premium user reads videos');
 rollback;
 begin;
 select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
-select pg_temp.check((select count(*) from drills) = 30, 'coach includes premium');
+select pg_temp.check((select count(*) from drills) = :n_drills, 'coach includes premium');
 rollback;
 
 -- 3. Session sync: allowed for premium, refused for free users.
