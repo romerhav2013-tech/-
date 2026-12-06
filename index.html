@@ -569,9 +569,15 @@ function loadState() {
   } catch (e) { console.warn('טעינה נכשלה', e); }
   return normalizeState({});
 }
+/** גישה בטוחה לאחסון — בחלק מהמסגרות/מצבי גלישה פרטית localStorage חסום וזורק שגיאה */
+function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+function lsSet(k, v) { try { localStorage.setItem(k, v); return true; } catch (e) { return false; } }
+function lsDel(k) { try { localStorage.removeItem(k); } catch (e) { } }
 function save() {
-  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
-  catch (e) { toast('שגיאה בשמירה — ייתכן שהאחסון מלא'); }
+  if (!lsSet(STORE_KEY, JSON.stringify(S)) && !save.warned) {
+    save.warned = true;
+    toast('שמירה מקומית לא זמינה — מומלץ לגבות לקובץ מההגדרות');
+  }
 }
 
 let S = loadState();   // מצב האפליקציה המלא (נשמר)
@@ -795,13 +801,13 @@ const TABS = [
   { id: 'library', label: 'תרגילים', svg: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
   { id: 'plans', label: 'תוכניות', svg: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' },
   { id: 'progress', label: 'התקדמות', svg: '<path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/>' },
-  { id: 'settings', label: 'הגדרות', svg: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>' },
+  { id: 'prefs', label: 'הגדרות', svg: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>' },
 ];
-const VIEW_TITLES = { home: 'מאמן טניס שולחן', library: 'ספריית תרגילים', plans: 'תוכניות אימון', planEdit: 'בניית תוכנית', progress: 'מעקב התקדמות', settings: 'הגדרות' };
+const VIEW_TITLES = { home: 'מאמן טניס שולחן', library: 'ספריית תרגילים', plans: 'תוכניות אימון', 'plan-edit': 'בניית תוכנית', progress: 'מעקב התקדמות', prefs: 'הגדרות' };
 let currentView = 'home';
 
 function renderTabbar() {
-  const active = currentView === 'planEdit' ? 'plans' : currentView;
+  const active = currentView === 'plan-edit' ? 'plans' : currentView;
   $('#tabbar').innerHTML = TABS.map(t =>
     `<button class="tab ${t.id === active ? 'active' : ''}" data-act="nav" data-view="${t.id}" aria-label="${t.label}">
        <svg viewBox="0 0 24 24">${t.svg}</svg><span>${t.label}</span></button>`).join('');
@@ -810,7 +816,7 @@ function route() {
   let v = (location.hash || '#home').slice(1);
   if (v === 'workout') v = 'home';
   if (!VIEWS[v]) v = 'home';
-  if (v === 'planEdit' && !draft) v = 'plans';
+  if (v === 'plan-edit' && !draft) v = 'plans';
   currentView = v;
   render();
 }
@@ -1111,7 +1117,7 @@ function openPlanDetail(id) {
 }
 function startEdit(plan, isNew) {
   draft = { id: plan.id, name: plan.name, desc: plan.desc || '', isNew, items: plan.items.map(x => ({ ...x })) };
-  closeSheet(); nav('planEdit');
+  closeSheet(); nav('plan-edit');
 }
 function stepper(i, f, val, step, unit) {
   return `<div class="stepper">
@@ -1175,7 +1181,7 @@ function savePlan() {
 /** "הוסף לתוכנית" מתוך ספריית התרגילים */
 function addToPlanFlow(drillId) {
   const d = getDrill(drillId);
-  if (draft) { draft.items.push(newItemFor(d)); closeSheet(); toast('נוסף לתוכנית בעריכה'); nav('planEdit'); return; }
+  if (draft) { draft.items.push(newItemFor(d)); closeSheet(); toast('נוסף לתוכנית בעריכה'); nav('plan-edit'); return; }
   openSheet(`${sheetHead('הוספה לתוכנית')}
     <p class="muted">להוסיף את "${esc(d.name)}" ל:</p>
     <div class="list">
@@ -1435,7 +1441,7 @@ async function wQuit() {
 function closeWorkout() {
   clearInterval(tickTimer); releaseWakeLock();
   if ('speechSynthesis' in window) speechSynthesis.cancel();
-  W = null; localStorage.removeItem(ACTIVE_KEY);
+  W = null; lsDel(ACTIVE_KEY);
   $('#workout').hidden = true; $('#workout').innerHTML = '';
   document.body.classList.remove('no-scroll');
 }
@@ -1444,7 +1450,7 @@ function closeWorkout() {
 function persistActive() {
   if (!W) return;
   try {
-    localStorage.setItem(ACTIVE_KEY, JSON.stringify({
+    lsSet(ACTIVE_KEY, JSON.stringify({
       plan: { id: W.planId, name: W.planName, items: W.items },
       idx: W.idx, results: W.results, startedAt: W.startedAt, totalSec: W.totalSec, done: W.phase === 'done',
     }));
@@ -1845,6 +1851,10 @@ function viewSettings() {
       <button class="btn" data-act="exportData">⬇️ ייצוא לקובץ JSON</button>
       <button class="btn" data-act="importData">⬆️ ייבוא מקובץ</button>
     </div>
+    <div class="btns" style="margin-top:10px">
+      <button class="btn btn-sm" data-act="backupText">📋 גיבוי כטקסט</button>
+      <button class="btn btn-sm" data-act="restoreText">📥 שחזור מטקסט</button>
+    </div>
     <button class="btn btn-danger btn-block" style="margin-top:12px" data-act="resetData">מחיקת כל הנתונים</button>
   </section>
   <p class="center muted small">מאמן טניס שולחן · עובד גם בלי חיבור לאינטרנט</p>`;
@@ -1866,24 +1876,51 @@ function applyTheme() {
   document.documentElement.dataset.theme = S.settings.theme;
   document.querySelector('meta[name=theme-color]').content = S.settings.theme === 'light' ? '#f2f4f7' : '#0d1015';
 }
-function exportData() {
-  const data = JSON.stringify({ app: 'tt-trainer', exportedAt: new Date().toISOString(), ...S }, null, 2);
+/* כשהדף מתארח כאתר בתוך מסגרת של claude.ai, הורדות עוברות דרך יכולת downloads של הפלטפורמה */
+let downloadsApi = null;
+if (window.claude && typeof window.claude.use === 'function') {
+  window.claude.use('downloads').then(d => { downloadsApi = d; }).catch(() => { });
+}
+const inFrame = (() => { try { return window.self !== window.top; } catch (e) { return true; } })();
+function backupJson() { return JSON.stringify({ app: 'tt-trainer', exportedAt: new Date().toISOString(), ...S }, null, 2); }
+async function exportData() {
+  const data = backupJson(), filename = `tt-trainer-backup-${dayKey(new Date())}.json`;
+  if (downloadsApi) {
+    try { await downloadsApi.save({ filename, data }); toast('הקובץ נשמר ✓'); }
+    catch (e) { if (e && e.code !== 'declined') openBackupText(); }
+    return;
+  }
+  if (inFrame) { openBackupText(); return; }   // במסגרת בלי יכולת הורדה — מציגים להעתקה
   const blob = new Blob([data], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
-  a.download = `tt-trainer-backup-${dayKey(new Date())}.json`;
+  a.download = filename;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 2000);
   toast('הקובץ ירד ✓');
+}
+/** גיבוי כטקסט: העתקה ללוח, והדבקה לשחזור — עובד בכל דפדפן */
+function openBackupText() {
+  openSheet(`${sheetHead('גיבוי כטקסט')}
+    <p class="muted small">העתק את הטקסט ושמור אותו (בפתקים, במייל לעצמך וכו׳). לשחזור — הדבק אותו ב"שחזור מטקסט".</p>
+    <textarea class="input" id="backupText" readonly style="min-height:200px;direction:ltr;font-size:.8rem">${esc(backupJson())}</textarea>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="copyBackup">📋 העתק</button>`);
+}
+function openRestoreText() {
+  openSheet(`${sheetHead('שחזור מטקסט')}
+    <p class="muted small">הדבק כאן טקסט גיבוי שהעתקת קודם.</p>
+    <textarea class="input" id="restoreText" style="min-height:200px;direction:ltr;font-size:.8rem" placeholder='{"app":"tt-trainer", ...}'></textarea>
+    <button class="btn btn-primary btn-block" style="margin-top:12px" data-act="restoreFromText">⬆️ שחזר</button>`);
 }
 function mergeById(a, b) {
   const m = new Map(a.map(x => [x.id, x]));
   b.forEach(x => { if (x && x.id && !m.has(x.id)) m.set(x.id, x); });
   return [...m.values()];
 }
-async function importFile(file) {
+async function importFile(file) { importText(await file.text()); }
+async function importText(text) {
   let obj;
-  try { obj = JSON.parse(await file.text()); } catch (e) { toast('הקובץ אינו JSON תקין'); return; }
+  try { obj = JSON.parse(text); } catch (e) { toast('הטקסט אינו JSON תקין'); return; }
   if (!obj || typeof obj !== 'object' || !['sessions', 'customDrills', 'customPlans', 'goals'].some(k => Array.isArray(obj[k]))) {
     toast('הקובץ לא נראה כמו גיבוי של האפליקציה'); return;
   }
@@ -2009,6 +2046,14 @@ const ACTIONS = {
   testRhythm: () => { const r = Math.random() < .5; beep(r ? 1250 : 700, 0.16, 0.5, true); toast(r ? '→ ימינה (צפצוף גבוה)' : '← שמאלה (צפצוף נמוך)'); },
   exportData: () => exportData(),
   importData: () => { const f = $('#importFile'); f.value = ''; f.click(); },
+  backupText: () => openBackupText(),
+  restoreText: () => openRestoreText(),
+  copyBackup: async () => {
+    const t = $('#backupText');
+    try { await navigator.clipboard.writeText(t.value); toast('הועתק ✓'); }
+    catch (e) { t.focus(); t.select(); toast('סמן והעתק ידנית'); }
+  },
+  restoreFromText: () => { const v = $('#restoreText').value.trim(); if (!v) { toast('הדבק טקסט גיבוי'); return; } closeSheet(); importText(v); },
   resetData: async () => {
     if (!await confirmDlg('למחוק את כל הנתונים?', 'כל האימונים, התרגילים האישיים, התוכניות והיעדים יימחקו. מומלץ לייצא גיבוי קודם.', 'מחק הכל', true)) return;
     if (!await confirmDlg('בטוח?', 'אי אפשר לבטל את הפעולה.', 'כן, מחק הכל', true)) return;
@@ -2070,24 +2115,24 @@ window.addEventListener('beforeunload', e => { if (W && W.phase !== 'done') { pe
    ========================================================= */
 async function checkUnfinished() {
   let a = null;
-  try { a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); } catch (e) { }
-  if (!a || !a.plan || !Array.isArray(a.plan.items) || !a.plan.items.length) { localStorage.removeItem(ACTIVE_KEY); return; }
+  try { a = JSON.parse(lsGet(ACTIVE_KEY) || 'null'); } catch (e) { }
+  if (!a || !a.plan || !Array.isArray(a.plan.items) || !a.plan.items.length) { lsDel(ACTIVE_KEY); return; }
   const done = a.results.filter(r => r.done).length;
   const v = await dialog('נמצא אימון שלא הסתיים', `${esc(a.plan.name)} · ${done}/${a.plan.items.length} תרגילים · ${fmtClock(a.totalSec || 0)}`, [
     { label: '▶ המשך מאיפה שעצרתי', value: 'resume', cls: 'btn-primary' },
     { label: '💾 שמור כפי שהוא', value: 'save' },
     { label: '🗑 מחק', value: 'discard', cls: 'btn-danger' },
   ]);
-  if (v === 'discard') { localStorage.removeItem(ACTIVE_KEY); return; }
+  if (v === 'discard') { lsDel(ACTIVE_KEY); return; }
   startWorkout(a.plan, { idx: Math.min(a.idx, a.plan.items.length - 1), results: a.results, startedAt: a.startedAt, totalSec: a.totalSec });
   if (v === 'save') finishWorkout();
 }
 
 /* מיפוי שם מסך → פונקציית הציור שלו */
-const VIEWS = { home: viewHome, library: viewLibrary, plans: viewPlans, planEdit: viewPlanEdit, progress: viewProgress, settings: viewSettings };
+const VIEWS = { home: viewHome, library: viewLibrary, plans: viewPlans, 'plan-edit': viewPlanEdit, progress: viewProgress, prefs: viewSettings };
 
 applyTheme();
-if (!location.hash || location.hash === '#workout') history.replaceState(null, '', '#home');
+if (!location.hash || location.hash === '#workout') { try { history.replaceState(null, '', '#home'); } catch (e) { } }
 route();
 checkUnfinished();
 </script>
