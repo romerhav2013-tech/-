@@ -22,3 +22,10 @@ export const config = {
 
 export const hasSupabase = () => Boolean(config.supabaseUrl && config.supabaseAnonKey);
 export const hasPurchases = () => Platform.OS !== 'web' && Boolean(config.revenueCatKey);
+
+/**
+ * Demo build (hosted web preview only): set EXPO_PUBLIC_DEMO=1 at build time to unlock
+ * Premium + Coach without a store and bundle the premium drill catalog locally.
+ * Never set it for store builds.
+ */
+export const DEMO = process.env.EXPO_PUBLIC_DEMO === '1';

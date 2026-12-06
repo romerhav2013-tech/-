@@ -510,6 +510,7 @@ export const en: Record<TKey, string> = {
   'legal.privacy': 'Privacy Policy',
   'legal.updated': 'Last updated: {{date}}',
 
+  'demo.banner': 'Demo version: Premium and Coach mode are unlocked. Accounts, sync and the AI coach need the server.',
   'dev.simulate': 'Simulate Premium',
   'dev.simulateSub': 'Development only — unlocks screens, not server content',
   'dev.premiumOn': 'Dev mode: simulated Premium is on',

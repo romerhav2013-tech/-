@@ -1,3 +1,4 @@
+import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { router } from 'expo-router';
@@ -185,7 +186,11 @@ export default function Home() {
           </Txt>
         </Card>
       )}
-      {settings.devPremium && __DEV__ ? (
+      {DEMO ? (
+        <Txt v="caption" dim center style={{ marginTop: space.lg }}>
+          {t('demo.banner')}
+        </Txt>
+      ) : settings.devPremium && __DEV__ ? (
         <Txt v="caption" dim center style={{ marginTop: space.lg }}>
           {t('dev.premiumOn')}
         </Txt>

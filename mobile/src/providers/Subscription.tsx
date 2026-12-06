@@ -13,9 +13,16 @@ import {
   type Plans,
 } from '@/lib/purchases';
 import { callFunction, supabase } from '@/lib/supabase';
+import { DEMO } from '@/lib/config';
 import { KEYS, loadJSON, saveJSON } from '@/lib/storage';
 import { useApp } from './AppState';
 import { useAuth } from './Auth';
+
+
+// Demo build only. The env check is inlined at build time, so in normal builds this
+// require is removed before bundling and the premium catalog never ships in the app.
+const DEMO_DRILLS: Drill[] =
+  process.env.EXPO_PUBLIC_DEMO === '1' ? (require('../../supabase/seed/drills.premium.json') as Drill[]) : [];
 
 /**
  * Subscription state (RevenueCat) + the drill catalog the user can access.
@@ -110,7 +117,7 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   }, [loadServerEntitlements]);
 
   const entitlements = useMemo<Entitlement[]>(() => {
-    if (__DEV__ && settings.devPremium) return ['premium', 'coach'];
+    if (DEMO || (__DEV__ && settings.devPremium)) return ['premium', 'coach'];
     return [...new Set([...entitlementsFrom(info), ...serverEnts])];
   }, [info, serverEnts, settings.devPremium]);
 
@@ -153,7 +160,10 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     })();
   }, [isPremium, refreshCatalog]);
 
-  const catalog = useMemo(() => buildCatalog(isPremium ? premiumDrills : []), [isPremium, premiumDrills]);
+  const catalog = useMemo(
+    () => buildCatalog(DEMO_DRILLS.length ? DEMO_DRILLS : isPremium ? premiumDrills : []),
+    [isPremium, premiumDrills],
+  );
   const teaserMap = useMemo(() => new Map(teasers.map((t) => [t.id, t])), [teasers]);
   const getDrill = useCallback((id: string) => catalog.get(id), [catalog]);
   const nameOf = useCallback(
