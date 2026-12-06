@@ -1,0 +1,14 @@
+# Supabase CLI project config (only the parts this app needs; `supabase init` adds the rest).
+project_id = "tt-coach"
+
+[auth]
+site_url = "ttcoach://"
+additional_redirect_urls = ["ttcoach://auth-callback"]
+
+# These functions authenticate requests themselves (webhook secret / emailed token),
+# so the gateway must not require a Supabase JWT.
+[functions.revenuecat-webhook]
+verify_jwt = false
+
+[functions.parental-consent]
+verify_jwt = false
