@@ -1,0 +1,2095 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0d1015">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="מאמן טניס שולחן">
+<title>מאמן טניס שולחן</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🏓</text></svg>">
+<style>
+/* =========================================================
+   עיצוב — משתני צבע לשני המצבים (כהה כברירת מחדל)
+   ========================================================= */
+:root{
+  --radius:18px;
+  --tap:56px;
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans Hebrew", "Arial Hebrew", Arial, sans-serif;
+  font-size:17px;
+}
+:root[data-theme="dark"]{
+  color-scheme:dark;
+  --bg:#0d1015; --surface:#161b22; --surface-2:#1f262f; --border:#2b333e;
+  --text:#eef2f6; --text-2:#9aa6b3;
+  --accent:#ff7a1a; --accent-soft:rgba(255,122,26,.14); --on-accent:#1b0c00;
+  --good:#22c55e; --good-soft:rgba(34,197,94,.16);
+  --bad:#f05252;  --bad-soft:rgba(240,82,82,.16);
+  --rest:#3b82f6; --prep:#eab308;
+  --series-1:#338ced; --grid:#2b333e;
+  --shadow:0 8px 30px rgba(0,0,0,.45);
+}
+:root[data-theme="light"]{
+  color-scheme:light;
+  --bg:#f2f4f7; --surface:#ffffff; --surface-2:#eef1f5; --border:#dce2ea;
+  --text:#121820; --text-2:#5a6472;
+  --accent:#f26a0a; --accent-soft:rgba(242,106,10,.12); --on-accent:#1b0c00;
+  --good:#16a34a; --good-soft:rgba(22,163,74,.12);
+  --bad:#dc2626;  --bad-soft:rgba(220,38,38,.12);
+  --rest:#2563eb; --prep:#ca8a04;
+  --series-1:#257de0; --grid:#e3e8ee;
+  --shadow:0 8px 30px rgba(20,30,50,.15);
+}
+
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font);line-height:1.45}
+body.no-scroll{overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer;touch-action:manipulation}
+h1,h2,h3{margin:0;line-height:1.2}
+p{margin:.3em 0}
+.muted{color:var(--text-2)}
+.small{font-size:.85rem}
+.center{text-align:center}
+.row{display:flex;gap:10px;align-items:center}
+.row.wrap{flex-wrap:wrap}
+.spacer{flex:1}
+
+/* ---------- מבנה כללי ---------- */
+#app{max-width:680px;margin:0 auto;min-height:100vh;padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;gap:12px;
+  padding:calc(10px + env(safe-area-inset-top)) 18px 10px;background:color-mix(in srgb,var(--bg) 88%,transparent);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.topbar h1{font-size:1.25rem;font-weight:800}
+.brand{font-size:1.4rem}
+main{padding:16px}
+main > * + *{margin-top:16px}
+
+/* ---------- סרגל ניווט תחתון ---------- */
+.tabbar{position:fixed;bottom:0;inset-inline:0;z-index:20;display:flex;justify-content:center;
+  background:var(--surface);border-top:1px solid var(--border);padding-bottom:env(safe-area-inset-bottom)}
+.tabbar-inner{display:flex;width:100%;max-width:680px}
+.tab{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:66px;
+  background:none;border:0;color:var(--text-2);font-size:.75rem;font-weight:600}
+.tab svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tab.active{color:var(--accent)}
+
+/* ---------- כרטיסים וכפתורים ---------- */
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:16px}
+.card h2{font-size:1.1rem;margin-bottom:10px}
+.sec-title{font-size:1rem;color:var(--text-2);margin:22px 4px 8px;font-weight:700}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:var(--tap);padding:0 20px;
+  border-radius:16px;border:1px solid var(--border);background:var(--surface-2);font-weight:700;font-size:1.02rem;
+  transition:transform .08s ease, filter .15s}
+.btn:active{transform:scale(.97)}
+.btn-primary{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.btn-danger{background:var(--bad-soft);border-color:transparent;color:var(--bad)}
+.btn-ghost{background:transparent}
+.btn-block{width:100%}
+.btn-xl{width:100%;min-height:96px;font-size:1.7rem;border-radius:24px;box-shadow:0 10px 30px rgba(255,122,26,.25)}
+.btn-sm{min-height:44px;padding:0 14px;font-size:.95rem;border-radius:12px}
+.icon-btn{min-width:48px;min-height:48px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);font-size:1.2rem;display:inline-flex;align-items:center;justify-content:center}
+.btns{display:flex;gap:10px;flex-wrap:wrap}
+.btns > .btn{flex:1}
+
+/* ---------- תגיות / צ'יפים ---------- */
+.badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:999px;font-size:.78rem;font-weight:700;background:var(--surface-2);color:var(--text-2);white-space:nowrap}
+.lvl-1{background:var(--good-soft);color:var(--good)}
+.lvl-2{background:rgba(234,179,8,.16);color:var(--prep)}
+.lvl-3{background:var(--bad-soft);color:var(--bad)}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 6px;scrollbar-width:none;margin-inline:-16px;padding-inline:16px}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;min-height:44px;padding:0 16px;border-radius:999px;border:1px solid var(--border);background:var(--surface);font-weight:600;font-size:.95rem;white-space:nowrap}
+.chip.on{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+
+/* ---------- טפסים ---------- */
+.field{display:block;margin-bottom:14px}
+.field > span{display:block;font-weight:700;margin-bottom:6px;font-size:.95rem}
+.input,select.input,textarea.input{width:100%;min-height:52px;padding:12px 14px;border-radius:14px;border:1px solid var(--border);background:var(--surface-2);font-size:1rem}
+textarea.input{min-height:90px;resize:vertical}
+.input:focus{outline:2px solid var(--accent);outline-offset:1px}
+.seg{display:flex;background:var(--surface-2);border:1px solid var(--border);border-radius:14px;padding:4px;gap:4px}
+.seg button{flex:1;min-height:46px;border:0;border-radius:11px;background:transparent;font-weight:700;color:var(--text-2)}
+.seg button.on{background:var(--surface);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.2)}
+.check{display:flex;align-items:center;gap:10px;min-height:48px;font-weight:600}
+.check input{width:24px;height:24px;accent-color:var(--accent)}
+
+/* מתג הפעלה */
+.setting{display:flex;align-items:center;gap:12px;min-height:58px;padding:6px 0;border-bottom:1px solid var(--border)}
+.setting:last-child{border-bottom:0}
+.setting .lbl{flex:1}
+.setting .lbl small{display:block;color:var(--text-2);font-size:.82rem}
+.switch{position:relative;width:58px;height:34px;flex:none}
+.switch input{opacity:0;width:100%;height:100%;position:absolute;inset:0;margin:0;cursor:pointer;z-index:1}
+.switch span{position:absolute;inset:0;border-radius:999px;background:var(--border);transition:.2s}
+.switch span::after{content:"";position:absolute;top:4px;right:4px;width:26px;height:26px;border-radius:50%;background:#fff;transition:.2s}
+.switch input:checked + span{background:var(--accent)}
+.switch input:checked + span::after{right:28px}
+
+/* מונה +/- */
+.stepper{display:flex;align-items:center;gap:6px}
+.stepper input{width:64px;min-height:46px;text-align:center;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-weight:700;font-size:1.05rem;-moz-appearance:textfield}
+.stepper input::-webkit-inner-spin-button{display:none}
+.st-btn{width:46px;height:46px;border-radius:12px;border:1px solid var(--border);background:var(--surface);font-size:1.4rem;font-weight:700;line-height:1}
+.st-unit{font-size:.8rem;color:var(--text-2);min-width:42px}
+
+/* ---------- מסך בית ---------- */
+.hello{font-size:1.5rem;font-weight:800;margin:6px 2px 14px}
+.stats3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.stat{background:var(--surface-2);border-radius:14px;padding:12px 8px;text-align:center}
+.stat b{display:block;font-size:1.8rem;font-weight:800;font-variant-numeric:tabular-nums}
+.stat span{font-size:.82rem;color:var(--text-2)}
+.weekdots{display:flex;justify-content:space-between;margin-top:14px}
+.wd{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:.8rem;color:var(--text-2)}
+.wd i{width:34px;height:34px;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:.9rem}
+.wd.on i{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.wd.today i{border-color:var(--accent)}
+.rec{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:linear-gradient(160deg,var(--accent-soft),var(--surface) 60%)}
+.rec h3{font-size:1.3rem;margin:4px 0 6px}
+.mini-list{list-style:none;padding:0;margin:12px 0 14px;display:grid;gap:6px}
+.mini-list li{display:flex;gap:10px;align-items:center;background:var(--surface-2);border-radius:12px;padding:8px 12px;font-weight:600}
+.mini-list li .t{margin-inline-start:auto;color:var(--text-2);font-weight:500;font-size:.88rem;font-variant-numeric:tabular-nums}
+
+/* ---------- ספריית תרגילים ---------- */
+.list{display:grid;gap:10px}
+.drill{display:flex;gap:12px;align-items:center;width:100%;text-align:start;background:var(--surface);border:1px solid var(--border);border-radius:16px;padding:14px;min-height:76px}
+.drill .ic{font-size:1.6rem;width:44px;height:44px;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;flex:none}
+.drill .info{flex:1;min-width:0}
+.drill .nm{font-weight:700;font-size:1.05rem}
+.drill .meta{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.search{width:100%}
+.empty{text-align:center;padding:30px 16px;color:var(--text-2)}
+.empty .big{font-size:2.6rem}
+ul.tips,ul.mist{padding:0;margin:6px 0 0;list-style:none;display:grid;gap:8px}
+ul.tips li,ul.mist li{display:flex;gap:10px;align-items:flex-start;background:var(--surface-2);border-radius:12px;padding:10px 12px}
+ul.tips li::before{content:"✓";color:var(--good);font-weight:900}
+ul.mist li::before{content:"✗";color:var(--bad);font-weight:900}
+
+/* ---------- תוכניות ---------- */
+.plan .top{display:flex;gap:10px;align-items:flex-start}
+.plan h3{font-size:1.12rem}
+.plan .cats{font-size:1.2rem;letter-spacing:2px;margin-top:6px}
+.items{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.item .head{display:flex;align-items:center;gap:10px}
+.item .num{width:30px;height:30px;border-radius:50%;background:var(--accent);color:var(--on-accent);font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.item .nm{flex:1;font-weight:700;min-width:0}
+.item .tools{display:flex;gap:6px}
+.item .tools button{width:42px;height:42px;border-radius:12px;border:1px solid var(--border);background:var(--surface-2);font-size:1rem}
+.item .fields{display:grid;gap:8px;margin-top:12px}
+.item .fields label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-weight:600;font-size:.92rem}
+.editor-bar{position:sticky;top:calc(58px + env(safe-area-inset-top));z-index:5;display:flex;gap:10px;align-items:center;background:var(--bg);padding:8px 0}
+
+/* ---------- התקדמות ---------- */
+.chart-wrap{position:relative;direction:ltr;margin-top:6px}
+.chart-wrap canvas{width:100%;height:210px;display:block;touch-action:pan-y}
+.tooltip{position:absolute;pointer-events:none;background:var(--surface-2);border:1px solid var(--border);box-shadow:var(--shadow);
+  border-radius:12px;padding:8px 12px;font-size:.85rem;direction:rtl;white-space:nowrap;transform:translate(-50%,-110%);z-index:2}
+.tooltip b{font-size:1.05rem}
+.goal .bar{height:12px;border-radius:999px;background:var(--surface-2);overflow:hidden;margin:10px 0 6px}
+.goal .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+.goal.done .bar i{background:var(--good)}
+.sess{cursor:pointer}
+.sess .details{margin-top:12px;border-top:1px solid var(--border);padding-top:12px}
+table.tbl{width:100%;border-collapse:collapse;font-size:.92rem}
+.tbl th,.tbl td{padding:8px 6px;text-align:start;border-bottom:1px solid var(--border)}
+.tbl th{color:var(--text-2);font-weight:600;font-size:.82rem;white-space:nowrap}
+.tbl td.n{font-variant-numeric:tabular-nums;white-space:nowrap}
+.note-box{background:var(--surface-2);border-radius:12px;padding:10px 12px;margin-top:8px;white-space:pre-wrap}
+
+/* ---------- גיליון תחתון (Bottom sheet) ---------- */
+.sheet-wrap{position:fixed;inset:0;z-index:100;display:flex;align-items:flex-end;justify-content:center}
+.backdrop{position:absolute;inset:0;background:rgba(0,0,0,.55);animation:fade .2s}
+.sheet{position:relative;width:100%;max-width:680px;max-height:90vh;overflow:auto;background:var(--surface);border-radius:24px 24px 0 0;
+  padding:12px 18px calc(22px + env(safe-area-inset-bottom));animation:up .22s ease-out;overscroll-behavior:contain}
+.sheet .grip{width:44px;height:5px;border-radius:9px;background:var(--border);margin:0 auto 12px}
+.sheet-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.sheet-head h2{flex:1;font-size:1.3rem}
+.sheet section{margin-top:16px}
+.sheet section h3{font-size:1rem;margin-bottom:4px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}to{transform:none;opacity:1}}
+@keyframes fade{from{opacity:0}}
+
+/* ---------- דיאלוג ---------- */
+.dialog-wrap{position:fixed;inset:0;z-index:200;display:flex;align-items:center;justify-content:center;padding:20px}
+.dialog{position:relative;width:100%;max-width:420px;background:var(--surface);border-radius:22px;padding:22px;box-shadow:var(--shadow);animation:up .18s}
+.dialog h2{font-size:1.25rem;margin-bottom:8px}
+.dialog .btns{flex-direction:column;margin-top:18px}
+
+/* ---------- הודעה קופצת ---------- */
+.toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translate(-50%,20px);opacity:0;z-index:300;
+  background:var(--text);color:var(--bg);padding:12px 20px;border-radius:14px;font-weight:700;max-width:90vw;text-align:center;
+  transition:.25s;pointer-events:none}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+
+/* =========================================================
+   מצב אימון פעיל — טקסט גדול וקריא מרחוק
+   ========================================================= */
+.workout{position:fixed;inset:0;z-index:50;background:var(--bg);display:flex;flex-direction:column;
+  padding:calc(10px + env(safe-area-inset-top)) 14px calc(12px + env(safe-area-inset-bottom));overflow:hidden;--phase:var(--accent)}
+.workout[data-phase="pre"][data-kind="rest"]{--phase:var(--rest)}
+.workout[data-phase="pre"][data-kind="prep"]{--phase:var(--prep)}
+.workout::before{content:"";position:absolute;inset:0;background:radial-gradient(120% 70% at 50% 0%,color-mix(in srgb,var(--phase) 22%,transparent),transparent 70%);pointer-events:none}
+.workout > *{position:relative}
+.w-top{display:flex;align-items:center;gap:10px}
+.w-top .info{flex:1;text-align:center;font-weight:700;color:var(--text-2);font-variant-numeric:tabular-nums}
+.w-top .icon-btn{min-width:52px;min-height:52px}
+.w-top .wl{opacity:.35}
+.w-top .wl.on{opacity:1}
+.w-progress{height:6px;border-radius:9px;background:var(--surface-2);margin:10px 0 6px;overflow:hidden}
+.w-progress i{display:block;height:100%;background:var(--phase);transition:width .3s}
+.w-main{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;min-height:0;gap:4px}
+.w-phase{display:inline-block;padding:6px 18px;border-radius:999px;background:var(--phase);color:#0b0b0b;font-weight:900;font-size:1.15rem;letter-spacing:.5px}
+.w-name{font-size:clamp(1.6rem,7.5vw,3rem);font-weight:900;line-height:1.15;margin-top:8px;max-width:100%}
+.w-time{font-size:clamp(5.5rem,30vw,13rem);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;letter-spacing:-2px;direction:ltr}
+.w-time.warn{color:var(--phase)}
+.w-pbar{width:min(100%,520px);height:12px;border-radius:9px;background:var(--surface-2);overflow:hidden}
+.w-pbar i{display:block;height:100%;background:var(--phase)}
+.w-sub{font-size:clamp(1rem,4.4vw,1.4rem);color:var(--text-2);font-weight:700;margin-top:6px}
+.w-sub b{color:var(--text)}
+.w-counters{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:10px}
+.cnt{border:0;border-radius:24px;min-height:min(22vh,190px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:900;transition:transform .06s}
+.cnt:active{transform:scale(.96)}
+.cnt .n{font-size:clamp(3rem,15vw,5.5rem);line-height:1;font-variant-numeric:tabular-nums}
+.cnt .l{font-size:clamp(1.05rem,4.6vw,1.5rem)}
+.cnt.ok{background:var(--good);color:#04230f}
+.cnt.no{background:var(--bad);color:#2b0505}
+.w-ratio{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:8px;font-weight:800;font-size:1.15rem}
+.w-ratio button{min-height:44px}
+.w-controls{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-top:10px}
+.w-controls button{min-height:64px;border-radius:18px;border:1px solid var(--border);background:var(--surface);font-weight:800;font-size:.85rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.w-controls button .e{font-size:1.5rem;line-height:1}
+.w-controls button.main{background:var(--phase);border-color:transparent;color:#0b0b0b}
+.w-controls button.on{border-color:var(--accent);color:var(--accent)}
+.w-next-tips{margin-top:12px;max-width:560px;text-align:start;width:100%}
+.w-next-tips li{font-size:1.05rem}
+.w-flash{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:40vmin;font-weight:900;
+  color:var(--accent);background:color-mix(in srgb,var(--accent) 18%,transparent);opacity:0;pointer-events:none;transition:opacity .25s;z-index:5}
+.w-flash.show{opacity:1;transition:none}
+.w-paused{position:absolute;inset:0;z-index:6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(6px)}
+.w-paused h2{font-size:2.6rem}
+.w-paused .btn{min-width:240px;min-height:76px;font-size:1.4rem}
+/* מסך סיכום */
+.summary{overflow:auto;flex:1;padding-bottom:20px;max-width:680px;margin:0 auto;width:100%}
+.summary h1{font-size:2rem;text-align:center;margin:10px 0 4px}
+.feel{display:flex;gap:8px;justify-content:space-between}
+.feel button{flex:1;min-height:60px;font-size:1.8rem;border-radius:14px;border:2px solid var(--border);background:var(--surface-2)}
+.feel button.on{border-color:var(--accent);background:var(--accent-soft)}
+
+/* אוריינטציה רוחבית: טיימר ומונים זה לצד זה */
+.w-body{display:flex;flex-direction:column;flex:1;min-height:0}
+@media (orientation:landscape) and (max-height:560px){
+  .workout .w-body.has-cnt{display:grid;grid-template-columns:1.2fr 1fr;gap:14px;flex:1;min-height:0}
+  .w-time{font-size:clamp(4rem,24vh,9rem)}
+  .w-name{font-size:clamp(1.3rem,6vh,2.2rem)}
+  .w-counters{margin-top:0;align-content:center}
+  .cnt{min-height:38vh}
+  .w-controls button{min-height:52px}
+}
+@media (min-width:700px){ .btn-xl{font-size:1.9rem} }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <header class="topbar">
+    <div class="brand" aria-hidden="true">🏓</div>
+    <h1 id="viewTitle">מאמן טניס שולחן</h1>
+  </header>
+  <main id="view"></main>
+  <nav class="tabbar" aria-label="ניווט ראשי">
+    <div class="tabbar-inner" id="tabbar"></div>
+  </nav>
+</div>
+
+<!-- מסך אימון פעיל (שכבה מלאה) -->
+<div id="workout" class="workout" hidden></div>
+
+<!-- גיליון תחתון לפרטים וטפסים -->
+<div id="sheetWrap" class="sheet-wrap" hidden>
+  <div class="backdrop" data-act="closeSheet"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true"></div>
+</div>
+
+<!-- דיאלוג אישור -->
+<div id="dialogWrap" class="dialog-wrap" hidden>
+  <div class="backdrop"></div>
+  <div class="dialog" id="dialog" role="alertdialog" aria-modal="true"></div>
+</div>
+
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<input type="file" id="importFile" accept="application/json,.json" hidden>
+
+<script>
+'use strict';
+
+/* =========================================================
+   1. נתוני בסיס: קטגוריות, רמות, אופני אימון
+   ========================================================= */
+const CATS = [
+  { id: 'fh', name: 'פורהנד',       icon: '🏓' },
+  { id: 'bh', name: 'בקהנד',        icon: '↩️' },
+  { id: 'sv', name: 'הגשות',        icon: '🎯' },
+  { id: 'rc', name: 'קבלת הגשה',    icon: '📥' },
+  { id: 'fw', name: 'עבודת רגליים', icon: '👟' },
+  { id: 'ts', name: 'טופספין',      icon: '🌀' },
+  { id: 'ch', name: 'חיתוך',        icon: '✂️' },
+  { id: 'bl', name: 'בלוק',         icon: '🧱' },
+];
+const CAT_MAP = Object.fromEntries(CATS.map(c => [c.id, c]));
+const LEVELS = { 1: 'מתחיל', 2: 'בינוני', 3: 'מתקדם' };
+/* s = אפשר לבד, p = עם שותף/מאמן, r = עם מכונת כדורים */
+const MODES = {
+  s: { name: 'לבד',          icon: '🧍' },
+  p: { name: 'שותף/מאמן',    icon: '🤝' },
+  r: { name: 'מכונת כדורים', icon: '🤖' },
+};
+
+/* =========================================================
+   2. ספריית תרגילים מוכנה מראש (34 תרגילים)
+   duration = דקות מומלצות, reps = יעד חזרות (0 = ללא),
+   rhythm = תרגיל שמשתמש בצפצופי החלפת קצב
+   ========================================================= */
+const BUILTIN_DRILLS = [
+  /* ---- פורהנד ---- */
+  { id: 'fh_cross', cat: 'fh', name: 'פורהנד באלכסון', level: 1, duration: 5, modes: ['p', 'r'],
+    desc: 'החלפת פורהנד רציפה באלכסון (פינת פורהנד לפינת פורהנד) בקצב בינוני. המטרה: יציבות ושליטה, לא מהירות.',
+    tips: ['סיבוב מותניים וכתפיים — הכוח מגיע מהגוף, לא רק מהיד', 'פגיעה מול הגוף, בנקודה הגבוהה של הקפיצה', 'סיום התנועה עם המחבט מול המצח', 'חזרה מיידית לעמדת מוכנות'],
+    mistakes: ['מרפק צמוד מדי לגוף או מורם מדי', 'משקל על העקבים במקום על כריות כף הרגל', 'תנועה ארוכה מדי שגורמת לאיחור לכדור הבא'] },
+  { id: 'fh_line', cat: 'fh', name: 'פורהנד לקו ישר', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'פורהנד מפינת הפורהנד לאורך הקו הישר. מחייב שינוי זווית הגוף ותזמון מוקדם יותר.',
+    tips: ['פתח את הכתף מעט פחות מאשר באלכסון', 'פגע בכדור מעט מוקדם יותר', 'שמור על אותה תנועה — רק הכיוון משתנה'],
+    mistakes: ['שינוי כיוון בעזרת שורש כף היד בלבד', 'כדורים שבורחים החוצה מהצד', 'הורדת הראש מוקדם מדי'] },
+  { id: 'fh_2pt', cat: 'fh', name: 'פורהנד משתי נקודות', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'השותף או המכונה מחליפים כדור לפינת הפורהנד וכדור לאמצע. אתה משחק פורהנד בשניהם ומזיז רגליים בין הנקודות.',
+    tips: ['צעדים קטנים וזריזים, לא קפיצה גדולה', 'הגע לעמדה לפני הכדור — אל תמתח את היד', 'שמור על גובה גוף קבוע'],
+    mistakes: ['משחק ביד מושטת במקום לזוז', 'צעדים מוצלבים שמאבדים איזון', 'עמידה זקופה מדי'] },
+  { id: 'fh_smash', cat: 'fh', name: 'סמאש על כדורים גבוהים', level: 2, duration: 4, modes: ['p', 'r'],
+    desc: 'השותף מרים כדורים גבוהים (לוב) ואתה מסיים בסמאש חזק ומכוון.',
+    tips: ['קח צעד אחורה ותן לכדור לרדת לגובה הכתף', 'פגיעה שטוחה וחזקה דרך מרכז הכדור', 'כוון לפינות או לגוף היריב'],
+    mistakes: ['סמאש מוקדם מדי, כשהכדור עוד עולה', 'כוח בלי שליטה — כדורים לרשת', 'הזנחת החזרה לעמדה אחרי הסמאש'] },
+
+  /* ---- בקהנד ---- */
+  { id: 'bh_cross', cat: 'bh', name: 'בקהנד באלכסון', level: 1, duration: 5, modes: ['p', 'r'],
+    desc: 'החלפת בקהנד רציפה באלכסון בקצב קבוע. הבסיס לכל משחק הבקהנד.',
+    tips: ['מרפק מעט קדימה מהגוף, לא צמוד לצלעות', 'פגיעה מול מרכז הגוף', 'תנועה קצרה מהאמה, סיום לכיוון המטרה'],
+    mistakes: ['מרפק "נעול" שמגביל את התנועה', 'פגיעה בצד הגוף במקום מולו', 'זווית מחבט פתוחה מדי — כדורים גבוהים'] },
+  { id: 'bh_line', cat: 'bh', name: 'בקהנד לקו ישר', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'בקהנד מפינת הבקהנד לאורך הקו. שינוי כיוון שמפתיע את היריב.',
+    tips: ['סובב מעט את כף היד כדי לכוון לקו', 'פגע בכדור מעט מאוחר יותר מאשר באלכסון', 'שמור על מרפק יציב'],
+    mistakes: ['שינוי עמידה שמסגיר את הכוונה', 'כדורים שיוצאים מהצד', 'האטה של התנועה'] },
+  { id: 'bh_punch', cat: 'bh', name: 'בקהנד דחיפה מהירה', level: 2, duration: 4, modes: ['p', 'r'],
+    desc: 'בקהנד שטוח וקצר קרוב לשולחן ("פאנץ׳") — פגיעה מוקדמת אחרי הקפיצה לשינוי קצב.',
+    tips: ['עמוד קרוב לשולחן', 'פגיעה מיד אחרי הקפיצה', 'תנועה קצרה ונמרצת קדימה'],
+    mistakes: ['התרחקות מהשולחן', 'תנועה ארוכה מדי', 'זווית סגורה מדי — כדורים לרשת'] },
+  { id: 'bh_fh_mix', cat: 'bh', name: 'מעבר בקהנד–פורהנד', level: 2, duration: 6, modes: ['p', 'r'],
+    desc: 'כדור אחד לבקהנד וכדור אחד לפורהנד לסירוגין. משפר את המעבר בין המכות ואת עבודת הרגליים.',
+    tips: ['חזור לעמדה ניטרלית בין מכה למכה', 'החלפת אחיזה (אם יש) מהירה ומוקדמת', 'צעד קטן הצידה לפני כל מכה'],
+    mistakes: ['"תקיעה" באמצע בלי לבחור מכה', 'מחבט נמוך בין המכות', 'איבוד קצב אחרי המעבר'] },
+
+  /* ---- הגשות ---- */
+  { id: 'sv_short', cat: 'sv', name: 'הגשה קצרה עם חיתוך', level: 1, duration: 6, reps: 30, modes: ['s', 'p', 'r'],
+    desc: 'הגשה קצרה עם סיבוב אחורי שאמורה לקפוץ פעמיים בצד היריב. הבסיס לכל משחק ההגשות.',
+    tips: ['קפיצה ראשונה קרוב לרשת בצד שלך', 'מגע עדין מתחת לכדור — "גירוד", לא מכה', 'זריקה של 16 ס״מ לפחות מכף יד פתוחה', 'סמן הצלחה רק אם הכדור קפץ פעמיים בצד השני'],
+    mistakes: ['קפיצה ראשונה רחוקה מדי — ההגשה יוצאת ארוכה', 'מכה חזקה מדי שמבטלת את הסיבוב', 'זריקה לא חוקית (נמוכה או מתוך היד)'] },
+  { id: 'sv_long', cat: 'sv', name: 'הגשה ארוכה ומהירה לפינות', level: 2, duration: 5, reps: 20, modes: ['s', 'p', 'r'],
+    desc: 'הגשה ארוכה ומהירה שמגיעה לפינה האחורית של היריב — הפתעה שמכריחה תגובה מהירה.',
+    tips: ['קפיצה ראשונה קרוב לקו הקצה בצד שלך', 'פגיעה נמוכה ושטוחה', 'כוון לפינה או למרפק של היריב'],
+    mistakes: ['כדור גבוה מדי שמזמין התקפה', 'קפיצה ראשונה באמצע השולחן', 'אותה הגשה צפויה בכל פעם'] },
+  { id: 'sv_pendulum', cat: 'sv', name: 'הגשת מטוטלת עם סיבוב צד', level: 2, duration: 6, reps: 30, modes: ['s', 'p', 'r'],
+    desc: 'ההגשה הנפוצה ביותר: תנועת מטוטלת של היד ליצירת סיבוב צד, בשילוב חיתוך או טופ.',
+    tips: ['שורש כף יד רפוי — המהירות מגיעה מהפרק', 'החלף בין צד+חיתוך לצד+טופ באותה תנועה', 'המשך את התנועה אחרי המגע כדי להסתיר את סוג הסיבוב'],
+    mistakes: ['יד נוקשה — מעט סיבוב', 'תנועה שמסגירה את סוג הסיבוב', 'מגע במרכז הכדור במקום בצדו'] },
+  { id: 'sv_reverse', cat: 'sv', name: 'הגשת מטוטלת הפוכה', level: 3, duration: 5, reps: 20, modes: ['s', 'p', 'r'],
+    desc: 'תנועת מטוטלת בכיוון ההפוך שיוצרת סיבוב צד הפוך. מצוינת לגיוון ולבלבול היריב.',
+    tips: ['מרפק גבוה ופתוח', 'מגע בצד החיצוני-תחתון של הכדור', 'שמור על אותה זריקה כמו בהגשה הרגילה'],
+    mistakes: ['איבוד שליטה על האורך', 'תנועה איטית שמסגירה את ההגשה', 'הסתרה לא חוקית של הכדור בגוף'] },
+  { id: 'sv_target', cat: 'sv', name: 'הגשה למטרות', level: 1, duration: 5, reps: 30, modes: ['s'],
+    desc: 'הנח מטרות על השולחן (כוס, מגבת קטנה, דף) והגש אליהן. משפר דיוק ומיקום.',
+    tips: ['התחל עם מטרה גדולה והקטן בהדרגה', 'חלק את השולחן ל-6 אזורים והחלף אזור כל 5 הגשות', 'הצלחה = פגיעה במטרה'],
+    mistakes: ['הגשה מהירה מדי על חשבון הדיוק', 'שינוי כל התנועה לכל מטרה, במקום לשנות רק את המגע'] },
+  { id: 'sv_third', cat: 'sv', name: 'הגשה + כדור שלישי', level: 2, duration: 6, reps: 20, modes: ['p', 'r'],
+    desc: 'הגש קצר עם חיתוך, השותף מחזיר בדחיפה ארוכה, ואתה פותח בטופספין. תבנית המשחק החשובה ביותר.',
+    tips: ['תכנן את הכדור השלישי לפני ההגשה', 'חזור לעמדה מיד אחרי ההגשה', 'עמידת פורהנד מוכנה לפתיחה'],
+    mistakes: ['"נרדמים" אחרי ההגשה', 'הגשה גבוהה שמאפשרת ליריב להתקיף', 'פתיחה ביד בלי רגליים'] },
+
+  /* ---- קבלת הגשה ---- */
+  { id: 'rc_push', cat: 'rc', name: 'קבלה בחיתוך קצר', level: 1, duration: 5, modes: ['p', 'r'],
+    desc: 'החזרת הגשה קצרה עם חיתוך בדחיפה קצרה ונמוכה, כך שליריב יהיה קשה לפתוח בהתקפה.',
+    tips: ['רגל המכה נכנסת מתחת לשולחן', 'מחבט פתוח, פגיעה מוקדמת בעליית הכדור', 'תנועה קצרה — שליטה, לא כוח'],
+    mistakes: ['קבלה גבוהה מדי', 'פגיעה מאוחרת — הכדור יוצא ארוך', 'לא חוזרים לעמדה אחרי הקבלה'] },
+  { id: 'rc_flick', cat: 'rc', name: 'פליק פורהנד על הגשה קצרה', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'התקפה קצרה ומהירה (פליק) מעל השולחן על הגשה קצרה, במקום להחזיר בחיתוך.',
+    tips: ['היכנס עם הרגל מתחת לשולחן', 'פגיעה בנקודה הגבוהה של הקפיצה', 'תנועה קצרה מהאמה והפרק, קדימה ולמעלה'],
+    mistakes: ['פליק על חיתוך כבד בלי לפתוח את המחבט', 'תנועה ארוכה שמכה מתחת לשולחן', 'איחור בכניסה לכדור'] },
+  { id: 'rc_banana', cat: 'rc', name: 'בננה פליק (צ׳יקיטה)', level: 3, duration: 5, modes: ['p', 'r'],
+    desc: 'פליק בקהנד עם סיבוב צד חזק מעל השולחן. הקבלה ההתקפית המודרנית על הגשות קצרות.',
+    tips: ['מרפק גבוה, שורש כף היד מסובב פנימה', '"עטיפה" של הכדור מהצד', 'האצה חדה ברגע המגע'],
+    mistakes: ['מרפק נמוך — אין מקום לתנועה', 'פגיעה מאחורי הכדור ולא בצדו', 'שימוש על הגשה ארוכה במקום קצרה'] },
+  { id: 'rc_long', cat: 'rc', name: 'התקפה על הגשה ארוכה', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'השותף מגיש ארוך בשילוב קצר. זהה מהר הגשות ארוכות והתקף אותן בטופספין.',
+    tips: ['זיהוי מוקדם של האורך — הסתכל על הקפיצה הראשונה', 'צעד קטן אחורה לפני ההתקפה', 'אם יש ספק — החזר בחיתוך'],
+    mistakes: ['ניסיון להתקיף הגשה קצרה', 'תגובה מאוחרת', 'התקפה חזקה מדי בלי סיבוב'] },
+
+  /* ---- עבודת רגליים ---- */
+  { id: 'fw_shadow', cat: 'fw', name: 'צל — צעדים צדדיים לצפצוף', level: 1, duration: 3, modes: ['s'], rhythm: true,
+    desc: 'בלי כדור: עמוד בעמדת מוכנות, ובכל צפצוף זוז צעד צדדי לכיוון החץ (צפצוף גבוה = ימינה, נמוך = שמאלה) ובצע תנועת מכה.',
+    tips: ['ברכיים כפופות ומשקל על כריות כף הרגל', 'צעדים קטנים ומהירים, בלי להצליב רגליים', 'שמור על גובה גוף קבוע — בלי לקפוץ'],
+    mistakes: ['עמידה זקופה', 'רגליים צמודות מדי', 'תנועת יד בלי רגליים'] },
+  { id: 'fw_inout', cat: 'fw', name: 'כניסה ויציאה מהשולחן', level: 2, duration: 3, modes: ['s', 'p'], rhythm: true,
+    desc: 'בכל צפצוף: צעד פנימה לכדור קצר (חיתוך קצר), ובצפצוף הבא צעד החוצה לכדור ארוך (טופספין). אפשר בצל או עם שותף.',
+    tips: ['רגל המכה נכנסת מתחת לשולחן', 'צעד יציאה מהיר אחרי כל כדור קצר', 'תנועות מתפרצות, מנוחה בין הצפצופים'],
+    mistakes: ['נשארים קרוב לשולחן אחרי הכדור הקצר', 'נכנסים בשתי הרגליים', 'איבוד איזון קדימה'] },
+  { id: 'fw_react', cat: 'fw', name: 'תגובה אקראית (צל)', level: 2, duration: 4, modes: ['s'], rhythm: true,
+    desc: 'צפצופים בקצב אקראי עם חץ לכיוון. הגב מהר: צעד, מכה וחזרה למרכז. מאמן תגובה והתאוששות.',
+    tips: ['קפיצת "ספליט" קטנה רגע לפני כל צפצוף', 'חזרה למרכז אחרי כל מכה', 'נשימה רגועה וקבועה'],
+    mistakes: ['ניחוש הכיוון מראש', 'חזרה איטית למרכז', 'מכות רשלניות בגלל העייפות'] },
+  { id: 'fw_falk', cat: 'fw', name: 'פלקנברג', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'תרגיל קלאסי בשלוש מכות: בקהנד מפינת הבקהנד, פורהנד מפינת הבקהנד (פיבוט) ופורהנד מפינת הפורהנד. וחוזר חלילה.',
+    tips: ['פיבוט: רגל המכה אחורה, הגוף מסתובב', 'צעד גדול לפינת הפורהנד, ומיד חזרה', 'שמור על קצב קבוע לפני שמגבירים'],
+    mistakes: ['פורהנד מפינת הבקהנד בלי לזוז מספיק', 'משחק ביד מושטת בפינת הפורהנד', 'איבוד קצב אחרי הפיבוט'] },
+  { id: 'fw_pivot', cat: 'fw', name: 'פיבוט — פורהנד מפינת הבקהנד', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'כל הכדורים לפינת הבקהנד, ואתה מסתובב ומשחק פורהנד. משפר את השליטה במשחק עם הפורהנד החזק.',
+    tips: ['צעד ראשון של רגל המכה אחורה ולצד', 'גוף בזווית של כ-45° לשולחן', 'חזרה למרכז אחרי כל מכה'],
+    mistakes: ['לא מספיק מקום בין הגוף לכדור', 'משקל נוטה אחורה', 'שוכחים לחזור — פינת הפורהנד נחשפת'] },
+
+  /* ---- טופספין ---- */
+  { id: 'ts_chop', cat: 'ts', name: 'טופספין על חיתוך', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'השותף או המכונה שולחים כדור ארוך עם חיתוך, ואתה פותח בטופספין עם הרבה סיבוב.',
+    tips: ['הורד את המחבט מתחת לכדור', 'תנועה מלמטה למעלה, "מברשת" דקה על הכדור', 'העבר משקל מהרגל האחורית לקדמית'],
+    mistakes: ['תנועה קדימה בלבד — כדור לרשת', 'פגיעה מאוחרת מדי, כשהכדור כבר נמוך', 'יד בלי עבודת גוף'] },
+  { id: 'ts_block', cat: 'ts', name: 'טופספין רציף מול בלוק', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'אתה מבצע טופספין פורהנד רציף והשותף חוסם. עבודה על עקביות וקצב.',
+    tips: ['תנועה יותר קדימה ופחות למעלה מאשר על חיתוך', 'חזרה מהירה לעמדה', 'שמור על 70% כוח — עקביות קודמת'],
+    mistakes: ['כוח מקסימלי בכל כדור', 'נשארים "תקועים" אחרי המכה', 'פגיעה רחוקה מהגוף'] },
+  { id: 'ts_bh', cat: 'ts', name: 'טופספין בקהנד', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'פתיחה בטופספין בקהנד על כדורים ארוכים לפינת הבקהנד, מחיתוך או מכדור פתוח.',
+    tips: ['המחבט מתחיל ליד הבטן, מרפק קדימה', 'פתיחת האמה והפרק החוצה ולמעלה', 'פגיעה מול הגוף'],
+    mistakes: ['מרפק צמוד לגוף', 'תנועה רק מהפרק', 'פגיעה בצד הגוף'] },
+  { id: 'ts_counter', cat: 'ts', name: 'טופספין נגדי', level: 3, duration: 5, modes: ['p', 'r'],
+    desc: 'שני השחקנים במרחק בינוני מהשולחן ומחליפים טופספין נגד טופספין.',
+    tips: ['זווית מחבט סגורה יותר', 'תנועה קדימה, פחות למעלה', 'תזמון: בנקודה הגבוהה או מעט אחריה'],
+    mistakes: ['זווית פתוחה — כדורים עפים', 'התקרבות לשולחן בלי כוונה', 'כוח בלי שליטה'] },
+
+  /* ---- חיתוך ---- */
+  { id: 'ch_push', cat: 'ch', name: 'חיתוך רציף באלכסון', level: 1, duration: 4, modes: ['p', 'r'],
+    desc: 'החלפת חיתוך (פוש) רציפה באלכסון, בבקהנד ובפורהנד. המטרה: כדור נמוך עם סיבוב אחורי.',
+    tips: ['מחבט פתוח, תנועה קדימה ומטה', 'פגיעה מוקדמת אחרי הקפיצה', 'שמור על הכדור נמוך מעל הרשת'],
+    mistakes: ['חיתוך גבוה שקל להתקיף', 'תנועה לאחור במקום קדימה', 'פגיעה מאוחרת מדי'] },
+  { id: 'ch_short', cat: 'ch', name: 'חיתוך קצר (דרופ)', level: 2, duration: 4, modes: ['p', 'r'],
+    desc: 'חיתוך קצר מאוד שקופץ פעמיים בצד היריב ומונע ממנו לפתוח בהתקפה.',
+    tips: ['מגע רך מאוד — כמעט בלי תנועה', 'ספוג את מהירות הכדור', 'פגיעה מוקדמת בעליית הכדור'],
+    mistakes: ['כדור שיוצא ארוך', 'גבוה מדי מעל הרשת', 'דחיפה חזקה מדי'] },
+  { id: 'ch_defend', cat: 'ch', name: 'חיתוך הגנתי מרחוק', level: 3, duration: 5, modes: ['p', 'r'],
+    desc: 'הגנה רחוק מהשולחן: חיתוך עמוק על טופספין של היריב, בסגנון שחקני הגנה.',
+    tips: ['תן לכדור לרדת לגובה המותניים', 'תנועה ארוכה מלמעלה למטה וקדימה', 'צעד אחורה ושמירה על מרחק קבוע מהשולחן'],
+    mistakes: ['פגיעה גבוהה מדי', 'חיתוך שטוח בלי סיבוב', 'חוסר תנועת רגליים'] },
+
+  /* ---- בלוק ---- */
+  { id: 'bl_basic', cat: 'bl', name: 'בלוק מול טופספין', level: 1, duration: 4, modes: ['p', 'r'],
+    desc: 'בלוק פסיבי קרוב לשולחן מול טופספין של השותף או המכונה. העיקר: יציבות וזווית נכונה.',
+    tips: ['זווית מחבט סגורה מעט', 'פגיעה מיד אחרי הקפיצה', 'ספוג את הכוח — תנועה קצרה מאוד'],
+    mistakes: ['זווית פתוחה מדי — הכדור עף', '"מכה" במקום חסימה', 'עמידה רחוקה מהשולחן'] },
+  { id: 'bl_active', cat: 'bl', name: 'בלוק אקטיבי ומשנה כיוון', level: 2, duration: 5, modes: ['p', 'r'],
+    desc: 'בלוק עם תנועה קצרה קדימה ושינוי כיוון בין הפינות. הופך הגנה ללחץ על היריב.',
+    tips: ['תנועה קצרה קדימה ברגע המגע', 'שנה כיוון עם זווית הפרק', 'שמור על אותה תנועה לכל הכיוונים'],
+    mistakes: ['כוח מוגזם שמאבד שליטה', 'שינוי כיוון שמסגיר את עצמו', 'איחור בפגיעה'] },
+  { id: 'bl_chopblock', cat: 'bl', name: 'בלוק חיתוך', level: 3, duration: 4, modes: ['p', 'r'],
+    desc: 'בלוק עם תנועה מטה והצידה שמוסיפה סיבוב אחורי וצדדי. משנה קצב ומבלבל את התוקף.',
+    tips: ['תנועה קצרה כלפי מטה ברגע המגע', 'מגע רך — הכדור צריך לנחות קצר', 'שלב עם בלוק רגיל לגיוון'],
+    mistakes: ['תנועה ארוכה מדי', 'כדור לרשת', 'שימוש צפוי בכל כדור'] },
+];
+
+/* =========================================================
+   3. תוכניות אימון מוכנות
+   it(תרגיל, שניות, חזרות, מנוחה אחרי התרגיל בשניות)
+   ========================================================= */
+function it(drillId, sec, reps = 0, rest = 30) { return { drillId, sec, reps, rest }; }
+
+const BUILTIN_PLANS = [
+  { id: 'p_beg30', name: 'אימון 30 דקות למתחילים', level: 1,
+    desc: 'כל היסודות בחצי שעה: חימום, פורהנד, בקהנד, חיתוך, בלוק והגשות.',
+    items: [it('fw_shadow', 180, 0, 20), it('fh_cross', 300), it('bh_cross', 300), it('ch_push', 240), it('bl_basic', 240), it('sv_short', 300, 30, 20), it('sv_target', 240, 30, 0)] },
+  { id: 'p_serves', name: 'שיפור הגשות', level: 2,
+    desc: 'דיוק, אורך וסיבוב — ובסוף חיבור ההגשה לכדור השלישי.',
+    items: [it('sv_target', 300, 30, 20), it('sv_short', 360, 30, 30), it('sv_long', 300, 20, 30), it('sv_pendulum', 360, 30, 30), it('sv_reverse', 300, 20, 30), it('sv_third', 360, 20, 0)] },
+  { id: 'p_footwork', name: 'עבודת רגליים', level: 2,
+    desc: 'צפצופים לשינויי קצב, כניסה ויציאה, פיבוט ופלקנברג. הכינו מים!',
+    items: [it('fw_shadow', 180, 0, 30), it('fw_inout', 180, 0, 30), it('fw_react', 240, 0, 45), it('fw_pivot', 300, 0, 45), it('fw_falk', 360, 0, 45), it('fh_2pt', 300, 0, 0)] },
+  { id: 'p_precomp', name: 'אימון לפני תחרות', level: 2,
+    desc: 'חימום ממוקד, הגשה וקבלה ומצבי משחק — בלי להתעייף לפני התחרות.',
+    items: [it('fh_cross', 180, 0, 20), it('bh_cross', 180, 0, 20), it('ts_block', 240), it('sv_short', 240, 20), it('rc_push', 240), it('rc_flick', 240), it('sv_third', 300, 20), it('fw_falk', 240, 0, 0)] },
+  { id: 'p_robot', name: 'אימון עם מכונת כדורים', level: 2,
+    desc: 'סדרה מותאמת למכונה: יציבות, פתיחה על חיתוך, בלוק ותנועה.',
+    items: [it('fh_cross', 240), it('bh_cross', 240), it('ts_chop', 300), it('bl_basic', 240), it('fw_falk', 300, 0, 45), it('fw_pivot', 240, 0, 0)] },
+  { id: 'p_solo', name: 'אימון לבד (בלי שותף)', level: 1,
+    desc: 'אין עם מי לשחק? עבודת רגליים בצל ואימון הגשות ממוקד.',
+    items: [it('fw_shadow', 180, 0, 30), it('fw_inout', 180, 0, 30), it('sv_target', 300, 30, 20), it('sv_short', 300, 30, 20), it('sv_pendulum', 300, 30, 30), it('fw_react', 240, 0, 0)] },
+];
+
+/* =========================================================
+   4. אחסון מקומי (localStorage)
+   ========================================================= */
+const STORE_KEY = 'ttTrainer.v1';
+const ACTIVE_KEY = 'ttTrainer.activeWorkout';
+const DEFAULT_SETTINGS = {
+  theme: 'dark',     // dark | light
+  voice: true,       // הכרזות קוליות
+  rate: 1,           // מהירות דיבור
+  beep: true,        // צפצופים
+  vibrate: true,     // רטט
+  restSec: 30,       // מנוחה ברירת מחדל בתוכניות חדשות
+  prepSec: 7,        // ספירה לאחור לפני התרגיל הראשון
+  rhythmMin: 2,      // צפצוף קצב — מינימום שניות
+  rhythmMax: 3,      // צפצוף קצב — מקסימום שניות
+  level: 1,          // רמת השחקן (משפיעה על האימון המומלץ)
+  partner: true,     // יש שותף/מאמן
+  robot: false,      // יש מכונת כדורים
+};
+
+/** טעינת הנתונים והשלמת שדות חסרים (תאימות לגרסאות קודמות) */
+function normalizeState(s) {
+  s = (s && typeof s === 'object') ? s : {};
+  const arr = v => Array.isArray(v) ? v : [];
+  return {
+    version: 1,
+    customDrills: arr(s.customDrills),
+    customPlans: arr(s.customPlans),
+    sessions: arr(s.sessions),
+    goals: arr(s.goals),
+    settings: Object.assign({}, DEFAULT_SETTINGS, s.settings || {}),
+  };
+}
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (raw) return normalizeState(JSON.parse(raw));
+  } catch (e) { console.warn('טעינה נכשלה', e); }
+  return normalizeState({});
+}
+function save() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); }
+  catch (e) { toast('שגיאה בשמירה — ייתכן שהאחסון מלא'); }
+}
+
+let S = loadState();   // מצב האפליקציה המלא (נשמר)
+const ui = {            // מצב ממשק זמני (לא נשמר)
+  libCat: 'all', libLevel: 0, libMode: '', libSearch: '',
+  pickerCat: 'all',
+  progTab: 'overview', chartDrill: null, chartTable: false,
+  openSession: null,
+};
+let draft = null;       // תוכנית בעריכה
+
+/* =========================================================
+   5. כלי עזר
+   ========================================================= */
+const $ = (sel, root = document) => root.querySelector(sel);
+const pad = n => String(n).padStart(2, '0');
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+function fmtClock(sec) { sec = Math.max(0, Math.round(sec)); return Math.floor(sec / 60) + ':' + pad(sec % 60); }
+function fmtMin(sec) { return Math.max(0, Math.round(sec / 60)) + ' דק׳'; }
+function fmtDate(iso, long) {
+  const d = new Date(iso);
+  return d.toLocaleDateString('he-IL', long ? { weekday: 'long', day: 'numeric', month: 'long' } : { day: 'numeric', month: 'numeric' });
+}
+function fmtTimeOfDay(iso) { return new Date(iso).toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit' }); }
+function dayKey(d) { d = new Date(d); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); }
+function startOfWeek(d) { const x = new Date(d); x.setHours(0, 0, 0, 0); x.setDate(x.getDate() - x.getDay()); return x; } // שבוע מתחיל ביום ראשון
+function pct(s, m) { const t = s + m; return t ? Math.round(s / t * 100) : null; }
+function num(v, min, max, def) { v = parseFloat(v); if (isNaN(v)) return def; return Math.min(max, Math.max(min, v)); }
+function byDate(a, b) { return new Date(a.date) - new Date(b.date); }
+/** פונקציית גיבוב ופסאודו-אקראי עם זרע — לאימון יומי יציב לאורך היום */
+function hashStr(s) { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+function seededRandom(seed) {
+  return function () {
+    seed = (seed + 0x6D2B79F5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+function shuffle(arr, rnd = Math.random) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
+}
+function vibrate(ms) { if (S.settings.vibrate && navigator.vibrate) try { navigator.vibrate(ms); } catch (e) { } }
+
+/* ---------- גישה לנתונים ---------- */
+function allDrills() { return BUILTIN_DRILLS.concat(S.customDrills); }
+function getDrill(id) {
+  return allDrills().find(d => d.id === id) ||
+    { id, cat: 'fh', name: 'תרגיל שנמחק', level: 1, duration: 5, desc: '', tips: [], mistakes: [], modes: [], missing: true };
+}
+function allPlans() { return BUILTIN_PLANS.concat(S.customPlans); }
+function getPlan(id) { return id === 'daily' ? getDaily().plan : allPlans().find(p => p.id === id); }
+function itemSec(x) { return x.sec || getDrill(x.drillId).duration * 60; } // תרגיל ללא הגבלת זמן — הערכה לפי משך מומלץ
+function planSeconds(p) { return p.items.reduce((t, x, i) => t + itemSec(x) + (i < p.items.length - 1 ? (x.rest || 0) : 0), 0); }
+function catIcons(p) { return [...new Set(p.items.map(x => CAT_MAP[getDrill(x.drillId).cat].icon))].join(' '); }
+/** האם התרגיל אפשרי עם הציוד/השותפים שהוגדרו */
+function drillUsable(d) {
+  if (d.missing) return false;
+  const m = d.modes || [];
+  return m.includes('s') || (S.settings.partner && m.includes('p')) || (S.settings.robot && m.includes('r'));
+}
+/** היסטוריית תוצאות לתרגיל: נקודה אחת לכל אימון שבו נרשמו ניסיונות */
+function drillHistory(drillId) {
+  const out = [];
+  S.sessions.slice().sort(byDate).forEach(se => {
+    let s = 0, m = 0, found = false;
+    se.drills.forEach(r => { if (r.drillId === drillId) { found = true; s += r.success; m += r.miss; } });
+    if (found && s + m > 0) out.push({ date: se.date, s, m, pct: pct(s, m) });
+  });
+  return out;
+}
+function sessionTotals(se) {
+  let s = 0, m = 0; se.drills.forEach(r => { s += r.success; m += r.miss; });
+  return { s, m, pct: pct(s, m) };
+}
+function weekStats() {
+  const ws = startOfWeek(new Date()).getTime();
+  const list = S.sessions.filter(s => new Date(s.date).getTime() >= ws);
+  return {
+    count: list.length,
+    minutes: Math.round(list.reduce((t, s) => t + (s.durationSec || 0), 0) / 60),
+    days: new Set(list.map(s => new Date(s.date).getDay())),
+  };
+}
+/** רצף ימים: נספר אחורה מהיום (או מאתמול, אם עוד לא התאמנת היום) */
+function streak() {
+  const days = new Set(S.sessions.map(s => dayKey(s.date)));
+  const d = new Date(); d.setHours(0, 0, 0, 0);
+  if (!days.has(dayKey(d))) d.setDate(d.getDate() - 1);
+  let n = 0;
+  while (days.has(dayKey(d))) { n++; d.setDate(d.getDate() - 1); }
+  return n;
+}
+
+/* =========================================================
+   6. אודיו: צפצופים (Web Audio) והכרזות קוליות (Speech Synthesis)
+   ========================================================= */
+let actx = null;
+function audio() {
+  if (!actx) {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    actx = new AC();
+  }
+  if (actx.state === 'suspended') actx.resume();
+  return actx;
+}
+/** צפצוף קצר. force = מתעלם מהגדרת השתקת הצפצופים (לצפצופי קצב שהמשתמש הפעיל) */
+function beep(freq = 880, dur = 0.12, vol = 0.4, force = false) {
+  if (!S.settings.beep && !force) return;
+  const ctx = audio(); if (!ctx) return;
+  const t = ctx.currentTime;
+  const o = ctx.createOscillator(), g = ctx.createGain();
+  o.type = 'square';
+  o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t);
+  g.gain.exponentialRampToValueAtTime(vol * 0.5, t + 0.01);
+  g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(t); o.stop(t + dur + 0.03);
+}
+const sounds = {
+  tick: () => beep(880, 0.1),                                 // ספירה לאחור 3-2-1
+  go: () => { beep(1320, 0.35); vibrate(200); },              // התחלה
+  end: () => { beep(660, 0.18); setTimeout(() => beep(520, 0.3), 200); vibrate([120, 80, 120]); },
+};
+
+let heVoice = null;
+function pickVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = speechSynthesis.getVoices();
+  heVoice = vs.find(v => /^he|^iw/i.test(v.lang)) || null;
+}
+if ('speechSynthesis' in window) {
+  pickVoice();
+  speechSynthesis.addEventListener ? speechSynthesis.addEventListener('voiceschanged', pickVoice) : (speechSynthesis.onvoiceschanged = pickVoice);
+}
+function speak(text) {
+  if (!S.settings.voice || !('speechSynthesis' in window) || !text) return;
+  try {
+    // ביטול הכרזה קודמת רק אם יש כזו (ביטול מיותר גורם לבאג השתקה בחלק מגרסאות Chrome)
+    if (speechSynthesis.speaking || speechSynthesis.pending) speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = 'he-IL';
+    if (heVoice) u.voice = heVoice;
+    u.rate = S.settings.rate;
+    speechSynthesis.speak(u);
+  } catch (e) { console.warn(e); }
+}
+function durSpeech(sec) {
+  if (!sec) return 'ללא הגבלת זמן';
+  const m = Math.floor(sec / 60), s = sec % 60;
+  if (!m) return `${s} שניות`;
+  const mt = m === 1 ? 'דקה' : m === 2 ? 'שתי דקות' : `${m} דקות`;
+  return s ? `${mt} ו-${s} שניות` : mt;
+}
+
+/* =========================================================
+   7. Wake Lock — המסך לא נכבה במהלך אימון
+   ========================================================= */
+let wakeLock = null;
+async function requestWakeLock() {
+  if (!('wakeLock' in navigator)) return;
+  try {
+    wakeLock = await navigator.wakeLock.request('screen');
+    wakeLock.addEventListener('release', () => { wakeLock = null; updateWakeIcon(); });
+  } catch (e) { wakeLock = null; }
+  updateWakeIcon();
+}
+function releaseWakeLock() { if (wakeLock) { wakeLock.release().catch(() => { }); wakeLock = null; } }
+function updateWakeIcon() { const el = $('#wWake'); if (el) el.classList.toggle('on', !!wakeLock); }
+document.addEventListener('visibilitychange', () => {
+  // הדפדפן משחרר את הנעילה כשהלשונית מוסתרת — מבקשים שוב כשחוזרים
+  if (document.visibilityState === 'visible' && W && W.phase !== 'done') requestWakeLock();
+});
+
+/* =========================================================
+   8. ממשק כללי: גיליון, דיאלוג, הודעות, ניווט
+   ========================================================= */
+let toastTimer = null;
+function toast(msg) {
+  const t = $('#toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+}
+function openSheet(html) {
+  $('#sheet').innerHTML = '<div class="grip"></div>' + html;
+  $('#sheetWrap').hidden = false;
+  $('#sheet').scrollTop = 0;
+  document.body.classList.add('no-scroll');
+}
+function closeSheet() {
+  $('#sheetWrap').hidden = true;
+  if ($('#workout').hidden) document.body.classList.remove('no-scroll');
+}
+function sheetHead(title) { return `<div class="sheet-head"><h2>${title}</h2><button class="icon-btn" data-act="closeSheet" aria-label="סגור">✕</button></div>`; }
+
+/** דיאלוג עם כפתורים — מחזיר Promise עם הערך של הכפתור שנלחץ */
+function dialog(title, body, buttons) {
+  return new Promise(resolve => {
+    const d = $('#dialog');
+    d.innerHTML = `<h2>${title}</h2>${body ? `<p class="muted">${body}</p>` : ''}
+      <div class="btns">${buttons.map((b, i) => `<button class="btn ${b.cls || ''}" data-i="${i}">${b.label}</button>`).join('')}</div>`;
+    $('#dialogWrap').hidden = false;
+    d.querySelectorAll('button').forEach(btn => btn.onclick = () => {
+      $('#dialogWrap').hidden = true;
+      resolve(buttons[+btn.dataset.i].value);
+    });
+  });
+}
+const confirmDlg = (title, body, okLabel = 'אישור', danger = false) =>
+  dialog(title, body, [{ label: okLabel, value: true, cls: danger ? 'btn-danger' : 'btn-primary' }, { label: 'ביטול', value: false }]);
+
+/* ---------- ניווט בין מסכים (Hash routing) ---------- */
+const TABS = [
+  { id: 'home', label: 'בית', svg: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>' },
+  { id: 'library', label: 'תרגילים', svg: '<path d="M4 6h16M4 12h16M4 18h10"/>' },
+  { id: 'plans', label: 'תוכניות', svg: '<rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M9 10h6M9 14h6M9 18h3"/>' },
+  { id: 'progress', label: 'התקדמות', svg: '<path d="M3 20h18"/><path d="M4 16l5-5 4 3 7-8"/>' },
+  { id: 'settings', label: 'הגדרות', svg: '<path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/>' },
+];
+const VIEW_TITLES = { home: 'מאמן טניס שולחן', library: 'ספריית תרגילים', plans: 'תוכניות אימון', planEdit: 'בניית תוכנית', progress: 'מעקב התקדמות', settings: 'הגדרות' };
+let currentView = 'home';
+
+function renderTabbar() {
+  const active = currentView === 'planEdit' ? 'plans' : currentView;
+  $('#tabbar').innerHTML = TABS.map(t =>
+    `<button class="tab ${t.id === active ? 'active' : ''}" data-act="nav" data-view="${t.id}" aria-label="${t.label}">
+       <svg viewBox="0 0 24 24">${t.svg}</svg><span>${t.label}</span></button>`).join('');
+}
+function route() {
+  let v = (location.hash || '#home').slice(1);
+  if (v === 'workout') v = 'home';
+  if (!VIEWS[v]) v = 'home';
+  if (v === 'planEdit' && !draft) v = 'plans';
+  currentView = v;
+  render();
+}
+function nav(v) { if (location.hash === '#' + v) route(); else location.hash = v; }
+function render() {
+  $('#viewTitle').textContent = VIEW_TITLES[currentView];
+  $('#view').innerHTML = VIEWS[currentView]();
+  renderTabbar();
+  if (currentView === 'progress' && ui.progTab === 'overview') setupCharts();
+  window.scrollTo(0, 0);
+}
+
+/* =========================================================
+   9. האימון המומלץ להיום
+   מתמקד בקטגוריה שלא תורגלה הכי הרבה זמן, מוסיף חיזוק
+   לתרגיל עם אחוז ההצלחה הנמוך ביותר, ותמיד גם הגשות.
+   ========================================================= */
+let dailyCache = null;
+function getDaily() {
+  const st = S.settings;
+  const key = [dayKey(new Date()), S.sessions.length, st.level, st.partner, st.robot, S.customDrills.length].join('|');
+  if (!dailyCache || dailyCache.key !== key) dailyCache = { key, rec: buildDaily() };
+  return dailyCache.rec;
+}
+function weakestDrill() {
+  const since = Date.now() - 21 * 86400000, agg = {};
+  S.sessions.forEach(se => {
+    if (new Date(se.date).getTime() < since) return;
+    se.drills.forEach(r => { const a = agg[r.drillId] || (agg[r.drillId] = { s: 0, m: 0 }); a.s += r.success; a.m += r.miss; });
+  });
+  let best = null;
+  for (const [id, a] of Object.entries(agg)) {
+    const t = a.s + a.m; if (t < 10) continue;
+    const p = a.s / t;
+    if (p < 0.85 && (!best || p < best.p)) best = { id, p };
+  }
+  if (!best) return null;
+  const d = getDrill(best.id);
+  return d.missing ? null : { drill: d, pct: Math.round(best.p * 100) };
+}
+function buildDaily() {
+  const st = S.settings, lvl = st.level;
+  const rnd = seededRandom(hashStr(dayKey(new Date())));
+  const onlySolo = !st.partner && !st.robot;
+
+  // משתמש חדש — תוכנית פתיחה מוכנה
+  if (!S.sessions.length) {
+    if (onlySolo) return { plan: BUILTIN_PLANS.find(p => p.id === 'p_solo'), reason: 'ברוך הבא! אימון שאפשר לעשות לבד: עבודת רגליים בצל והגשות.' };
+    if (lvl === 1) return { plan: BUILTIN_PLANS.find(p => p.id === 'p_beg30'), reason: 'ברוך הבא! מתחילים באימון בסיסי שמכסה את כל היסודות.' };
+  }
+
+  // כמה ימים עברו מאז שתורגלה כל קטגוריה
+  const lastByCat = {};
+  S.sessions.forEach(se => se.drills.forEach(r => {
+    const c = r.cat || getDrill(r.drillId).cat, t = new Date(se.date).getTime();
+    if (!lastByCat[c] || t > lastByCat[c]) lastByCat[c] = t;
+  }));
+  const daysSince = c => lastByCat[c] ? Math.floor((Date.now() - lastByCat[c]) / 86400000) : 9999;
+  const usableCats = CATS.filter(c => allDrills().some(d => d.cat === c.id && drillUsable(d)));
+  const ranked = shuffle(usableCats, rnd).sort((a, b) => daysSince(b.id) - daysSince(a.id));
+  const focus = ranked[0], second = ranked[1] || ranked[0];
+
+  // מאגר תרגילים בקטגוריה, מסודר לפי קרבה לרמת השחקן
+  const pool = cat => {
+    const ds = allDrills().filter(d => d.cat === cat && drillUsable(d));
+    const ok = ds.filter(d => d.level <= lvl);
+    return shuffle(ok.length ? ok : ds, rnd).sort((a, b) => Math.abs(a.level - lvl) - Math.abs(b.level - lvl));
+  };
+  const chosen = [];
+  const add = d => { if (d && !chosen.some(x => x.id === d.id)) chosen.push(d); };
+
+  add(getDrill(focus.id === 'fw' ? (drillUsable(getDrill('fh_cross')) ? 'fh_cross' : 'fw_inout') : 'fw_shadow')); // חימום
+  pool(focus.id).slice(0, 2).forEach(add);
+  add(pool(second.id)[0]);
+  const weak = weakestDrill();
+  const weakAdded = weak && drillUsable(weak.drill) && !chosen.some(d => d.id === weak.drill.id);
+  if (weakAdded) add(weak.drill);
+  if (!chosen.some(d => d.cat === 'sv')) add(pool('sv')[0]);
+
+  const items = chosen.map((d, i) => it(d.id, i === 0 ? 180 : Math.min(d.duration, 6) * 60, d.reps || 0, i === chosen.length - 1 ? 0 : st.restSec));
+  const ds = daysSince(focus.id);
+  let reason = `מיקוד היום: ${focus.name}` + (ds >= 9999 ? ' — עוד לא תרגלת את זה.' : ds > 0 ? ` — לא תרגלת כבר ${ds === 1 ? 'יום' : ds + ' ימים'}.` : '.');
+  if (weakAdded) reason += ` בנוסף: חיזוק ל"${weak.drill.name}" (${weak.pct}% הצלחה לאחרונה).`;
+  if (S.sessions.some(s => dayKey(s.date) === dayKey(new Date()))) reason = 'כבר התאמנת היום 💪 אם בא לך עוד: ' + reason;
+  return { plan: { id: 'daily', name: 'האימון היומי שלך', desc: reason, items, daily: true }, reason };
+}
+
+/* =========================================================
+   10. מסך בית
+   ========================================================= */
+function greeting() {
+  const h = new Date().getHours();
+  return h < 5 ? 'לילה טוב' : h < 12 ? 'בוקר טוב' : h < 17 ? 'צהריים טובים' : h < 21 ? 'ערב טוב' : 'לילה טוב';
+}
+function viewHome() {
+  const w = weekStats(), str = streak(), rec = getDaily();
+  const today = new Date().getDay();
+  const dayNames = ['א׳', 'ב׳', 'ג׳', 'ד׳', 'ה׳', 'ו׳', 'ש׳'];
+  const last = S.sessions.slice().sort(byDate).pop();
+  const goals = S.goals.slice(0, 3);
+  return `
+  <section>
+    <div class="hello">${greeting()} 👋</div>
+    <button class="btn btn-xl btn-primary" data-act="startPicker">▶ התחל אימון</button>
+  </section>
+
+  <section class="card">
+    <h2>השבוע שלך</h2>
+    <div class="stats3">
+      <div class="stat"><b>${w.count}</b><span>אימונים</span></div>
+      <div class="stat"><b>${w.minutes}</b><span>דקות</span></div>
+      <div class="stat"><b>${str}${str ? '🔥' : ''}</b><span>ימים ברצף</span></div>
+    </div>
+    <div class="weekdots" aria-label="ימי אימון השבוע">
+      ${dayNames.map((n, i) => `<div class="wd ${w.days.has(i) ? 'on' : ''} ${i === today ? 'today' : ''}"><i>${w.days.has(i) ? '✓' : ''}</i>${n}</div>`).join('')}
+    </div>
+  </section>
+
+  <section class="card rec">
+    <div class="row"><h2 style="margin:0">⭐ מומלץ להיום</h2><span class="spacer"></span><span class="badge">~${fmtMin(planSeconds(rec.plan))}</span></div>
+    <h3>${esc(rec.plan.name)}</h3>
+    <p class="muted">${esc(rec.reason)}</p>
+    <ol class="mini-list">
+      ${rec.plan.items.map(x => { const d = getDrill(x.drillId); return `<li><span>${CAT_MAP[d.cat].icon}</span>${esc(d.name)}<span class="t">${x.sec ? fmtClock(x.sec) : (x.reps ? x.reps + ' חזרות' : '∞')}</span></li>`; }).join('')}
+    </ol>
+    <div class="btns">
+      <button class="btn btn-primary" data-act="startPlan" data-id="daily">▶ התחל את האימון המומלץ</button>
+      ${rec.plan.daily ? '<button class="btn btn-sm btn-ghost" data-act="saveDaily">שמור כתוכנית</button>' : ''}
+    </div>
+  </section>
+
+  ${goals.length ? `<section class="card"><div class="row"><h2 style="margin:0">🎯 יעדים</h2><span class="spacer"></span><button class="btn btn-sm btn-ghost" data-act="goTab" data-tab="goals">הכל</button></div>
+    ${goals.map(goalCard).join('')}</section>` : ''}
+
+  ${last ? `<section class="card"><h2>האימון האחרון</h2>
+    <div class="row"><div><b>${esc(last.planName)}</b><div class="muted small">${fmtDate(last.date, true)} · ${fmtMin(last.durationSec)}</div></div>
+    <span class="spacer"></span>${sessionTotals(last).pct != null ? `<span class="badge">${sessionTotals(last).pct}% הצלחה</span>` : ''}</div>
+    ${last.notes && last.notes.improve ? `<div class="note-box small"><b>לשיפור:</b> ${esc(last.notes.improve)}</div>` : ''}
+  </section>` : ''}
+  `;
+}
+
+/* =========================================================
+   11. ספריית תרגילים
+   ========================================================= */
+function viewLibrary() {
+  const chip = (val, label, key) => `<button class="chip ${ui[key] === val ? 'on' : ''}" data-act="libFilter" data-key="${key}" data-val="${val}">${label}</button>`;
+  return `
+  <input class="input search" type="search" placeholder="🔍 חיפוש תרגיל..." value="${esc(ui.libSearch)}" data-input="libSearch" aria-label="חיפוש">
+  <div class="chips" style="margin-top:12px">
+    ${chip('all', 'הכל', 'libCat')}${CATS.map(c => chip(c.id, c.icon + ' ' + c.name, 'libCat')).join('')}${chip('mine', '⭐ שלי', 'libCat')}
+  </div>
+  <div class="chips">
+    ${chip(0, 'כל הרמות', 'libLevel')}${[1, 2, 3].map(l => chip(l, LEVELS[l], 'libLevel')).join('')}
+    ${chip('', 'כל האופנים', 'libMode')}${Object.entries(MODES).map(([k, m]) => chip(k, m.icon + ' ' + m.name, 'libMode')).join('')}
+  </div>
+  <button class="btn btn-block" data-act="drillForm">＋ הוסף תרגיל משלך</button>
+  <div class="list" id="libList">${libListHtml()}</div>`;
+}
+function libListHtml() {
+  const q = ui.libSearch.trim();
+  const list = allDrills().filter(d =>
+    (ui.libCat === 'all' || (ui.libCat === 'mine' ? d.custom : d.cat === ui.libCat)) &&
+    (!ui.libLevel || d.level === +ui.libLevel) &&
+    (!ui.libMode || (d.modes || []).includes(ui.libMode)) &&
+    (!q || (d.name + ' ' + d.desc).includes(q)));
+  if (!list.length) return `<div class="empty"><div class="big">🔎</div>לא נמצאו תרגילים. נסה סינון אחר או הוסף תרגיל משלך.</div>`;
+  return `<div class="muted small">${list.length} תרגילים</div>` + list.map(drillRow).join('');
+}
+function drillRow(d) {
+  return `<button class="drill" data-act="drillDetail" data-id="${esc(d.id)}">
+    <span class="ic">${CAT_MAP[d.cat].icon}</span>
+    <span class="info">
+      <span class="nm">${esc(d.name)}${d.custom ? ' ⭐' : ''}</span>
+      <span class="meta">
+        <span class="badge lvl-${d.level}">${LEVELS[d.level]}</span>
+        <span class="badge">⏱ ${d.duration} דק׳</span>
+        ${d.reps ? `<span class="badge">${d.reps} חזרות</span>` : ''}
+        ${d.rhythm ? '<span class="badge">🔊 צפצופי קצב</span>' : ''}
+        <span class="badge">${(d.modes || []).map(m => MODES[m].icon).join('')}</span>
+      </span>
+    </span>
+  </button>`;
+}
+function openDrillDetail(id) {
+  const d = getDrill(id);
+  const h = drillHistory(id);
+  const tot = h.reduce((a, x) => ({ s: a.s + x.s, m: a.m + x.m }), { s: 0, m: 0 });
+  openSheet(`${sheetHead(esc(d.name))}
+    <div class="row wrap">
+      <span class="badge">${CAT_MAP[d.cat].icon} ${CAT_MAP[d.cat].name}</span>
+      <span class="badge lvl-${d.level}">${LEVELS[d.level]}</span>
+      <span class="badge">⏱ ${d.duration} דק׳ מומלץ</span>
+      ${d.reps ? `<span class="badge">יעד ${d.reps} חזרות</span>` : ''}
+      ${d.rhythm ? '<span class="badge">🔊 צפצופי קצב</span>' : ''}
+    </div>
+    <div class="row wrap" style="margin-top:8px">${(d.modes || []).map(m => `<span class="badge">${MODES[m].icon} ${MODES[m].name}</span>`).join('')}</div>
+    <p style="margin-top:12px">${esc(d.desc)}</p>
+    ${h.length ? `<div class="note-box small">📈 ההצלחה שלך: <b>${pct(tot.s, tot.m)}%</b> (${tot.s}/${tot.s + tot.m}) ב-${h.length} אימונים · אחרון: ${h[h.length - 1].pct}%</div>` : ''}
+    ${d.tips && d.tips.length ? `<section><h3>דגשים טכניים</h3><ul class="tips">${d.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+    ${d.mistakes && d.mistakes.length ? `<section><h3>טעויות נפוצות</h3><ul class="mist">${d.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+    <section class="btns">
+      <button class="btn btn-primary" data-act="practiceDrill" data-id="${esc(d.id)}">▶ תרגל עכשיו</button>
+      <button class="btn" data-act="addToPlan" data-id="${esc(d.id)}">＋ הוסף לתוכנית</button>
+    </section>
+    ${d.custom ? `<section class="btns">
+      <button class="btn btn-sm" data-act="drillForm" data-id="${esc(d.id)}">✎ ערוך</button>
+      <button class="btn btn-sm btn-danger" data-act="deleteDrill" data-id="${esc(d.id)}">🗑 מחק</button></section>` : ''}
+  `);
+}
+/** טופס הוספה/עריכה של תרגיל אישי */
+function openDrillForm(id) {
+  const d = id ? getDrill(id) : { name: '', cat: ui.libCat in CAT_MAP ? ui.libCat : 'fh', level: 1, duration: 5, reps: 0, desc: '', tips: [], mistakes: [], modes: ['p'], rhythm: false };
+  openSheet(`${sheetHead(id ? 'עריכת תרגיל' : 'תרגיל חדש')}
+    <form id="drillForm" data-id="${esc(id || '')}">
+      <label class="field"><span>שם התרגיל *</span><input class="input" name="name" required maxlength="60" value="${esc(d.name)}" placeholder="למשל: פורהנד מהאמצע לשתי פינות"></label>
+      <label class="field"><span>קטגוריה</span><select class="input" name="cat">${CATS.map(c => `<option value="${c.id}" ${c.id === d.cat ? 'selected' : ''}>${c.icon} ${c.name}</option>`).join('')}</select></label>
+      <div class="field"><span>רמת קושי</span><div class="seg" id="lvlSeg">${[1, 2, 3].map(l => `<button type="button" class="${d.level === l ? 'on' : ''}" data-act="segPick" data-val="${l}">${LEVELS[l]}</button>`).join('')}</div>
+        <input type="hidden" name="level" value="${d.level}"></div>
+      <div class="row">
+        <label class="field" style="flex:1"><span>משך מומלץ (דקות)</span><input class="input" name="duration" type="number" inputmode="decimal" min="0.5" max="60" step="0.5" value="${d.duration}"></label>
+        <label class="field" style="flex:1"><span>יעד חזרות (רשות)</span><input class="input" name="reps" type="number" inputmode="numeric" min="0" max="500" value="${d.reps || ''}"></label>
+      </div>
+      <label class="field"><span>תיאור קצר</span><textarea class="input" name="desc" maxlength="400">${esc(d.desc)}</textarea></label>
+      <label class="field"><span>דגשים טכניים (שורה לכל דגש)</span><textarea class="input" name="tips">${esc((d.tips || []).join('\n'))}</textarea></label>
+      <label class="field"><span>טעויות נפוצות (שורה לכל טעות)</span><textarea class="input" name="mistakes">${esc((d.mistakes || []).join('\n'))}</textarea></label>
+      <div class="field"><span>מתאים לאימון</span>
+        ${Object.entries(MODES).map(([k, m]) => `<label class="check"><input type="checkbox" name="mode_${k}" ${(d.modes || []).includes(k) ? 'checked' : ''}> ${m.icon} ${m.name}</label>`).join('')}
+        <label class="check"><input type="checkbox" name="rhythm" ${d.rhythm ? 'checked' : ''}> 🔊 צפצופי החלפת קצב (לעבודת רגליים)</label>
+      </div>
+      <button class="btn btn-primary btn-block" type="submit">💾 שמור תרגיל</button>
+    </form>`);
+  $('#drillForm').onsubmit = e => { e.preventDefault(); saveDrillForm(e.target); };
+}
+function saveDrillForm(f) {
+  const fd = new FormData(f);
+  const name = String(fd.get('name') || '').trim();
+  if (!name) { toast('יש להזין שם לתרגיל'); return; }
+  const lines = v => String(v || '').split('\n').map(s => s.trim()).filter(Boolean);
+  const modes = Object.keys(MODES).filter(k => fd.get('mode_' + k));
+  const id = f.dataset.id;
+  const d = {
+    id: id || 'c_' + uid(), custom: true, name,
+    cat: CAT_MAP[fd.get('cat')] ? fd.get('cat') : 'fh',
+    level: num(fd.get('level'), 1, 3, 1),
+    duration: num(fd.get('duration'), 0.5, 60, 5),
+    reps: Math.round(num(fd.get('reps'), 0, 500, 0)),
+    desc: String(fd.get('desc') || '').trim(),
+    tips: lines(fd.get('tips')), mistakes: lines(fd.get('mistakes')),
+    modes: modes.length ? modes : ['s'],
+    rhythm: !!fd.get('rhythm'),
+  };
+  const i = S.customDrills.findIndex(x => x.id === id);
+  if (i >= 0) S.customDrills[i] = d; else S.customDrills.push(d);
+  save(); closeSheet(); toast(id ? 'התרגיל עודכן' : 'התרגיל נוסף לספרייה ⭐');
+  if (currentView === 'library') render();
+}
+
+/* =========================================================
+   12. תוכניות אימון ובונה התוכניות
+   ========================================================= */
+function viewPlans() {
+  const card = p => `
+    <div class="card plan">
+      <div class="top" data-act="planDetail" data-id="${esc(p.id)}" style="cursor:pointer">
+        <div style="flex:1;min-width:0">
+          <h3>${esc(p.name)}</h3>
+          <div class="muted small">${p.items.length} תרגילים · ${fmtMin(planSeconds(p))}${p.level ? ' · ' + LEVELS[p.level] : ''}</div>
+          <div class="cats">${catIcons(p)}</div>
+        </div>
+        <button class="icon-btn" style="background:var(--accent);color:var(--on-accent);border:0;min-width:56px;min-height:56px" data-act="startPlan" data-id="${esc(p.id)}" aria-label="התחל">▶</button>
+      </div>
+      ${p.desc ? `<p class="muted small" style="margin-top:8px">${esc(p.desc)}</p>` : ''}
+    </div>`;
+  return `
+    <button class="btn btn-primary btn-block" data-act="newPlan">＋ בנה תוכנית חדשה</button>
+    <h2 class="sec-title">התוכניות שלי</h2>
+    ${S.customPlans.length ? `<div class="list">${S.customPlans.map(card).join('')}</div>` :
+      `<div class="card empty"><div class="big">📋</div>עוד לא בנית תוכנית. אפשר להתחיל מאפס או לשכפל תוכנית מוכנה ולהתאים אותה.</div>`}
+    <h2 class="sec-title">תוכניות מוכנות</h2>
+    <div class="list">${BUILTIN_PLANS.map(card).join('')}</div>`;
+}
+function openPlanDetail(id) {
+  const p = getPlan(id); if (!p) return;
+  const custom = S.customPlans.some(x => x.id === id);
+  openSheet(`${sheetHead(esc(p.name))}
+    <div class="muted">${p.items.length} תרגילים · ${fmtMin(planSeconds(p))}</div>
+    ${p.desc ? `<p>${esc(p.desc)}</p>` : ''}
+    <ol class="mini-list">${p.items.map(x => { const d = getDrill(x.drillId); return `<li><span>${CAT_MAP[d.cat].icon}</span>${esc(d.name)}
+      <span class="t">${x.sec ? fmtClock(x.sec) : '∞'}${x.reps ? ' · ' + x.reps + ' חז׳' : ''}${x.rest ? ' · מנוחה ' + x.rest + 'ש׳' : ''}</span></li>`; }).join('')}</ol>
+    <div class="btns">
+      <button class="btn btn-primary" data-act="startPlan" data-id="${esc(p.id)}">▶ התחל</button>
+      ${custom ? `<button class="btn" data-act="editPlan" data-id="${esc(p.id)}">✎ ערוך</button>` :
+        `<button class="btn" data-act="clonePlan" data-id="${esc(p.id)}">⧉ שכפל וערוך</button>`}
+    </div>
+    ${custom ? `<section class="btns"><button class="btn btn-sm" data-act="clonePlan" data-id="${esc(p.id)}">⧉ שכפל</button>
+      <button class="btn btn-sm btn-danger" data-act="deletePlan" data-id="${esc(p.id)}">🗑 מחק תוכנית</button></section>` : ''}`);
+}
+function startEdit(plan, isNew) {
+  draft = { id: plan.id, name: plan.name, desc: plan.desc || '', isNew, items: plan.items.map(x => ({ ...x })) };
+  closeSheet(); nav('planEdit');
+}
+function stepper(i, f, val, step, unit) {
+  return `<div class="stepper">
+    <button class="st-btn" data-act="step" data-i="${i}" data-f="${f}" data-d="${step}" aria-label="הוסף">+</button>
+    <input type="number" inputmode="decimal" value="${val}" data-change="itemField" data-i="${i}" data-f="${f}">
+    <button class="st-btn" data-act="step" data-i="${i}" data-f="${f}" data-d="${-step}" aria-label="הפחת">−</button>
+    <span class="st-unit">${unit}</span></div>`;
+}
+function viewPlanEdit() {
+  const total = planSeconds({ items: draft.items });
+  return `
+    <div class="editor-bar">
+      <button class="btn btn-sm" data-act="cancelEdit">ביטול</button>
+      <span class="spacer muted center small">סה״כ ${fmtMin(total)} · ${draft.items.length} תרגילים</span>
+      <button class="btn btn-sm btn-primary" data-act="savePlan">💾 שמור</button>
+    </div>
+    <label class="field"><span>שם התוכנית</span><input class="input" maxlength="60" value="${esc(draft.name)}" data-input="draftName" placeholder="למשל: אימון בוקר מהיר"></label>
+    <label class="field"><span>תיאור (רשות)</span><input class="input" maxlength="160" value="${esc(draft.desc)}" data-input="draftDesc"></label>
+    ${draft.items.length ? `<ol class="items">${draft.items.map((x, i) => {
+      const d = getDrill(x.drillId);
+      return `<li class="card item">
+        <div class="head"><span class="num">${i + 1}</span><span class="nm">${CAT_MAP[d.cat].icon} ${esc(d.name)}</span>
+          <div class="tools">
+            <button data-act="itemMove" data-i="${i}" data-d="-1" aria-label="הזז למעלה" ${i === 0 ? 'disabled' : ''}>▲</button>
+            <button data-act="itemMove" data-i="${i}" data-d="1" aria-label="הזז למטה" ${i === draft.items.length - 1 ? 'disabled' : ''}>▼</button>
+            <button data-act="itemDel" data-i="${i}" aria-label="הסר">✕</button>
+          </div></div>
+        <div class="fields">
+          <label>⏱ זמן ${stepper(i, 'min', +(x.sec / 60).toFixed(2), 0.5, x.sec ? 'דקות' : '∞ ללא')}</label>
+          <label>🔁 חזרות ${stepper(i, 'reps', x.reps || 0, 5, 'יעד')}</label>
+          <label>😮‍💨 מנוחה ${stepper(i, 'rest', x.rest || 0, 5, 'שניות')}</label>
+        </div></li>`;
+    }).join('')}</ol>` : `<div class="card empty"><div class="big">➕</div>הוסף תרגילים לתוכנית. אפשר לשנות סדר, זמן, חזרות ומנוחה לכל תרגיל.<br><small>זמן 0 = תרגיל לפי חזרות, בלי טיימר.</small></div>`}
+    <button class="btn btn-block" style="margin-top:12px" data-act="openPicker">＋ הוסף תרגילים</button>`;
+}
+/** בורר תרגילים להוספה לתוכנית בעריכה */
+function openPicker() {
+  const counts = {}; draft.items.forEach(x => counts[x.drillId] = (counts[x.drillId] || 0) + 1);
+  const list = allDrills().filter(d => ui.pickerCat === 'all' || d.cat === ui.pickerCat);
+  openSheet(`${sheetHead('הוספת תרגילים')}
+    <div class="chips">${[['all', 'הכל']].concat(CATS.map(c => [c.id, c.icon + ' ' + c.name])).map(([v, l]) =>
+      `<button class="chip ${ui.pickerCat === v ? 'on' : ''}" data-act="pickerCat" data-val="${v}">${l}</button>`).join('')}</div>
+    <div class="list" style="margin-top:8px">${list.map(d => `
+      <div class="drill"><span class="ic">${CAT_MAP[d.cat].icon}</span>
+        <span class="info"><span class="nm">${esc(d.name)}</span><span class="meta"><span class="badge lvl-${d.level}">${LEVELS[d.level]}</span><span class="badge">${d.duration} דק׳</span>
+        ${counts[d.id] ? `<span class="badge" style="background:var(--accent-soft);color:var(--accent)">✓ ×${counts[d.id]}</span>` : ''}</span></span>
+        <button class="icon-btn" style="min-width:52px;min-height:52px;font-size:1.5rem" data-act="pickAdd" data-id="${esc(d.id)}" aria-label="הוסף">＋</button>
+      </div>`).join('')}</div>
+    <button class="btn btn-primary btn-block" style="margin-top:14px;position:sticky;bottom:0" data-act="closeSheet">סיום (${draft.items.length} תרגילים)</button>`);
+}
+function newItemFor(d) { return it(d.id, Math.round(d.duration * 60), d.reps || 0, S.settings.restSec); }
+function savePlan() {
+  const name = draft.name.trim();
+  if (!name) { toast('תן שם לתוכנית'); return; }
+  if (!draft.items.length) { toast('הוסף לפחות תרגיל אחד'); return; }
+  const p = { id: draft.id, name, desc: draft.desc.trim(), items: draft.items, custom: true };
+  const i = S.customPlans.findIndex(x => x.id === p.id);
+  if (i >= 0) S.customPlans[i] = p; else S.customPlans.push(p);
+  save(); draft = null; toast('התוכנית נשמרה ✓'); nav('plans');
+}
+/** "הוסף לתוכנית" מתוך ספריית התרגילים */
+function addToPlanFlow(drillId) {
+  const d = getDrill(drillId);
+  if (draft) { draft.items.push(newItemFor(d)); closeSheet(); toast('נוסף לתוכנית בעריכה'); nav('planEdit'); return; }
+  openSheet(`${sheetHead('הוספה לתוכנית')}
+    <p class="muted">להוסיף את "${esc(d.name)}" ל:</p>
+    <div class="list">
+      <button class="btn btn-primary btn-block" data-act="addToNewPlan" data-id="${esc(drillId)}">＋ תוכנית חדשה</button>
+      ${S.customPlans.map(p => `<button class="btn btn-block" data-act="addToExisting" data-plan="${esc(p.id)}" data-id="${esc(drillId)}">${esc(p.name)} <span class="muted small">(${p.items.length})</span></button>`).join('')}
+    </div>`);
+}
+
+/* =========================================================
+   13. מנוע האימון הפעיל
+   שלבים לכל תרגיל: pre (התכונן / מנוחה) ← work (עבודה)
+   הזמנים מחושבים לפי שעון אמיתי (Date.now) ולכן מדויקים
+   גם אם הדפדפן מאט את הטיימרים.
+   ========================================================= */
+let W = null;          // מצב האימון הפעיל
+let tickTimer = null;
+
+function startWorkout(plan, resume) {
+  if (!plan || !plan.items.length) { toast('אין תרגילים בתוכנית'); return; }
+  audio();                         // פתיחת ערוץ האודיו בתוך לחיצת המשתמש (חובה ב-iOS)
+  closeSheet();
+  const items = plan.items.map(x => ({ ...x }));
+  W = {
+    planId: plan.id, planName: plan.name, items,
+    idx: 0, phase: 'pre', kind: 'prep',
+    phaseEnd: 0, phaseStart: 0, lastSec: null, paused: false, pauseRemain: 0,
+    lastTick: Date.now(), totalSec: 0, startedAt: new Date().toISOString(),
+    results: items.map(x => { const d = getDrill(x.drillId); return { drillId: d.id, name: d.name, cat: d.cat, plannedSec: x.sec, reps: x.reps || 0, actualSec: 0, success: 0, miss: 0, done: false }; }),
+    taps: [], rhythmOn: false, nextBeepAt: 0, repsAnnounced: false, feel: 0,
+  };
+  if (resume) Object.assign(W, { idx: resume.idx, results: resume.results, startedAt: resume.startedAt, totalSec: resume.totalSec || 0 });
+
+  $('#workout').hidden = false;
+  document.body.classList.add('no-scroll');
+  if (location.hash !== '#workout') location.hash = 'workout';
+  requestWakeLock();
+  clearInterval(tickTimer); tickTimer = setInterval(tick, 200);
+  enterPre(W.idx, resume ? 5 : S.settings.prepSec, resume ? 'rest' : 'prep');
+}
+
+/** שלב הכנה/מנוחה לפני תרגיל idx */
+function enterPre(idx, sec, kind) {
+  W.idx = idx; W.kind = kind;
+  const d = getDrill(W.items[idx].drillId), x = W.items[idx];
+  if (!sec || sec <= 0) { enterWork(idx, true); return; }
+  W.phase = 'pre'; W.phaseStart = Date.now(); W.phaseEnd = Date.now() + sec * 1000; W.lastSec = null; W.rhythmOn = false;
+  if (kind === 'prep') speak(`מתחילים. תרגיל ראשון: ${d.name}. ${durSpeech(x.sec)}`);
+  else speak(`מנוחה. התרגיל הבא: ${d.name}. ${durSpeech(x.sec)}`);
+  persistActive(); renderWorkout();
+}
+/** שלב העבודה בתרגיל idx */
+function enterWork(idx, announce) {
+  W.idx = idx; W.phase = 'work';
+  const x = W.items[idx], d = getDrill(x.drillId);
+  W.phaseStart = Date.now();
+  W.phaseEnd = x.sec ? Date.now() + x.sec * 1000 : 0;   // 0 = ספירה קדימה (לפי חזרות)
+  W.lastSec = null; W.repsAnnounced = false;
+  W.rhythmOn = !!d.rhythm;
+  W.nextBeepAt = Date.now() + 1500;
+  sounds.go();
+  speak(announce ? `${d.name}. התחל!` : 'התחל!');
+  persistActive(); renderWorkout();
+}
+/** סיום עבודה בתרגיל הנוכחי: reason = time | skip | reps */
+function endWork(reason) {
+  const r = W.results[W.idx];
+  // תרגיל שדולג מיד (בלי זמן עבודה ובלי ניסיונות) לא נחשב כבוצע
+  r.done = reason !== 'skip' || r.actualSec >= 5 || r.success + r.miss > 0;
+  if (reason === 'time') { sounds.end(); }
+  if (W.idx >= W.items.length - 1) { finishWorkout(); return; }
+  const rest = W.items[W.idx].rest || 0;
+  if (reason === 'time' && !rest) speak('זמן!');
+  enterPre(W.idx + 1, rest, 'rest');
+}
+function finishWorkout() {
+  W.phase = 'done'; W.endedAt = new Date().toISOString();
+  clearInterval(tickTimer);
+  releaseWakeLock();
+  sounds.end();
+  speak('כל הכבוד! סיימת את האימון');
+  persistActive(); renderWorkout();
+}
+
+/** לולאת הטיימר — רצה 5 פעמים בשנייה */
+function tick() {
+  if (!W || W.paused || W.phase === 'done') return;
+  const now = Date.now(), dt = (now - W.lastTick) / 1000;
+  W.lastTick = now;
+  W.totalSec += dt;
+  const x = W.items[W.idx];
+  if (W.phase === 'work') W.results[W.idx].actualSec += dt;
+
+  if (W.phaseEnd) {
+    const remain = (W.phaseEnd - now) / 1000, secLeft = Math.ceil(remain);
+    if (secLeft !== W.lastSec) {
+      W.lastSec = secLeft;
+      if (secLeft <= 3 && secLeft > 0) sounds.tick();                                  // ספירה לאחור קולית 3-2-1
+      if (W.phase === 'work' && secLeft === 10 && x.sec >= 30) speak('עשר שניות');
+      if (W.phase === 'work' && x.sec >= 120 && secLeft === Math.round(x.sec / 2)) speak('חצי זמן');
+    }
+    if (remain <= 0) { W.phase === 'work' ? endWork('time') : enterWork(W.idx, false); return; }
+  }
+  // צפצופי החלפת קצב (עבודת רגליים) — מרווח אקראי בין min ל-max
+  if (W.phase === 'work' && W.rhythmOn && now >= W.nextBeepAt) {
+    const right = Math.random() < 0.5;
+    beep(right ? 1250 : 700, 0.16, 0.5, true);
+    vibrate(60);
+    flashDirection(right);
+    const mn = S.settings.rhythmMin, mx = Math.max(mn, S.settings.rhythmMax);
+    W.nextBeepAt = now + (mn + Math.random() * (mx - mn)) * 1000;
+  }
+  updateWorkoutTick();
+  if (Math.round(W.totalSec) % 10 === 0) persistActive();
+}
+function flashDirection(right) {
+  const f = $('#wFlash'); if (!f) return;
+  f.textContent = right ? '→' : '←';
+  f.classList.add('show');
+  setTimeout(() => f.classList.remove('show'), 280);
+}
+
+/** עדכון קל של הטיימר בלי לבנות מחדש את כל המסך */
+function updateWorkoutTick() {
+  const tEl = $('#wTime'); if (!tEl) return;
+  const now = W.paused ? W.pausedAt : Date.now();
+  const x = W.items[W.idx];
+  let shown, frac;
+  if (W.phaseEnd) {
+    const total = (W.phaseEnd - W.phaseStart) / 1000;
+    const remain = Math.max(0, (W.phaseEnd - now) / 1000);
+    shown = Math.ceil(remain); frac = total ? 1 - remain / total : 1;
+    tEl.classList.toggle('warn', remain <= (W.phase === 'work' ? 10 : 3));
+  } else {
+    shown = (now - W.phaseStart) / 1000; frac = 0; tEl.classList.remove('warn');
+  }
+  tEl.textContent = fmtClock(shown);
+  const pb = $('#wPbar'); if (pb) pb.style.width = (Math.min(1, frac) * 100).toFixed(1) + '%';
+  const tot = $('#wTotal'); if (tot) tot.textContent = fmtClock(W.totalSec);
+  // התקדמות כללית באימון
+  const planned = W.items.reduce((t, it) => t + itemSec(it), 0);
+  const doneSec = W.items.slice(0, W.idx).reduce((t, it) => t + itemSec(it), 0) + (W.phase === 'work' ? Math.min(itemSec(x), W.results[W.idx].actualSec) : 0);
+  const op = $('#wOverall'); if (op) op.style.width = (doneSec / planned * 100).toFixed(1) + '%';
+}
+
+/** בניית מסך האימון (נקרא במעבר שלב / לחיצה על מונה) */
+function renderWorkout() {
+  const el = $('#workout');
+  if (W.phase === 'done') { el.dataset.phase = 'done'; el.innerHTML = summaryHtml(); bindSummary(); return; }
+  const x = W.items[W.idx], d = getDrill(x.drillId), r = W.results[W.idx];
+  const next = W.items[W.idx + 1] ? getDrill(W.items[W.idx + 1].drillId) : null;
+  const isWork = W.phase === 'work';
+  el.dataset.phase = W.phase; el.dataset.kind = W.kind;
+  const p = pct(r.success, r.miss);
+  const phaseLabel = isWork ? 'עבודה 💪' : (W.kind === 'prep' ? 'התכונן' : 'מנוחה');
+  const att = r.success + r.miss;
+
+  el.innerHTML = `
+    <div class="w-top">
+      <button class="icon-btn" data-act="wQuit" aria-label="סיום אימון">✕</button>
+      <div class="info">תרגיל ${W.idx + 1}/${W.items.length} · <span id="wTotal">${fmtClock(W.totalSec)}</span></div>
+      <button class="icon-btn wl ${wakeLock ? 'on' : ''}" id="wWake" data-act="wWakeInfo" aria-label="מסך דולק">🔆</button>
+    </div>
+    <div class="w-progress"><i id="wOverall"></i></div>
+    <div class="w-body ${isWork ? 'has-cnt' : ''}">
+      <div class="w-main">
+        <span class="w-phase">${phaseLabel}</span>
+        <div class="w-name">${isWork ? '' : '<span class="muted" style="font-size:.6em">הבא: </span>'}${esc(d.name)}</div>
+        <div class="w-time" id="wTime">0:00</div>
+        <div class="w-pbar"><i id="wPbar"></i></div>
+        <div class="w-sub">
+          ${x.reps ? `🎯 <b>${att}/${x.reps}</b> חזרות · ` : ''}${x.sec ? '' : 'ללא הגבלת זמן · '}
+          ${isWork ? (next ? `הבא: ${esc(next.name)}` : '🏁 תרגיל אחרון') : `${durSpeech(x.sec)}`}
+        </div>
+        ${!isWork && d.tips && d.tips.length ? `<ul class="tips w-next-tips">${d.tips.slice(0, 3).map(t => `<li>${esc(t)}</li>`).join('')}</ul>` : ''}
+      </div>
+      ${isWork ? `
+      <div>
+        <div class="w-counters">
+          <button class="cnt ok" data-act="wHit" data-k="success" aria-label="הצלחה"><span class="n">${r.success}</span><span class="l">✓ הצלחה</span></button>
+          <button class="cnt no" data-act="wHit" data-k="miss" aria-label="פספוס"><span class="n">${r.miss}</span><span class="l">✗ פספוס</span></button>
+        </div>
+        <div class="w-ratio"><span>${p == null ? '—' : p + '%'} הצלחה</span>
+          ${W.taps.length ? '<button class="btn btn-sm btn-ghost" data-act="wUndo">↶ בטל אחרון</button>' : ''}</div>
+      </div>` : ''}
+    </div>
+    <div class="w-controls">
+      <button data-act="wPrev" aria-label="הקודם"><span class="e">⏮</span>הקודם</button>
+      <button data-act="wTips" aria-label="דגשים"><span class="e">💡</span>דגשים</button>
+      <button class="main" data-act="wPause"><span class="e">${W.paused ? '▶' : '⏸'}</span>${W.paused ? 'המשך' : 'השהה'}</button>
+      <button data-act="wRhythm" class="${W.rhythmOn ? 'on' : ''}" ${isWork ? '' : 'disabled style="opacity:.4"'}><span class="e">🔊</span>קצב</button>
+      <button data-act="wSkip"><span class="e">${isWork ? (x.sec ? '⏭' : '✓') : '⏩'}</span>${isWork ? (x.sec ? 'דלג' : 'סיימתי') : 'התחל'}</button>
+    </div>
+    <div class="w-flash" id="wFlash"></div>
+    ${W.paused ? `<div class="w-paused"><h2>⏸ מושהה</h2><button class="btn btn-primary" data-act="wPause">▶ המשך</button><button class="btn" data-act="wQuit">סיום אימון</button></div>` : ''}
+  `;
+  updateWorkoutTick();
+}
+
+function wPause() {
+  if (!W || W.phase === 'done') return;
+  const now = Date.now();
+  if (!W.paused) {
+    W.paused = true; W.pausedAt = now;
+    W.pauseRemain = W.phaseEnd ? W.phaseEnd - now : 0;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+  } else {
+    W.paused = false;
+    if (W.phaseEnd) { const total = W.phaseEnd - W.phaseStart; W.phaseEnd = now + W.pauseRemain; W.phaseStart = W.phaseEnd - total; }
+    else W.phaseStart += now - W.pausedAt;
+    W.lastTick = now; W.nextBeepAt = now + 1500;
+  }
+  renderWorkout();
+}
+function wHit(kind) {
+  if (!W || W.phase !== 'work' || W.paused) return;
+  const r = W.results[W.idx], x = W.items[W.idx];
+  r[kind]++; W.taps.push({ idx: W.idx, kind });
+  vibrate(kind === 'success' ? 25 : [20, 40, 20]);
+  beep(kind === 'success' ? 1000 : 300, 0.05, 0.2);
+  // יעד חזרות: בתרגיל ללא טיימר — מסיימים אוטומטית; בתרגיל עם טיימר — רק הכרזה
+  if (x.reps && r.success + r.miss >= x.reps && !W.repsAnnounced) {
+    W.repsAnnounced = true;
+    if (!x.sec) { speak('השלמת את החזרות'); endWork('reps'); return; }
+    speak('השלמת את יעד החזרות');
+  }
+  persistActive(); renderWorkout();
+}
+function wUndo() {
+  const t = W.taps.pop(); if (!t) return;
+  const r = W.results[t.idx]; if (r[t.kind] > 0) r[t.kind]--;
+  renderWorkout();
+}
+function wSkip() {
+  if (W.paused) wPause();
+  if (W.phase === 'work') { if ('speechSynthesis' in window) speechSynthesis.cancel(); endWork('skip'); }
+  else if (W.phase === 'pre') enterWork(W.idx, true);
+}
+function wPrev() {
+  if (W.paused) wPause();
+  // באמצע תרגיל (אחרי 5 שניות) — מתחילים אותו מחדש; אחרת — חוזרים לתרגיל הקודם
+  const target = (W.phase === 'work' && (Date.now() - W.phaseStart) > 5000) ? W.idx : Math.max(0, W.idx - 1);
+  enterPre(target, 3, 'rest');
+}
+async function wQuit() {
+  if (!W) return;
+  if (W.phase === 'done') return;
+  if (!W.paused) wPause();
+  const v = await dialog('לסיים את האימון?', 'אפשר לשמור את מה שעשית עד עכשיו.', [
+    { label: '🏁 סיים ושמור', value: 'save', cls: 'btn-primary' },
+    { label: '▶ המשך באימון', value: 'cont' },
+    { label: '🗑 צא בלי לשמור', value: 'discard', cls: 'btn-danger' },
+  ]);
+  if (v === 'save') { W.paused = false; finishWorkout(); }
+  else if (v === 'discard') { closeWorkout(); nav('home'); }
+  else wPause();
+}
+function closeWorkout() {
+  clearInterval(tickTimer); releaseWakeLock();
+  if ('speechSynthesis' in window) speechSynthesis.cancel();
+  W = null; localStorage.removeItem(ACTIVE_KEY);
+  $('#workout').hidden = true; $('#workout').innerHTML = '';
+  document.body.classList.remove('no-scroll');
+}
+
+/** שמירת מצב האימון הפעיל — לשחזור אם הדף נסגר/נטען מחדש */
+function persistActive() {
+  if (!W) return;
+  try {
+    localStorage.setItem(ACTIVE_KEY, JSON.stringify({
+      plan: { id: W.planId, name: W.planName, items: W.items },
+      idx: W.idx, results: W.results, startedAt: W.startedAt, totalSec: W.totalSec, done: W.phase === 'done',
+    }));
+  } catch (e) { }
+}
+
+/* =========================================================
+   14. סיכום אימון והערות
+   ========================================================= */
+function summaryHtml() {
+  const rs = W.results.filter(r => r.done || r.actualSec > 3 || r.success + r.miss > 0);
+  const s = rs.reduce((a, r) => a + r.success, 0), m = rs.reduce((a, r) => a + r.miss, 0);
+  const all = rs.length === W.items.length && rs.every(r => r.done);
+  return `<div class="summary">
+    <h1>${all ? '🏁 כל הכבוד!' : '👍 אימון נשמר חלקית'}</h1>
+    <p class="center muted">${esc(W.planName)}</p>
+    <div class="stats3" style="margin:16px 0">
+      <div class="stat"><b>${fmtClock(W.totalSec)}</b><span>זמן אימון</span></div>
+      <div class="stat"><b>${rs.filter(r => r.done).length}/${W.items.length}</b><span>תרגילים</span></div>
+      <div class="stat"><b>${pct(s, m) == null ? '—' : pct(s, m) + '%'}</b><span>הצלחה</span></div>
+    </div>
+    ${rs.length ? `<div class="card"><table class="tbl"><thead><tr><th>תרגיל</th><th>זמן</th><th>✓/✗</th><th>%</th></tr></thead><tbody>
+      ${rs.map(r => `<tr><td>${CAT_MAP[r.cat] ? CAT_MAP[r.cat].icon : ''} ${esc(r.name)}</td><td class="n">${fmtClock(r.actualSec)}</td>
+      <td class="n">${r.success}/${r.miss}</td><td class="n">${pct(r.success, r.miss) == null ? '—' : pct(r.success, r.miss) + '%'}</td></tr>`).join('')}
+    </tbody></table></div>` : ''}
+    <div class="card" style="margin-top:14px">
+      <div class="field"><span>איך הרגשת?</span>
+        <div class="feel">${['😫', '😕', '😐', '🙂', '🤩'].map((e, i) => `<button type="button" class="${W.feel === i + 1 ? 'on' : ''}" data-act="wFeel" data-v="${i + 1}" aria-label="דירוג ${i + 1}">${e}</button>`).join('')}</div></div>
+      <label class="field"><span>✅ מה עבד טוב?</span><textarea class="input" id="noteGood" placeholder="למשל: ההגשה הקצרה נחתה נמוך ועקבי">${esc(W.noteGood || '')}</textarea></label>
+      <label class="field"><span>🔧 מה צריך שיפור?</span><textarea class="input" id="noteImprove" placeholder="למשל: איחור בפיבוט, לעבוד על צעד ראשון">${esc(W.noteImprove || '')}</textarea></label>
+    </div>
+    <div class="btns" style="margin-top:14px">
+      <button class="btn btn-primary btn-block" data-act="wSave" style="min-height:66px;font-size:1.2rem">💾 שמור אימון</button>
+      <button class="btn btn-danger btn-block" data-act="wDiscard">מחק בלי לשמור</button>
+    </div></div>`;
+}
+function bindSummary() {
+  ['noteGood', 'noteImprove'].forEach(id => { const t = $('#' + id); if (t) t.oninput = () => { W[id] = t.value; }; });
+}
+function saveSession() {
+  const rs = W.results.filter(r => r.done || r.actualSec > 3 || r.success + r.miss > 0);
+  const se = {
+    id: uid(), date: W.startedAt, durationSec: Math.round(W.totalSec),
+    planId: W.planId, planName: W.planName, feeling: W.feel || 0,
+    drills: rs.map(r => ({ drillId: r.drillId, name: r.name, cat: r.cat, plannedSec: r.plannedSec, actualSec: Math.round(r.actualSec), success: r.success, miss: r.miss, completed: r.done })),
+    notes: { good: (W.noteGood || '').trim(), improve: (W.noteImprove || '').trim() },
+  };
+  const before = S.goals.map(g => goalProgress(g).done);
+  S.sessions.push(se);
+  // בדיקת יעדים שהושגו באימון הזה
+  const achieved = [];
+  S.goals.forEach((g, i) => {
+    const gp = goalProgress(g);
+    if (gp.done && !before[i]) { achieved.push(goalTitle(g)); if (g.type === 'pct' && !g.achievedAt) g.achievedAt = new Date().toISOString(); }
+  });
+  save(); closeWorkout();
+  ui.progTab = 'history'; ui.openSession = se.id;
+  nav('progress');
+  toast(achieved.length ? `🎯 השגת יעד: ${achieved[0]}!` : 'האימון נשמר ✓');
+}
+
+/* =========================================================
+   15. מעקב התקדמות: גרפים, יעדים, היסטוריה
+   ========================================================= */
+function viewProgress() {
+  const tab = (id, l) => `<button class="${ui.progTab === id ? 'on' : ''}" data-act="progTab" data-tab="${id}">${l}</button>`;
+  const body = ui.progTab === 'goals' ? progGoals() : ui.progTab === 'history' ? progHistory() : progOverview();
+  return `<div class="seg">${tab('overview', '📈 סקירה')}${tab('goals', '🎯 יעדים')}${tab('history', '🗓 היסטוריה')}</div>${body}`;
+}
+function drillsWithData() {
+  const ids = new Map();
+  S.sessions.slice().sort(byDate).forEach(se => se.drills.forEach(r => { if (r.success + r.miss > 0) ids.set(r.drillId, se.date); }));
+  return [...ids.entries()].sort((a, b) => new Date(b[1]) - new Date(a[1])).map(([id]) => id);
+}
+function progOverview() {
+  if (!S.sessions.length) return `<div class="card empty" style="margin-top:16px"><div class="big">📈</div>אחרי האימון הראשון יופיעו כאן גרפים וסטטיסטיקות.<br><br><button class="btn btn-primary" data-act="startPicker">▶ התחל אימון</button></div>`;
+  let s = 0, m = 0; S.sessions.forEach(se => { const t = sessionTotals(se); s += t.s; m += t.m; });
+  const mins = Math.round(S.sessions.reduce((t, x) => t + x.durationSec, 0) / 60);
+  const ids = drillsWithData();
+  if (!ids.includes(ui.chartDrill)) ui.chartDrill = ids[0] || null;
+  const h = ui.chartDrill ? drillHistory(ui.chartDrill) : [];
+  const goal = S.goals.find(g => g.type === 'pct' && g.drillId === ui.chartDrill);
+  let summary = '';
+  if (h.length) {
+    const avg = Math.round(h.reduce((t, x) => t + x.pct, 0) / h.length);
+    const diff = h[h.length - 1].pct - h[0].pct;
+    summary = `ממוצע ${avg}% · ${h.length} אימונים${h.length > 1 ? ` · ${diff >= 0 ? '▲' : '▼'} <bdi dir="ltr">${diff >= 0 ? '+' : ''}${diff}%</bdi> מהאימון הראשון` : ''}`;
+  }
+  return `
+  <div class="stats3" style="margin-top:16px">
+    <div class="stat"><b>${S.sessions.length}</b><span>אימונים</span></div>
+    <div class="stat"><b>${mins >= 120 ? (mins / 60).toFixed(1) : mins}</b><span>${mins >= 120 ? 'שעות' : 'דקות'}</span></div>
+    <div class="stat"><b>${pct(s, m) == null ? '—' : pct(s, m) + '%'}</b><span>הצלחה כוללת</span></div>
+  </div>
+  <section class="card" style="margin-top:16px">
+    <h2>אחוז הצלחה לאורך זמן</h2>
+    ${ids.length ? `
+      <select class="input" data-change="chartDrill" aria-label="בחר תרגיל">${ids.map(id => `<option value="${esc(id)}" ${id === ui.chartDrill ? 'selected' : ''}>${CAT_MAP[getDrill(id).cat].icon} ${esc(getDrill(id).name)}</option>`).join('')}</select>
+      <div class="chart-wrap"><canvas id="lineChart" role="img" aria-label="גרף אחוזי הצלחה"></canvas><div class="tooltip" id="lineTip" hidden></div></div>
+      <div class="row"><span class="muted small">${summary}${goal ? ` · יעד ${goal.target}%` : ''}</span><span class="spacer"></span>
+        <button class="btn btn-sm btn-ghost" data-act="toggleTable">${ui.chartTable ? 'הסתר טבלה' : 'הצג כטבלה'}</button></div>
+      ${ui.chartTable ? `<table class="tbl"><thead><tr><th>תאריך</th><th>✓</th><th>✗</th><th>%</th></tr></thead><tbody>
+        ${h.slice().reverse().map(x => `<tr><td>${fmtDate(x.date)}</td><td class="n">${x.s}</td><td class="n">${x.m}</td><td class="n">${x.pct}%</td></tr>`).join('')}</tbody></table>` : ''}
+    ` : `<p class="muted">עוד אין נתוני הצלחה/פספוס. במהלך אימון לחץ על ✓ ו-✗ כדי לעקוב.</p>`}
+  </section>
+  <section class="card">
+    <h2>דקות אימון בשבוע</h2>
+    <div class="chart-wrap"><canvas id="barChart" role="img" aria-label="גרף דקות אימון שבועיות"></canvas><div class="tooltip" id="barTip" hidden></div></div>
+  </section>`;
+}
+
+/* ---------- גרפים על Canvas ---------- */
+function chartColors() {
+  const cs = getComputedStyle(document.documentElement);
+  const g = n => cs.getPropertyValue(n).trim();
+  return { series: g('--series-1'), grid: g('--grid'), text: g('--text'), text2: g('--text-2'), surface: g('--surface') };
+}
+function prepCanvas(cv) {
+  const r = cv.getBoundingClientRect(); if (!r.width) return null;
+  const dpr = window.devicePixelRatio || 1;
+  cv.width = Math.round(r.width * dpr); cv.height = Math.round(r.height * dpr);
+  const ctx = cv.getContext('2d'); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, r.width, r.height);
+  return { ctx, w: r.width, h: r.height };
+}
+/** גרף קו: נקודה לכל אימון, ציר Y 0–100%, קו יעד אופציונלי */
+function drawLine(cv, pts, goal, hover) {
+  const g = prepCanvas(cv); if (!g) return null;
+  const { ctx, w, h } = g, c = chartColors();
+  const L = 40, R = 46, T = 16, B = 28, pw = w - L - R, ph = h - T - B, n = pts.length;
+  const X = i => n === 1 ? L + pw / 2 : L + i / (n - 1) * pw;
+  const Y = v => T + ph - v / 100 * ph;
+  ctx.font = '12px ' + getComputedStyle(document.body).fontFamily;
+  ctx.lineWidth = 1;
+  // קווי רשת דקים ועדינים
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  [0, 25, 50, 75, 100].forEach(v => {
+    const y = Math.round(Y(v)) + .5;
+    ctx.strokeStyle = c.grid; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R + 10, y); ctx.stroke();
+    ctx.fillStyle = c.text2; ctx.fillText(v + '%', L - 8, y);
+  });
+  // קו יעד
+  if (goal) {
+    const y = Math.round(Y(goal)) + .5;
+    ctx.strokeStyle = c.text2; ctx.beginPath(); ctx.moveTo(L, y); ctx.lineTo(w - R + 10, y); ctx.stroke();
+    ctx.direction = 'rtl'; ctx.textAlign = 'left'; ctx.textBaseline = 'bottom'; ctx.fillStyle = c.text2;
+    ctx.fillText('יעד ' + goal + '%', L + 4, y - 3); ctx.direction = 'ltr';
+  }
+  // תוויות ציר X (תאריכים)
+  ctx.fillStyle = c.text2; ctx.textBaseline = 'top';
+  const labelIdx = n <= 1 ? [0] : n < 5 ? pts.map((_, i) => i) : [0, Math.floor((n - 1) / 2), n - 1];
+  labelIdx.forEach(i => { ctx.textAlign = n === 1 ? 'center' : i === 0 ? 'left' : i === n - 1 ? 'right' : 'center'; ctx.fillText(fmtDate(pts[i].date), X(i), h - B + 8); });
+  // סמן ריחוף
+  if (hover != null) { ctx.strokeStyle = c.text2; ctx.beginPath(); ctx.moveTo(Math.round(X(hover)) + .5, T); ctx.lineTo(Math.round(X(hover)) + .5, T + ph); ctx.stroke(); }
+  // הקו עצמו
+  ctx.strokeStyle = c.series; ctx.lineWidth = 2; ctx.lineJoin = 'round'; ctx.lineCap = 'round';
+  ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(X(i), Y(p.pct)) : ctx.moveTo(X(i), Y(p.pct))); ctx.stroke();
+  // נקודות עם טבעת בצבע הרקע
+  pts.forEach((p, i) => {
+    const r = i === hover ? 6 : 4;
+    ctx.beginPath(); ctx.arc(X(i), Y(p.pct), r + 2, 0, Math.PI * 2); ctx.fillStyle = c.surface; ctx.fill();
+    ctx.beginPath(); ctx.arc(X(i), Y(p.pct), r, 0, Math.PI * 2); ctx.fillStyle = c.series; ctx.fill();
+  });
+  // תווית ערך בסוף הקו
+  const li = n - 1;
+  ctx.fillStyle = c.text; ctx.font = 'bold 13px ' + getComputedStyle(document.body).fontFamily;
+  ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillText(pts[li].pct + '%', X(li) + 10, Y(pts[li].pct));
+  return { X, Y, n };
+}
+/** גרף עמודות: דקות אימון ב-8 השבועות האחרונים */
+function weeklyMinutes() {
+  const out = [], ws = startOfWeek(new Date());
+  for (let i = 7; i >= 0; i--) {
+    const a = new Date(ws); a.setDate(a.getDate() - i * 7);
+    const b = new Date(a); b.setDate(b.getDate() + 7);
+    const list = S.sessions.filter(s => { const t = new Date(s.date); return t >= a && t < b; });
+    out.push({ start: a, min: Math.round(list.reduce((t, s) => t + s.durationSec, 0) / 60), count: list.length, current: i === 0 });
+  }
+  return out;
+}
+function drawBars(cv, data, hover) {
+  const g = prepCanvas(cv); if (!g) return null;
+  const { ctx, w, h } = g, c = chartColors();
+  const L = 12, R = 12, T = 22, B = 28, pw = w - L - R, ph = h - T - B, n = data.length;
+  const max = Math.max(30, ...data.map(d => d.min));
+  const slot = pw / n, bw = Math.min(24, slot * 0.55);
+  const font = getComputedStyle(document.body).fontFamily;
+  ctx.strokeStyle = c.grid; ctx.lineWidth = 1;
+  ctx.beginPath(); ctx.moveTo(L, Math.round(T + ph) + .5); ctx.lineTo(w - R, Math.round(T + ph) + .5); ctx.stroke();
+  data.forEach((d, i) => {
+    const cx = L + slot * i + slot / 2, bh = d.min / max * ph, x = cx - bw / 2, y = T + ph - bh;
+    if (i === hover) { ctx.fillStyle = c.grid; ctx.fillRect(cx - slot / 2 + 2, T, slot - 4, ph); }
+    if (bh > 0) {
+      const r = Math.min(4, bh, bw / 2);
+      ctx.fillStyle = c.series; ctx.beginPath();
+      ctx.moveTo(x, T + ph); ctx.lineTo(x, y + r); ctx.quadraticCurveTo(x, y, x + r, y);
+      ctx.lineTo(x + bw - r, y); ctx.quadraticCurveTo(x + bw, y, x + bw, y + r); ctx.lineTo(x + bw, T + ph); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = c.text; ctx.font = 'bold 12px ' + font; ctx.textAlign = 'center'; ctx.textBaseline = 'bottom';
+      ctx.fillText(d.min, cx, y - 4);
+    }
+    ctx.fillStyle = d.current ? c.text : c.text2; ctx.font = (d.current ? 'bold ' : '') + '11px ' + font; ctx.textBaseline = 'top'; ctx.textAlign = 'center';
+    ctx.direction = 'rtl'; ctx.fillText(d.current ? 'השבוע' : fmtDate(d.start), cx, T + ph + 8); ctx.direction = 'ltr';
+  });
+  return { slot, L, n };
+}
+/** ציור הגרפים וחיבור טולטיפ למגע/עכבר */
+function setupCharts() {
+  const lc = $('#lineChart');
+  if (lc && ui.chartDrill) {
+    const pts = drillHistory(ui.chartDrill);
+    const goalObj = S.goals.find(g => g.type === 'pct' && g.drillId === ui.chartDrill);
+    const goal = goalObj ? goalObj.target : null;
+    const tip = $('#lineTip');
+    let geo = drawLine(lc, pts, goal, null);
+    const onMove = e => {
+      if (!geo) return;
+      const r = lc.getBoundingClientRect(), mx = e.clientX - r.left;
+      let best = 0, bd = Infinity;
+      for (let i = 0; i < geo.n; i++) { const d = Math.abs(geo.X(i) - mx); if (d < bd) { bd = d; best = i; } }
+      geo = drawLine(lc, pts, goal, best);
+      const p = pts[best];
+      tip.hidden = false;
+      tip.innerHTML = `<b>${p.pct}%</b> · ${p.s}/${p.s + p.m}<br><span class="muted">${fmtDate(p.date, true)}</span>`;
+      tip.style.left = Math.min(r.width - 70, Math.max(70, geo.X(best))) + 'px';
+      tip.style.top = geo.Y(p.pct) + 'px';
+    };
+    const onLeave = () => { tip.hidden = true; geo = drawLine(lc, pts, goal, null); };
+    lc.addEventListener('pointermove', onMove);
+    lc.addEventListener('pointerdown', onMove);
+    lc.addEventListener('pointerleave', onLeave);
+  }
+  const bc = $('#barChart');
+  if (bc) {
+    const data = weeklyMinutes(), tip = $('#barTip');
+    let geo = drawBars(bc, data, null);
+    const onMove = e => {
+      if (!geo) return;
+      const r = bc.getBoundingClientRect();
+      const i = Math.max(0, Math.min(geo.n - 1, Math.floor((e.clientX - r.left - geo.L) / geo.slot)));
+      geo = drawBars(bc, data, i);
+      const d = data[i];
+      tip.hidden = false;
+      tip.innerHTML = `<b>${d.min} דק׳</b> · ${d.count} אימונים<br><span class="muted">שבוע מ-${fmtDate(d.start)}</span>`;
+      tip.style.left = Math.min(r.width - 70, Math.max(70, geo.L + geo.slot * i + geo.slot / 2)) + 'px';
+      tip.style.top = '40px';
+    };
+    bc.addEventListener('pointermove', onMove);
+    bc.addEventListener('pointerdown', onMove);
+    bc.addEventListener('pointerleave', () => { tip.hidden = true; geo = drawBars(bc, data, null); });
+  }
+}
+let resizeT = null;
+window.addEventListener('resize', () => { clearTimeout(resizeT); resizeT = setTimeout(() => { if (currentView === 'progress' && ui.progTab === 'overview' && $('#workout').hidden) setupCharts(); }, 200); });
+
+/* ---------- יעדים ---------- */
+const GOAL_TYPES = { pct: 'אחוז הצלחה בתרגיל', weekSessions: 'אימונים בשבוע', weekMinutes: 'דקות אימון בשבוע' };
+function goalTitle(g) {
+  if (g.type === 'pct') return `${g.target}% הצלחה ב${getDrill(g.drillId).name}`;
+  if (g.type === 'weekSessions') return `${g.target} אימונים בשבוע`;
+  return `${g.target} דקות אימון בשבוע`;
+}
+/** חישוב התקדמות ליעד. יעד אחוזים — לפי 3 האימונים האחרונים בתרגיל (לפחות 10 ניסיונות) */
+function goalProgress(g) {
+  if (g.type === 'pct') {
+    const h = drillHistory(g.drillId).slice(-3);
+    const s = h.reduce((t, x) => t + x.s, 0), m = h.reduce((t, x) => t + x.m, 0);
+    const v = pct(s, m);
+    return { value: v, label: v == null ? 'אין נתונים עדיין' : `${v}% ב-3 האימונים האחרונים (${s + m} ניסיונות)`, ratio: v == null ? 0 : v / g.target, done: v != null && v >= g.target && s + m >= 10 };
+  }
+  const w = weekStats();
+  const v = g.type === 'weekSessions' ? w.count : w.minutes;
+  return { value: v, label: `השבוע: ${v} מתוך ${g.target}`, ratio: v / g.target, done: v >= g.target };
+}
+function goalCard(g) {
+  const p = goalProgress(g);
+  return `<div class="goal ${p.done ? 'done' : ''}" style="padding:10px 0;border-bottom:1px solid var(--border)">
+    <div class="row"><b style="flex:1">${p.done ? '✅' : '🎯'} ${esc(goalTitle(g))}</b>
+      ${currentView === 'progress' ? `<button class="icon-btn" style="min-width:44px;min-height:44px" data-act="deleteGoal" data-id="${esc(g.id)}" aria-label="מחק יעד">🗑</button>` : ''}</div>
+    <div class="bar"><i style="width:${Math.min(100, Math.round(p.ratio * 100))}%"></i></div>
+    <div class="muted small">${p.label}${g.achievedAt ? ` · הושג לראשונה ב-${fmtDate(g.achievedAt)}` : ''}</div>
+  </div>`;
+}
+function progGoals() {
+  return `<button class="btn btn-primary btn-block" style="margin-top:16px" data-act="goalForm">＋ יעד חדש</button>
+    ${S.goals.length ? `<section class="card" style="margin-top:16px">${S.goals.map(goalCard).join('')}</section>` :
+      `<div class="card empty" style="margin-top:16px"><div class="big">🎯</div>הגדר יעד אישי — למשל "80% הצלחה בהגשה קצרה" או "3 אימונים בשבוע".</div>`}`;
+}
+function openGoalForm() {
+  openSheet(`${sheetHead('יעד חדש')}
+    <form id="goalForm">
+      <label class="field"><span>סוג היעד</span><select class="input" name="type" id="goalType">${Object.entries(GOAL_TYPES).map(([k, l]) => `<option value="${k}">${l}</option>`).join('')}</select></label>
+      <label class="field" id="goalDrillField"><span>תרגיל</span><select class="input" name="drillId">${CATS.map(c => `<optgroup label="${c.icon} ${c.name}">${allDrills().filter(d => d.cat === c.id).map(d => `<option value="${esc(d.id)}" ${d.id === 'sv_short' ? 'selected' : ''}>${esc(d.name)}</option>`).join('')}</optgroup>`).join('')}</select></label>
+      <label class="field"><span id="goalTargetLbl">יעד (%)</span><input class="input" name="target" type="number" inputmode="numeric" min="1" max="1000" value="80" required></label>
+      <p class="muted small" id="goalHint">יעד אחוזים נמדד לפי 3 האימונים האחרונים בתרגיל, עם 10 ניסיונות לפחות.</p>
+      <button class="btn btn-primary btn-block" type="submit">💾 שמור יעד</button>
+    </form>`);
+  const sel = $('#goalType');
+  sel.onchange = () => {
+    const t = sel.value, f = $('#goalForm');
+    $('#goalDrillField').hidden = t !== 'pct';
+    $('#goalTargetLbl').textContent = t === 'pct' ? 'יעד (%)' : t === 'weekSessions' ? 'מספר אימונים בשבוע' : 'דקות בשבוע';
+    f.target.value = t === 'pct' ? 80 : t === 'weekSessions' ? 3 : 120;
+    $('#goalHint').hidden = t !== 'pct';
+  };
+  $('#goalForm').onsubmit = e => {
+    e.preventDefault();
+    const fd = new FormData(e.target), type = fd.get('type');
+    const target = Math.round(num(fd.get('target'), 1, type === 'pct' ? 100 : 1000, 80));
+    S.goals.push({ id: uid(), type, drillId: type === 'pct' ? fd.get('drillId') : null, target, createdAt: new Date().toISOString() });
+    save(); closeSheet(); toast('היעד נוסף 🎯'); render();
+  };
+}
+
+/* ---------- היסטוריה ---------- */
+function progHistory() {
+  if (!S.sessions.length) return `<div class="card empty" style="margin-top:16px"><div class="big">🗓</div>עוד אין אימונים בהיסטוריה.</div>`;
+  const feelE = ['', '😫', '😕', '😐', '🙂', '🤩'];
+  return `<div class="list" style="margin-top:16px">${S.sessions.slice().sort(byDate).reverse().map(se => {
+    const t = sessionTotals(se), open = ui.openSession === se.id;
+    return `<div class="card sess" data-act="toggleSession" data-id="${esc(se.id)}">
+      <div class="row"><div style="flex:1;min-width:0"><b>${esc(se.planName)}</b> ${feelE[se.feeling] || ''}
+        <div class="muted small">${fmtDate(se.date, true)} · ${fmtTimeOfDay(se.date)} · ${fmtMin(se.durationSec)} · ${se.drills.length} תרגילים</div></div>
+        ${t.pct != null ? `<span class="badge">${t.pct}%</span>` : ''}<span class="muted">${open ? '▴' : '▾'}</span></div>
+      ${open ? `<div class="details">
+        <table class="tbl"><thead><tr><th>תרגיל</th><th>זמן</th><th>✓/✗</th><th>%</th></tr></thead><tbody>
+        ${se.drills.map(r => `<tr><td>${CAT_MAP[r.cat] ? CAT_MAP[r.cat].icon : ''} ${esc(r.name)}${r.completed === false ? ' <span class="muted small">(חלקי)</span>' : ''}</td><td class="n">${fmtClock(r.actualSec)}</td><td class="n">${r.success}/${r.miss}</td><td class="n">${pct(r.success, r.miss) == null ? '—' : pct(r.success, r.miss) + '%'}</td></tr>`).join('')}
+        </tbody></table>
+        ${se.notes && se.notes.good ? `<div class="note-box"><b>✅ מה עבד:</b> ${esc(se.notes.good)}</div>` : ''}
+        ${se.notes && se.notes.improve ? `<div class="note-box"><b>🔧 לשיפור:</b> ${esc(se.notes.improve)}</div>` : ''}
+        <div class="btns" style="margin-top:12px">
+          <button class="btn btn-sm" data-act="editNotes" data-id="${esc(se.id)}">✎ הערות</button>
+          ${getPlan(se.planId) && se.planId !== 'daily' ? `<button class="btn btn-sm" data-act="startPlan" data-id="${esc(se.planId)}">▶ שוב</button>` : ''}
+          <button class="btn btn-sm btn-danger" data-act="deleteSession" data-id="${esc(se.id)}">🗑 מחק</button>
+        </div></div>` : ''}
+    </div>`;
+  }).join('')}</div>`;
+}
+function openNotesForm(id) {
+  const se = S.sessions.find(s => s.id === id); if (!se) return;
+  openSheet(`${sheetHead('הערות לאימון')}
+    <p class="muted">${esc(se.planName)} · ${fmtDate(se.date, true)}</p>
+    <form id="notesForm">
+      <label class="field"><span>✅ מה עבד טוב?</span><textarea class="input" name="good">${esc(se.notes ? se.notes.good : '')}</textarea></label>
+      <label class="field"><span>🔧 מה צריך שיפור?</span><textarea class="input" name="improve">${esc(se.notes ? se.notes.improve : '')}</textarea></label>
+      <button class="btn btn-primary btn-block" type="submit">💾 שמור</button>
+    </form>`);
+  $('#notesForm').onsubmit = e => {
+    e.preventDefault(); const fd = new FormData(e.target);
+    se.notes = { good: String(fd.get('good')).trim(), improve: String(fd.get('improve')).trim() };
+    save(); closeSheet(); render(); toast('ההערות נשמרו');
+  };
+}
+
+/* =========================================================
+   16. הגדרות, ייצוא וייבוא
+   ========================================================= */
+function toggleRow(key, label, sub) {
+  return `<div class="setting"><div class="lbl">${label}${sub ? `<small>${sub}</small>` : ''}</div>
+    <label class="switch"><input type="checkbox" data-set="${key}" ${S.settings[key] ? 'checked' : ''} aria-label="${label}"><span></span></label></div>`;
+}
+function numRow(key, label, min, max, step, unit) {
+  return `<div class="setting"><div class="lbl">${label}</div>
+    <div class="stepper"><button class="st-btn" data-act="setStep" data-key="${key}" data-d="${step}" data-min="${min}" data-max="${max}">+</button>
+    <input type="number" inputmode="decimal" min="${min}" max="${max}" step="${step}" value="${S.settings[key]}" data-set="${key}" data-num="1" data-min="${min}" data-max="${max}">
+    <button class="st-btn" data-act="setStep" data-key="${key}" data-d="${-step}" data-min="${min}" data-max="${max}">−</button><span class="st-unit">${unit}</span></div></div>`;
+}
+function viewSettings() {
+  const st = S.settings;
+  const speechOk = 'speechSynthesis' in window, wlOk = 'wakeLock' in navigator;
+  return `
+  <section class="card"><h2>🎨 מראה</h2>
+    <div class="seg">${[['dark', '🌙 כהה'], ['light', '☀️ בהיר']].map(([v, l]) => `<button class="${st.theme === v ? 'on' : ''}" data-act="setTheme" data-val="${v}">${l}</button>`).join('')}</div>
+  </section>
+  <section class="card"><h2>🏓 הפרופיל שלי</h2>
+    <div class="field"><span>הרמה שלי</span><div class="seg">${[1, 2, 3].map(l => `<button class="${st.level === l ? 'on' : ''}" data-act="setLevel" data-val="${l}">${LEVELS[l]}</button>`).join('')}</div></div>
+    ${toggleRow('partner', '🤝 יש לי שותף או מאמן', 'משפיע על האימון המומלץ')}
+    ${toggleRow('robot', '🤖 יש לי מכונת כדורים', 'משפיע על האימון המומלץ')}
+  </section>
+  <section class="card"><h2>🔊 קול וצלילים</h2>
+    ${toggleRow('voice', 'הכרזות קוליות', speechOk ? (heVoice ? 'קול עברי זמין ✓' : 'לא נמצא קול עברי — אפשר להתקין בהגדרות המכשיר (טקסט לדיבור)') : 'הדפדפן לא תומך בהקראה')}
+    <div class="setting"><div class="lbl">מהירות דיבור<small>${st.rate.toFixed(1)}×</small></div>
+      <input type="range" min="0.6" max="1.6" step="0.1" value="${st.rate}" data-set="rate" data-num="1" data-min="0.6" data-max="1.6" style="width:45%;accent-color:var(--accent)" aria-label="מהירות דיבור">
+      <button class="btn btn-sm" data-act="testVoice">נסה</button></div>
+    ${toggleRow('beep', 'צפצופים', 'ספירה לאחור, התחלה וסיום')}
+    ${toggleRow('vibrate', 'רטט', 'במכשירים תומכים')}
+  </section>
+  <section class="card"><h2>⏱ אימון</h2>
+    ${numRow('prepSec', 'ספירה לפני התרגיל הראשון', 0, 30, 1, 'שניות')}
+    ${numRow('restSec', 'מנוחה בתוכניות חדשות', 0, 180, 5, 'שניות')}
+    ${numRow('rhythmMin', 'צפצוף קצב — מינימום', 0.5, 10, 0.5, 'שניות')}
+    ${numRow('rhythmMax', 'צפצוף קצב — מקסימום', 0.5, 10, 0.5, 'שניות')}
+    <div class="row" style="margin-top:8px"><span class="muted small" style="flex:1">צפצוף גבוה = ימינה →, נמוך = שמאלה ←</span><button class="btn btn-sm" data-act="testRhythm">נסה צפצוף</button></div>
+    <p class="muted small">${wlOk ? '🔆 המסך יישאר דלוק במהלך אימון (Wake Lock נתמך).' : '⚠️ הדפדפן לא תומך ב-Wake Lock — כדאי להאריך את זמן כיבוי המסך בהגדרות המכשיר.'}</p>
+  </section>
+  <section class="card"><h2>💾 גיבוי נתונים</h2>
+    <p class="muted small">${S.sessions.length} אימונים · ${S.customDrills.length} תרגילים אישיים · ${S.customPlans.length} תוכניות · ${S.goals.length} יעדים. הנתונים נשמרים רק במכשיר הזה.</p>
+    <div class="btns">
+      <button class="btn" data-act="exportData">⬇️ ייצוא לקובץ JSON</button>
+      <button class="btn" data-act="importData">⬆️ ייבוא מקובץ</button>
+    </div>
+    <button class="btn btn-danger btn-block" style="margin-top:12px" data-act="resetData">מחיקת כל הנתונים</button>
+  </section>
+  <p class="center muted small">מאמן טניס שולחן · עובד גם בלי חיבור לאינטרנט</p>`;
+}
+function setSetting(el) {
+  const key = el.dataset.set;
+  let v;
+  if (el.type === 'checkbox') v = el.checked;
+  else if (el.dataset.num) v = num(el.value, +el.dataset.min, +el.dataset.max, DEFAULT_SETTINGS[key]);
+  else v = el.value;
+  S.settings[key] = v;
+  if (key === 'rhythmMin' && S.settings.rhythmMax < v) S.settings.rhythmMax = v;
+  if (key === 'rhythmMax' && S.settings.rhythmMin > v) S.settings.rhythmMin = v;
+  save();
+  if (el.type !== 'range') render();
+  else { const sm = el.closest('.setting').querySelector('small'); if (sm) sm.textContent = v.toFixed(1) + '×'; }
+}
+function applyTheme() {
+  document.documentElement.dataset.theme = S.settings.theme;
+  document.querySelector('meta[name=theme-color]').content = S.settings.theme === 'light' ? '#f2f4f7' : '#0d1015';
+}
+function exportData() {
+  const data = JSON.stringify({ app: 'tt-trainer', exportedAt: new Date().toISOString(), ...S }, null, 2);
+  const blob = new Blob([data], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `tt-trainer-backup-${dayKey(new Date())}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+  toast('הקובץ ירד ✓');
+}
+function mergeById(a, b) {
+  const m = new Map(a.map(x => [x.id, x]));
+  b.forEach(x => { if (x && x.id && !m.has(x.id)) m.set(x.id, x); });
+  return [...m.values()];
+}
+async function importFile(file) {
+  let obj;
+  try { obj = JSON.parse(await file.text()); } catch (e) { toast('הקובץ אינו JSON תקין'); return; }
+  if (!obj || typeof obj !== 'object' || !['sessions', 'customDrills', 'customPlans', 'goals'].some(k => Array.isArray(obj[k]))) {
+    toast('הקובץ לא נראה כמו גיבוי של האפליקציה'); return;
+  }
+  const inc = normalizeState(obj);
+  const v = await dialog('ייבוא נתונים', `בקובץ: ${inc.sessions.length} אימונים, ${inc.customDrills.length} תרגילים, ${inc.customPlans.length} תוכניות, ${inc.goals.length} יעדים.`, [
+    { label: '🔀 מיזוג עם הנתונים הקיימים', value: 'merge', cls: 'btn-primary' },
+    { label: '♻️ החלפת כל הנתונים', value: 'replace', cls: 'btn-danger' },
+    { label: 'ביטול', value: null },
+  ]);
+  if (!v) return;
+  if (v === 'replace') S = inc;
+  else {
+    S.sessions = mergeById(S.sessions, inc.sessions).sort(byDate);
+    S.customDrills = mergeById(S.customDrills, inc.customDrills);
+    S.customPlans = mergeById(S.customPlans, inc.customPlans);
+    S.goals = mergeById(S.goals, inc.goals);
+  }
+  save(); applyTheme(); dailyCache = null; render(); toast('הנתונים יובאו בהצלחה ✓');
+}
+
+/* =========================================================
+   17. טיפול באירועים (event delegation)
+   ========================================================= */
+const ACTIONS = {
+  nav: el => nav(el.dataset.view),
+  closeSheet: () => closeSheet(),
+  goTab: el => { ui.progTab = el.dataset.tab; nav('progress'); },
+
+  /* בית ותחילת אימון */
+  startPicker: () => {
+    const rec = getDaily();
+    const row = p => `<button class="drill" data-act="startPlan" data-id="${esc(p.id)}"><span class="ic">${p.daily ? '⭐' : '📋'}</span>
+      <span class="info"><span class="nm">${esc(p.name)}</span><span class="meta"><span class="badge">${p.items.length} תרגילים</span><span class="badge">~${fmtMin(planSeconds(p))}</span></span></span><span style="font-size:1.5rem">▶</span></button>`;
+    openSheet(`${sheetHead('בחר אימון')}
+      <div class="list">${row(rec.plan)}
+      ${S.customPlans.length ? '<h3 class="sec-title" style="margin:10px 4px 0">התוכניות שלי</h3>' + S.customPlans.map(row).join('') : ''}
+      <h3 class="sec-title" style="margin:10px 4px 0">תוכניות מוכנות</h3>${BUILTIN_PLANS.map(row).join('')}</div>
+      <button class="btn btn-block" style="margin-top:14px" data-act="nav" data-view="library">או בחר תרגיל בודד מהספרייה</button>`);
+  },
+  startPlan: el => startWorkout(getPlan(el.dataset.id)),
+  saveDaily: () => { const p = getDaily().plan; startEdit({ id: 'p_' + uid(), name: 'אימון יומי ' + fmtDate(new Date()), desc: p.desc, items: p.items }, true); },
+
+  /* ספרייה */
+  libFilter: el => { const k = el.dataset.key; ui[k] = k === 'libLevel' ? +el.dataset.val : el.dataset.val; render(); },
+  drillDetail: el => openDrillDetail(el.dataset.id),
+  drillForm: el => openDrillForm(el.dataset.id),
+  segPick: el => { const seg = el.parentElement; seg.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); seg.nextElementSibling.value = el.dataset.val; },
+  deleteDrill: async el => {
+    if (!await confirmDlg('למחוק את התרגיל?', 'התרגיל יוסר מהספרייה. תוצאות קודמות יישמרו בהיסטוריה.', 'מחק', true)) return;
+    S.customDrills = S.customDrills.filter(d => d.id !== el.dataset.id);
+    S.customPlans.forEach(p => p.items = p.items.filter(x => x.drillId !== el.dataset.id));
+    save(); closeSheet(); render(); toast('התרגיל נמחק');
+  },
+  practiceDrill: el => { const d = getDrill(el.dataset.id); startWorkout({ id: 'single', name: d.name, items: [newItemFor(d)] }); },
+  addToPlan: el => addToPlanFlow(el.dataset.id),
+  addToNewPlan: el => startEdit({ id: 'p_' + uid(), name: '', items: [newItemFor(getDrill(el.dataset.id))] }, true),
+  addToExisting: el => { const p = S.customPlans.find(x => x.id === el.dataset.plan); startEdit({ ...p, items: p.items.concat([newItemFor(getDrill(el.dataset.id))]) }, false); },
+
+  /* תוכניות */
+  planDetail: el => openPlanDetail(el.dataset.id),
+  newPlan: () => startEdit({ id: 'p_' + uid(), name: '', items: [] }, true),
+  editPlan: el => startEdit(getPlan(el.dataset.id), false),
+  clonePlan: el => { const p = getPlan(el.dataset.id); startEdit({ id: 'p_' + uid(), name: p.name + ' (עותק)', desc: p.desc, items: p.items }, true); },
+  deletePlan: async el => {
+    if (!await confirmDlg('למחוק את התוכנית?', '', 'מחק', true)) return;
+    S.customPlans = S.customPlans.filter(p => p.id !== el.dataset.id); save(); closeSheet(); render(); toast('התוכנית נמחקה');
+  },
+  cancelEdit: async () => { if (draft.items.length && !await confirmDlg('לצאת בלי לשמור?', 'השינויים בתוכנית יאבדו.', 'צא', true)) return; draft = null; nav('plans'); },
+  savePlan: () => savePlan(),
+  openPicker: () => openPicker(),
+  pickerCat: el => { ui.pickerCat = el.dataset.val; openPicker(); },
+  pickAdd: el => { const d = getDrill(el.dataset.id); draft.items.push(newItemFor(d)); vibrate(20); toast('נוסף: ' + d.name); const st = $('#sheet').scrollTop; openPicker(); $('#sheet').scrollTop = st; render(); },
+  itemMove: el => { const i = +el.dataset.i, j = i + +el.dataset.d; if (j < 0 || j >= draft.items.length) return; [draft.items[i], draft.items[j]] = [draft.items[j], draft.items[i]]; renderKeepScroll(); },
+  itemDel: el => { draft.items.splice(+el.dataset.i, 1); renderKeepScroll(); },
+  step: el => {
+    const x = draft.items[+el.dataset.i], f = el.dataset.f, d = +el.dataset.d;
+    if (f === 'min') x.sec = Math.round(num(x.sec / 60 + d, 0, 60, 0) * 60);
+    else x[f] = Math.round(num((x[f] || 0) + d, 0, f === 'reps' ? 500 : 600, 0));
+    renderKeepScroll();
+  },
+
+  /* אימון פעיל */
+  wHit: el => wHit(el.dataset.k),
+  wUndo: () => wUndo(),
+  wPause: () => wPause(),
+  wSkip: () => wSkip(),
+  wPrev: () => wPrev(),
+  wQuit: () => wQuit(),
+  wRhythm: () => { if (W.phase !== 'work') return; W.rhythmOn = !W.rhythmOn; W.nextBeepAt = Date.now() + 800; toast(W.rhythmOn ? '🔊 צפצופי קצב פועלים' : 'צפצופי קצב כבויים'); renderWorkout(); },
+  wTips: () => { const d = getDrill(W.items[W.idx].drillId); openSheet(`${sheetHead('💡 ' + esc(d.name))}<p>${esc(d.desc)}</p>
+      ${d.tips.length ? `<section><h3>דגשים טכניים</h3><ul class="tips">${d.tips.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+      ${d.mistakes.length ? `<section><h3>טעויות נפוצות</h3><ul class="mist">${d.mistakes.map(t => `<li>${esc(t)}</li>`).join('')}</ul></section>` : ''}
+      <button class="btn btn-primary btn-block" style="margin-top:16px" data-act="closeSheet">חזרה לאימון</button>`); },
+  wWakeInfo: () => {
+    if (wakeLock) toast('🔆 המסך יישאר דלוק במהלך האימון');
+    else if ('wakeLock' in navigator) { toast('מפעיל שוב את השארת המסך דלוק...'); requestWakeLock(); }
+    else toast('הדפדפן לא תומך בהשארת המסך דלוק');
+  },
+  wFeel: el => { W.feel = +el.dataset.v; el.parentElement.querySelectorAll('button').forEach(b => b.classList.toggle('on', b === el)); },
+  wSave: () => saveSession(),
+  wDiscard: async () => { if (await confirmDlg('למחוק את האימון?', 'האימון לא יישמר בהיסטוריה.', 'מחק', true)) { closeWorkout(); nav('home'); } },
+
+  /* התקדמות */
+  progTab: el => { ui.progTab = el.dataset.tab; render(); },
+  toggleTable: () => { ui.chartTable = !ui.chartTable; render(); },
+  toggleSession: (el, e) => { if (e.target.closest('button')) return; ui.openSession = ui.openSession === el.dataset.id ? null : el.dataset.id; renderKeepScroll(); },
+  deleteSession: async el => {
+    if (!await confirmDlg('למחוק את האימון מההיסטוריה?', '', 'מחק', true)) return;
+    S.sessions = S.sessions.filter(s => s.id !== el.dataset.id); save(); renderKeepScroll(); toast('האימון נמחק');
+  },
+  editNotes: el => openNotesForm(el.dataset.id),
+  goalForm: () => openGoalForm(),
+  deleteGoal: async el => { if (!await confirmDlg('למחוק את היעד?', '', 'מחק', true)) return; S.goals = S.goals.filter(g => g.id !== el.dataset.id); save(); render(); },
+
+  /* הגדרות */
+  setTheme: el => { S.settings.theme = el.dataset.val; save(); applyTheme(); render(); },
+  setLevel: el => { S.settings.level = +el.dataset.val; save(); render(); },
+  setStep: el => { const k = el.dataset.key; S.settings[k] = +num(S.settings[k] + +el.dataset.d, +el.dataset.min, +el.dataset.max, DEFAULT_SETTINGS[k]).toFixed(1);
+    if (k === 'rhythmMin' && S.settings.rhythmMax < S.settings[k]) S.settings.rhythmMax = S.settings[k];
+    if (k === 'rhythmMax' && S.settings.rhythmMin > S.settings[k]) S.settings.rhythmMin = S.settings[k];
+    save(); renderKeepScroll(); },
+  testVoice: () => { audio(); const v = S.settings.voice; S.settings.voice = true; speak('התרגיל הבא: פורהנד באלכסון. שתי דקות'); S.settings.voice = v; },
+  testRhythm: () => { const r = Math.random() < .5; beep(r ? 1250 : 700, 0.16, 0.5, true); toast(r ? '→ ימינה (צפצוף גבוה)' : '← שמאלה (צפצוף נמוך)'); },
+  exportData: () => exportData(),
+  importData: () => { const f = $('#importFile'); f.value = ''; f.click(); },
+  resetData: async () => {
+    if (!await confirmDlg('למחוק את כל הנתונים?', 'כל האימונים, התרגילים האישיים, התוכניות והיעדים יימחקו. מומלץ לייצא גיבוי קודם.', 'מחק הכל', true)) return;
+    if (!await confirmDlg('בטוח?', 'אי אפשר לבטל את הפעולה.', 'כן, מחק הכל', true)) return;
+    S = normalizeState({}); save(); applyTheme(); dailyCache = null; render(); toast('כל הנתונים נמחקו');
+  },
+};
+function renderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
+
+const INPUTS = {
+  libSearch: el => { ui.libSearch = el.value; $('#libList').innerHTML = libListHtml(); },
+  draftName: el => { draft.name = el.value; },
+  draftDesc: el => { draft.desc = el.value; },
+};
+const CHANGES = {
+  chartDrill: el => { ui.chartDrill = el.value; render(); },
+  itemField: el => {
+    const x = draft.items[+el.dataset.i], f = el.dataset.f;
+    if (f === 'min') x.sec = Math.round(num(el.value, 0, 60, 0) * 60);
+    else x[f] = Math.round(num(el.value, 0, f === 'reps' ? 500 : 600, 0));
+    renderKeepScroll();
+  },
+};
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]');
+  if (!el || el.disabled) return;
+  const fn = ACTIONS[el.dataset.act];
+  if (fn) fn(el, e);
+});
+document.addEventListener('input', e => { const f = INPUTS[e.target.dataset.input]; if (f) f(e.target); });
+document.addEventListener('change', e => {
+  const t = e.target;
+  if (t.dataset.change && CHANGES[t.dataset.change]) CHANGES[t.dataset.change](t);
+  else if (t.dataset.set) setSetting(t);
+});
+$('#importFile').addEventListener('change', e => { if (e.target.files[0]) importFile(e.target.files[0]); });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape' && !$('#sheetWrap').hidden) closeSheet();
+  // קיצורי מקלדת במצב אימון (שימושי עם מקלדת/שלט Bluetooth)
+  if (W && W.phase === 'work' && !e.target.closest('input,textarea') && $('#sheetWrap').hidden && $('#dialogWrap').hidden) {
+    if (e.key === 'ArrowRight' || e.key === '1') wHit('success');
+    else if (e.key === 'ArrowLeft' || e.key === '2') wHit('miss');
+    else if (e.key === ' ') { e.preventDefault(); wPause(); }
+  }
+});
+
+/* ניווט אחורה בזמן אימון: לא יוצאים בטעות — שואלים קודם */
+window.addEventListener('hashchange', () => {
+  if (W) {
+    if (location.hash !== '#workout') { location.hash = 'workout'; if (!$('#sheetWrap').hidden) closeSheet(); else wQuit(); }
+    return;
+  }
+  route();
+});
+window.addEventListener('beforeunload', e => { if (W && W.phase !== 'done') { persistActive(); e.preventDefault(); e.returnValue = ''; } });
+
+/* =========================================================
+   18. אתחול
+   ========================================================= */
+async function checkUnfinished() {
+  let a = null;
+  try { a = JSON.parse(localStorage.getItem(ACTIVE_KEY) || 'null'); } catch (e) { }
+  if (!a || !a.plan || !Array.isArray(a.plan.items) || !a.plan.items.length) { localStorage.removeItem(ACTIVE_KEY); return; }
+  const done = a.results.filter(r => r.done).length;
+  const v = await dialog('נמצא אימון שלא הסתיים', `${esc(a.plan.name)} · ${done}/${a.plan.items.length} תרגילים · ${fmtClock(a.totalSec || 0)}`, [
+    { label: '▶ המשך מאיפה שעצרתי', value: 'resume', cls: 'btn-primary' },
+    { label: '💾 שמור כפי שהוא', value: 'save' },
+    { label: '🗑 מחק', value: 'discard', cls: 'btn-danger' },
+  ]);
+  if (v === 'discard') { localStorage.removeItem(ACTIVE_KEY); return; }
+  startWorkout(a.plan, { idx: Math.min(a.idx, a.plan.items.length - 1), results: a.results, startedAt: a.startedAt, totalSec: a.totalSec });
+  if (v === 'save') finishWorkout();
+}
+
+/* מיפוי שם מסך → פונקציית הציור שלו */
+const VIEWS = { home: viewHome, library: viewLibrary, plans: viewPlans, planEdit: viewPlanEdit, progress: viewProgress, settings: viewSettings };
+
+applyTheme();
+if (!location.hash || location.hash === '#workout') history.replaceState(null, '', '#home');
+route();
+checkUnfinished();
+</script>
+</body>
+</html>
