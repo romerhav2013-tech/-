@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { I18nManager, Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { Pressable, View, type LayoutChangeEvent } from 'react-native';
+import { isRTL } from '@/lib/i18n';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
 import { Txt } from './ui';
@@ -25,7 +26,7 @@ export function LineChart({ data, height = 180, max = 100, suffix = '%' }: { dat
   const { w, onLayout } = useWidth();
   const [sel, setSel] = useState<number | null>(null);
   const pad = { top: 16, bottom: 24, side: 28 };
-  const rtl = I18nManager.isRTL;
+  const rtl = isRTL();
   const innerW = Math.max(1, w - pad.side * 2);
   const innerH = height - pad.top - pad.bottom;
   const xAt = (i: number) => {
@@ -81,7 +82,7 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
   const { colors } = useTheme();
   const { w, onLayout } = useWidth();
   const [sel, setSel] = useState<number | null>(null);
-  const rtl = I18nManager.isRTL;
+  const rtl = isRTL();
   const max = Math.max(1, ...data.map((d) => d.value));
   const pad = { top: 12, bottom: 22 };
   const innerH = height - pad.top - pad.bottom;

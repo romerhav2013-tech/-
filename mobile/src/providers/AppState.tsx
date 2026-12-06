@@ -1,4 +1,5 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 import type { Locale, Plan, ProgramProgress, Session } from '@/domain/types';
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/domain/reminders';
 import { newBadges, type BadgeDef } from '@/domain/gamification';
@@ -115,12 +116,18 @@ export function AppProvider({ children }: { children: ReactNode }) {
           data: { ...defaultData(), ...saved.data },
         });
       }
+      // Make sure the layout direction matches the stored/device language (first launch on
+      // native may need one reload; on web this just sets the document's dir).
+      const locale = saved?.settings?.locale ?? defaultSettings().locale;
+      // If the reload is unavailable we still continue (LTR) rather than hang on a blank screen.
+      if (applyDirection(locale)) await reloadApp();
       setReady(true);
     })();
   }, []);
 
   // Keep the i18n module in sync before children render.
   setI18nLocale(state.settings.locale);
+  if (Platform.OS === 'web') applyDirection(state.settings.locale);
 
   // Persist (debounced).
   useEffect(() => {

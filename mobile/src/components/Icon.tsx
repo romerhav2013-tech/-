@@ -1,4 +1,4 @@
-import { I18nManager } from 'react-native';
+import { isRTL } from '@/lib/i18n';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 /** Hand-drawn 24×24 stroke icons (no icon font needed). Direction-aware for RTL. */
@@ -48,7 +48,7 @@ const MIRROR: IconName[] = ['chevron', 'back', 'skip', 'play', 'undo'];
 
 export function Icon({ name, size = 24, color = '#fff', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const filled = FILLED.includes(name);
-  const flip = I18nManager.isRTL && MIRROR.includes(name);
+  const flip = isRTL() && MIRROR.includes(name);
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" style={flip ? { transform: [{ scaleX: -1 }] } : undefined}>
       {name === 'user' && <Circle cx={12} cy={8} r={4} stroke={color} strokeWidth={strokeWidth} fill="none" />}

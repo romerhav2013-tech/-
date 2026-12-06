@@ -15,8 +15,7 @@ SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /**
  * Root layout: providers (local state → auth → subscription), theme, and the stack.
- * Onboarding is a protected route group: until the user finishes it, only the
- * onboarding and legal screens are reachable.
+ * Until onboarding is finished the tab layout redirects to /onboarding.
  */
 export default function RootLayout() {
   return (
@@ -47,7 +46,6 @@ function WhenReady() {
 
 function RootStack() {
   const { colors, isDark } = useTheme();
-  const { settings } = useApp();
   useBackgroundServices();
 
   useEffect(() => {
@@ -70,17 +68,13 @@ function RootStack() {
     <ThemeProvider value={navTheme}>
       <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg } }}>
-        <Stack.Protected guard={settings.onboarded}>
-          <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="workout" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }} />
-          <Stack.Screen name="summary" options={{ gestureEnabled: false }} />
-          <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
-          <Stack.Screen name="consent" options={{ presentation: 'modal' }} />
-        </Stack.Protected>
-        <Stack.Protected guard={!settings.onboarded}>
-          <Stack.Screen name="onboarding" />
-        </Stack.Protected>
+        <Stack.Screen name="(tabs)" />
+        <Stack.Screen name="onboarding" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="workout" options={{ presentation: 'fullScreenModal', gestureEnabled: false, animation: 'fade' }} />
+        <Stack.Screen name="summary" options={{ gestureEnabled: false }} />
+        <Stack.Screen name="paywall" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="auth" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="consent" options={{ presentation: 'modal' }} />
       </Stack>
     </ThemeProvider>
   );

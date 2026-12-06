@@ -1,8 +1,8 @@
-import { Tabs } from 'expo-router';
+import { Redirect, Tabs } from 'expo-router';
 import { Icon, type IconName } from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { useTheme } from '@/lib/theme';
-import { useLocale } from '@/providers/AppState';
+import { useApp } from '@/providers/AppState';
 
 const TABS: { name: string; icon: IconName; label: () => string }[] = [
   { name: 'index', icon: 'home', label: () => t('tabs.home') },
@@ -14,7 +14,8 @@ const TABS: { name: string; icon: IconName; label: () => string }[] = [
 
 export default function TabsLayout() {
   const { colors } = useTheme();
-  useLocale(); // re-render labels on language change
+  const { settings } = useApp(); // also re-renders labels on language change
+  if (!settings.onboarded) return <Redirect href="/onboarding" />;
   return (
     <Tabs
       screenOptions={{
@@ -31,7 +32,7 @@ export default function TabsLayout() {
           name={tab.name}
           options={{
             title: tab.label(),
-            tabBarIcon: ({ color, size }) => <Icon name={tab.icon} color={color} size={size ?? 24} />,
+            tabBarIcon: ({ color, size }) => <Icon name={tab.icon} color={String(color)} size={size ?? 24} />,
           }}
         />
       ))}

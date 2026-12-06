@@ -1,0 +1,196 @@
+# TT Coach — table-tennis training app (iOS / Android)
+
+A freemium training app for table-tennis players aged 12–60 and their coaches.
+Hebrew (RTL) and English, dark and light themes.
+
+**Stack:** React Native + Expo (Expo Router) · Supabase (auth, Postgres + RLS, Edge Functions,
+storage) · RevenueCat (App Store / Google Play subscriptions) · Claude for the AI coach.
+
+| Free | Premium (29.90 ₪/mo · 199 ₪/yr, 7-day trial) | Coach (79.90 ₪/mo) |
+| --- | --- | --- |
+| 10 basic drills (text) | Full drill library with demo videos | Everything in Premium |
+| Workout timer with voice cues, beeps, haptics | 4–12 week programs (Zero to League, Winning Serves, Competition Prep) | Up to 30 athletes |
+| History for the last 7 days | AI technique feedback from a clip | Send personal plans, track each athlete |
+| Streak, badges, reminders, weekly summary | Adaptive next workout · advanced stats · cloud sync & backup | |
+
+The app works **with no account and no backend**: everything is stored on the device first.
+Supabase and RevenueCat add accounts, sync, purchases and the AI coach when configured.
+
+---
+
+## 1. Run it
+
+Requirements: Node 20+, npm, and for devices Xcode (iOS) / Android Studio, or an Expo dev build.
+
+```bash
+cd mobile
+npm install
+cp .env.example .env        # fill in later; the app runs without it
+npm run typecheck && npm test
+npx expo start              # press i / a, or scan with a development build
+npm run web                 # quick look in a browser (no purchases there)
+```
+
+`react-native-purchases`, notifications and camera need a **development build**
+(`npx expo run:ios` / `npx expo run:android`, or EAS — see §5). Expo Go can't run purchases.
+
+In development builds, the Developer section at the bottom of the Profile tab has a switch that unlocks Premium without a
+store (`__DEV__` only; it isn't in release builds).
+
+## 2. Project layout
+
+```
+src/
+  app/            Expo Router screens: (tabs)/ home, library, AI coach, progress, profile;
+                  workout, summary, paywall, auth, consent, onboarding, settings, weekly,
+                  drill/[id], programs/, session/[id], coach-mode/, legal/
+  domain/         Pure TypeScript logic, no React: workout engine, adaptive plan, stats,
+                  streaks & badges, reminders, paywall rules, age rules, programs, drills.
+                  Fully unit-tested (src/domain/__tests__).
+  providers/      AppState (local-first data), Auth (Supabase), Subscription (RevenueCat)
+  lib/            i18n (he.ts is the source; en.ts must have every key), theme, storage,
+                  speech, sounds, notifications, sync, Supabase & RevenueCat clients
+  components/     UI kit (ui.tsx), icons, charts, legal document renderer
+  content/        Terms & Privacy texts (templates, see §7)
+supabase/
+  migrations/     Schema, RLS policies, RPCs, triggers, storage bucket
+  seed/           Premium drill catalog (JSON) → `npm run seed:build` → seed.sql
+  functions/      ai-coach, revenuecat-webhook, delete-account, parental-consent
+  tests/          SQL tests for the RLS rules
+```
+
+Key design choices:
+
+- **Premium content is enforced on the server.** Premium drills are only in the database,
+  readable through RLS when the user has an active entitlement. Locked drills come from a
+  `drill_teasers` view (name and level only). Demo videos live in a private bucket.
+- **Entitlements** come from RevenueCat on the device and from the `entitlements` table on the
+  server (written only by the `revenuecat-webhook` function). The app uses both.
+- **Guests can buy.** The app signs in anonymously to Supabase before a purchase, so the
+  RevenueCat app user id is the Supabase user id. Later the user can attach email + password
+  (Profile → Account) to keep the purchase on other devices.
+- **Workout engine** (`domain/workoutEngine.ts`) is a pure, timestamp-based state machine, so
+  the timer stays right after the app is backgrounded or the phone is locked.
+
+## 3. Supabase
+
+1. Create a project at supabase.com and install the CLI.
+2. Link the project and push the schema and seed:
+   ```bash
+   cd mobile
+   supabase link --project-ref YOUR-REF
+   supabase db push                      # runs supabase/migrations
+   npm run seed:build                    # regenerates supabase/seed.sql from the JSON
+   psql "$DATABASE_URL" -f supabase/seed.sql
+   ```
+3. In the dashboard: **Authentication → Sign In / Providers → allow anonymous sign-ins**, and
+   keep Email enabled. Set the Site URL for password-reset emails.
+4. Set the Edge Function secrets and deploy:
+   ```bash
+   supabase secrets set \
+     ANTHROPIC_API_KEY=... \
+     REVENUECAT_SECRET_API_KEY=...        # RevenueCat v1 secret key
+     REVENUECAT_WEBHOOK_SECRET=...        # any long random string, also set in RevenueCat
+   # optional
+   supabase secrets set AI_DAILY_LIMIT=10 \
+     RESEND_API_KEY=... CONSENT_FROM_EMAIL="TT Coach <consent@yourdomain>" \
+     CONSENT_PAGE_URL=https://yourdomain/consent PRIVACY_URL=https://yourdomain/privacy
+   supabase functions deploy ai-coach
+   supabase functions deploy delete-account
+   supabase functions deploy revenuecat-webhook --no-verify-jwt
+   supabase functions deploy parental-consent --no-verify-jwt
+   ```
+5. Put the project URL and **anon** key into `.env` (`EXPO_PUBLIC_SUPABASE_URL`,
+   `EXPO_PUBLIC_SUPABASE_ANON_KEY`). Never put a service-role or secret key in the app.
+6. Upload demo videos to the private `drill-videos` bucket, using the paths in each drill's
+   `video_path`.
+
+**Testing the RLS rules on a local Postgres** (no Supabase needed):
+
+```bash
+psql -d test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_init.sql \
+     -f supabase/seed.sql -f supabase/tests/rls_test.sql     # prints ALL RLS TESTS PASSED
+```
+
+### Edge Functions
+
+| Function | What it does |
+| --- | --- |
+| `ai-coach` | Takes about 6 frames from the user's clip (the video itself stays on the phone), asks Claude for structured feedback on stance, grip and arm motion, validates it, stores it in `ai_feedback`. Premium only, `AI_DAILY_LIMIT` per day. |
+| `revenuecat-webhook` | Called by RevenueCat webhooks and by the app after a purchase/restore. Always re-reads the subscriber from the RevenueCat API before writing `entitlements`. |
+| `delete-account` | In-app account deletion: deletes the RevenueCat subscriber, then the auth user (all rows cascade). |
+| `parental-consent` | Emails a parent a consent link for users under 16 and records their decision. Without Resend configured it returns the link so the app can share it. The `*.supabase.co` domain serves HTML as plain text, so host the page on your own domain via `CONSENT_PAGE_URL` for production. |
+
+The AI coach uses the model id in `supabase/functions/ai-coach/index.ts`. It has server-side
+fallback on (`fallbacks: 'default'`): if that model is overloaded, Anthropic may serve the
+request with a fallback model rather than fail. Remove the `betas` and `fallbacks` lines if you need one fixed model.
+
+## 4. RevenueCat & store products
+
+1. Create products in App Store Connect and Google Play:
+   - Monthly 29.90 ₪ with a **7-day free trial** (introductory offer / free-trial phase)
+   - Annual 199 ₪ with a **7-day free trial**
+   - Coach monthly 79.90 ₪
+2. In RevenueCat:
+   - Entitlements: `premium` (monthly + annual + coach) and `coach` (coach only).
+   - Offering `default` (set as current): packages `$rc_monthly` and `$rc_annual`.
+   - Offering `coach`: package `$rc_monthly` → coach product.
+   - Webhook: URL `https://YOUR-REF.supabase.co/functions/v1/revenuecat-webhook`,
+     Authorization header `Bearer <REVENUECAT_WEBHOOK_SECRET>`.
+3. Put the public SDK keys in `.env`: `EXPO_PUBLIC_REVENUECAT_IOS_KEY`,
+   `EXPO_PUBLIC_REVENUECAT_ANDROID_KEY`.
+
+Prices on the paywall come from the store (localized). The values in `domain/paywall.ts` are
+only shown when the store can't be reached. The paywall has a close button, restore purchases,
+a free vs. premium comparison and links to the terms. It opens after the 3rd completed workout
+(once) and whenever a locked feature is tapped.
+
+## 5. Builds (EAS)
+
+```bash
+npm i -g eas-cli
+eas login
+eas build:configure
+eas build --profile development --platform ios     # dev client for testing purchases
+eas build --profile production --platform all
+eas submit --platform ios   # / android
+```
+
+Before release, set a real `ios.bundleIdentifier` / `android.package` in `app.json`
+(they are `com.example.ttcoach` now) and replace the placeholder icon and splash in
+`assets/images`. For `EXPO_PUBLIC_*` values in EAS, add them as EAS environment variables.
+
+## 6. Privacy, age and accounts
+
+- Age is asked at onboarding. Under 12: the app can't be used. 12–15: local use only until a
+  parent approves by email; then sync, account and the AI coach turn on. The server enforces
+  this too (`cloud_allowed()` in RLS; the birth date can be set only once).
+- Account deletion: Profile → Account → Delete account (also deletes server data).
+- Reminders are local notifications at the user's usual training time. They can be turned off
+  in Settings. The weekly summary arrives on Sundays at 19:00.
+
+## 7. What is still needed before launch
+
+This is a complete codebase, not a finished product. Still to do:
+
+- **Content:** 40 drills are included (10 free + 30 premium). The goal of 150+ drills and
+  the pro demo videos still need to be produced and added to the seed and the bucket.
+- **Legal:** `src/content/legal.ts` holds Terms and Privacy **templates** with `[placeholders]`
+  (company name, address, contact). Have a lawyer review them before release, and publish the
+  same texts on a website (the stores require a privacy-policy URL).
+- **Testing on devices:** typecheck, unit tests, RLS SQL tests and a web walkthrough were run.
+  Native builds, real purchases, notifications and camera have not been tested on phones yet.
+- **Store setup:** products, trial, screenshots and review notes (explain the free tier and
+  the anonymous purchase flow).
+- **Branding:** the app icon and splash are simple placeholders.
+
+## Scripts
+
+| Command | Purpose |
+| --- | --- |
+| `npm start` | Expo dev server |
+| `npm run ios` / `npm run android` | Native development build |
+| `npm run web` | Web preview |
+| `npm run typecheck` | TypeScript |
+| `npm test` | Unit tests (domain logic, i18n completeness) |
+| `npm run seed:build` | Build `supabase/seed.sql` from `supabase/seed/drills.premium.json` |

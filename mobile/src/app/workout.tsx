@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { useKeepAwake } from 'expo-keep-awake';
+import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Icon } from '@/components/Icon';
 import { Button, ProgressBar, Row, Txt, useHaptic } from '@/components/ui';
 import {
@@ -37,7 +37,17 @@ import { useSubscription } from '@/providers/Subscription';
  * and turns engine events into voice, beeps and haptics.
  */
 export default function Workout() {
-  useKeepAwake();
+  // Keep the screen on during the workout. Errors are ignored: some browsers refuse the
+  // Wake Lock API, and deactivating a lock that never activated throws on web.
+  useEffect(() => {
+    const tag = 'workout';
+    activateKeepAwakeAsync(tag).catch(() => {});
+    return () => {
+      try {
+        Promise.resolve(deactivateKeepAwake(tag)).catch(() => {});
+      } catch {}
+    };
+  }, []);
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
@@ -206,7 +216,7 @@ export default function Workout() {
 
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column', padding: space.lg, gap: space.lg }}>
         {/* Timer block */}
-        <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
           <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: phaseColor + '26' }}>
             <Txt v="title" color={phaseColor}>
               {paused ? t('wo.paused') : phaseLabel}
@@ -235,9 +245,9 @@ export default function Workout() {
           )}
         </View>
 
-        {/* Counters */}
+        {/* Counters. Portrait: size to content (flex:0 means a 0% basis on web, which let the controls cover them). */}
         {state.phase === 'work' && (
-          <View style={{ flex: landscape ? 1 : 0, justifyContent: 'center', gap: space.sm }}>
+          <View style={[{ justifyContent: 'center', gap: space.sm }, landscape ? { flex: 1 } : { flexShrink: 0 }]}>
             <Row gap={space.md}>
               <CounterButton label={t('wo.success')} count={state.success} color={colors.success} icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
               <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />

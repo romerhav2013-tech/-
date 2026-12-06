@@ -1,4 +1,4 @@
-import { DevSettings, I18nManager } from 'react-native';
+import { DevSettings, I18nManager, Platform } from 'react-native';
 import { getLocales } from 'expo-localization';
 import * as Updates from 'expo-updates';
 import type { Bilingual, Locale } from '@/domain/types';
@@ -36,12 +36,28 @@ export function deviceLocale(): Locale {
 export const speechLanguage = (l: Locale) => (l === 'he' ? 'he-IL' : 'en-US');
 export const intlLocale = (l: Locale) => (l === 'he' ? 'he-IL' : 'en-US');
 
+let webRTL = false;
+
+/** Whether the layout currently runs right-to-left (works on native and web). */
+export function isRTL(): boolean {
+  return Platform.OS === 'web' ? webRTL : I18nManager.isRTL;
+}
+
 /**
  * Make the layout direction match the language. Returns true when a reload is needed
  * (React Native only applies RTL changes after restarting the JS bundle).
  */
 export function applyDirection(l: Locale): boolean {
   const rtl = l === 'he';
+  if (Platform.OS === 'web') {
+    // react-native-web ignores I18nManager; layout follows the document's dir attribute.
+    webRTL = rtl;
+    if (typeof document !== 'undefined') {
+      document.documentElement.dir = rtl ? 'rtl' : 'ltr';
+      document.documentElement.lang = l;
+    }
+    return false;
+  }
   if (I18nManager.isRTL === rtl) return false;
   I18nManager.allowRTL(rtl);
   I18nManager.forceRTL(rtl);
