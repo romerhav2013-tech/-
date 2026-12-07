@@ -43,7 +43,8 @@ export interface ComparisonRow {
 
 export const COMPARISON: ComparisonRow[] = [
   { key: 'drills', free: 'cmp.drillsFree', premium: 'cmp.drillsPremium', feature: 'fullLibrary' },
-  { key: 'videos', free: false, premium: true, feature: 'videos' },
+  // Every drill the user can open has an animated demo, free or premium.
+  { key: 'videos', free: true, premium: true },
   { key: 'timer', free: true, premium: true },
   { key: 'programs', free: false, premium: true, feature: 'programs' },
   { key: 'aiCoach', free: false, premium: true, feature: 'aiCoach' },

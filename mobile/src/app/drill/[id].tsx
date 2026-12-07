@@ -2,9 +2,11 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, Gap, ModalHeader, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Chip, Gap, ModalHeader, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { DrillAnimation } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
+import { animFor } from '@/domain/drills/animSpecs';
 import { successSeries } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { shortDate } from '@/lib/format';
@@ -22,6 +24,7 @@ export default function DrillDetail() {
   const start = useStartWorkout();
   const drill = getDrill(id);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [showVideo, setShowVideo] = useState(true);
 
   useEffect(() => {
     if (!drill?.videoPath || !supabase || !has('videos')) return;
@@ -55,11 +58,21 @@ export default function DrillDetail() {
         ))}
       </Row>
 
-      {drill.premium && drill.videoPath ? (
-        <View style={{ marginTop: space.lg }}>
-          {videoUrl ? <DrillVideo url={videoUrl} /> : <VideoPlaceholder locked={!has('videos')} onPress={() => requireFeature('videos')} />}
-        </View>
-      ) : null}
+      {/* Animated demo for every drill; a filmed video, once uploaded, can be shown instead. */}
+      <View style={{ marginTop: space.lg, gap: space.sm }}>
+        {videoUrl && (
+          <Row gap={space.sm}>
+            <Chip label={t('anim.title')} icon="play" active={!showVideo} onPress={() => setShowVideo(false)} />
+            <Chip label={t('anim.video')} icon="video" active={showVideo} onPress={() => setShowVideo(true)} />
+          </Row>
+        )}
+        {videoUrl && showVideo ? <DrillVideo url={videoUrl} /> : <DrillAnimation spec={animFor(drill)} lefty={settings.handedness === 'left'} />}
+        {!(videoUrl && showVideo) && (
+          <Txt v="caption" dim>
+            {t('anim.legend')}
+          </Txt>
+        )}
+      </View>
 
       <Gap />
       <Txt v="bodyLg">{L(drill.description)}</Txt>
@@ -134,12 +147,3 @@ function DrillVideo({ url }: { url: string }) {
   );
 }
 
-function VideoPlaceholder({ locked, onPress }: { locked: boolean; onPress: () => void }) {
-  const { colors } = useTheme();
-  return (
-    <Card onPress={locked ? onPress : undefined} style={{ aspectRatio: 16 / 9, alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-      <Icon name={locked ? 'lock' : 'video'} size={36} color={colors.textDim} />
-      <Txt dim>{locked ? t('drill.videoLocked') : t('drill.videoLoading')}</Txt>
-    </Card>
-  );
-}

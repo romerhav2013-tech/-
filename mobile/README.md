@@ -11,7 +11,7 @@ storage) · RevenueCat (App Store / Google Play subscriptions) · Claude for the
 
 | Free | Premium (29.90 ₪/mo · 199 ₪/yr, 7-day trial) | Coach (79.90 ₪/mo) |
 | --- | --- | --- |
-| 10 basic drills (text) | Full drill library with demo videos | Everything in Premium |
+| 10 basic drills with animated demos | Full drill library (152) with animated demos | Everything in Premium |
 | Workout timer with voice cues, beeps, haptics | 4–12 week programs (Zero to League, Winning Serves, Competition Prep) | Up to 30 athletes |
 | History for the last 7 days | AI technique feedback from a clip | Send personal plans, track each athlete |
 | Streak, badges, reminders, weekly summary | Adaptive next workout · advanced stats · cloud sync & backup | |
@@ -182,8 +182,10 @@ Before release, set a real `ios.bundleIdentifier` / `android.package` in `app.js
 This is a complete codebase, not a finished product. Still to do:
 
 - **Content:** 152 drills are included (10 free + 142 premium) with text, tips and common
-  mistakes in both languages. The pro demo videos still need to be filmed and uploaded to the
-  `drill-videos` bucket (each drill's `videoPath` says where).
+  mistakes in both languages, and every drill has an animated top-down demo
+  (`src/domain/drills/animSpecs.ts`, drawn by `src/components/DrillAnimation.tsx`). Filmed videos
+  are optional: upload one to the `drill-videos` bucket at the drill's `videoPath` and premium
+  users get a Video / Demo toggle on that drill.
 - **Legal:** `src/content/legal.ts` holds Terms and Privacy **templates** with `[placeholders]`
   (company name, address, contact). Have a lawyer review them before release, and publish the
   same texts on a website (the stores require a privacy-policy URL).
