@@ -25,7 +25,7 @@ type Choice = 'annual' | 'monthly' | 'coach';
 export default function Paywall() {
   const { feature, trigger } = useLocalSearchParams<{ feature?: PremiumFeature; trigger?: string }>();
   const { colors } = useTheme();
-  const { plans, purchase, restore, isPremium, offeringsLoaded } = useSubscription();
+  const { plans, purchase, restore, isPremium, entitlements, offeringsLoaded } = useSubscription();
   const { cloudOk, ageStatus, configured } = useAuth();
   const [choice, setChoice] = useState<Choice>(feature === 'coachMode' ? 'coach' : 'annual');
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
@@ -78,11 +78,31 @@ export default function Paywall() {
     }
   }
 
-  if (isPremium && feature !== 'coachMode') {
+  const hasCoach = entitlements.includes('coach');
+  if (isPremium && (feature !== 'coachMode' || hasCoach)) {
     return (
       <Screen edges={['top', 'bottom']}>
         <ModalHeader onClose={close} />
-        <Txt v="h1">{t('pw.alreadyTitle')}</Txt>
+        <Icon name="star" size={48} color={colors.accent} />
+        <Gap h={space.md} />
+        <Txt v="h1">{hasCoach ? t('pw.alreadyCoach') : t('pw.alreadyTitle')}</Txt>
+        <Txt v="bodyLg" dim style={{ marginTop: space.sm }}>
+          {t('pw.alreadyBody')}
+        </Txt>
+        <Card style={{ marginTop: space.xl, gap: space.sm }}>
+          {COMPARISON.filter((r) => r.premium === true && r.free !== true).map((row) => (
+            <Row key={row.key} gap={space.sm}>
+              <Icon name="check" size={20} color={colors.success} strokeWidth={2.5} />
+              <Txt style={{ flex: 1 }}>{t(`cmp.${row.key}` as TKey)}</Txt>
+            </Row>
+          ))}
+          {hasCoach && (
+            <Row gap={space.sm}>
+              <Icon name="check" size={20} color={colors.success} strokeWidth={2.5} />
+              <Txt style={{ flex: 1 }}>{t('pw.coachSub')}</Txt>
+            </Row>
+          )}
+        </Card>
         <Gap />
         <Button title={t('common.close')} onPress={close} />
       </Screen>
@@ -145,7 +165,7 @@ export default function Paywall() {
         <Card accent>
           <Txt>{t('pw.needConsent')}</Txt>
           <Gap h={space.md} />
-          <Button title={t('consent.cta')} onPress={() => router.push('/consent')} />
+          <Button title={t('consent.open')} icon="shield" onPress={() => router.push('/consent')} />
         </Card>
       ) : storeReady ? (
         <Button

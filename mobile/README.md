@@ -122,7 +122,7 @@ psql -d test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_ini
 | `ai-coach` | Takes about 6 frames from the user's clip (the video itself stays on the phone), asks Claude for structured feedback on stance, grip and arm motion, validates it, stores it in `ai_feedback`. Premium only, `AI_DAILY_LIMIT` per day. |
 | `revenuecat-webhook` | Called by RevenueCat webhooks and by the app after a purchase/restore. Always re-reads the subscriber from the RevenueCat API before writing `entitlements`. |
 | `delete-account` | In-app account deletion: deletes the RevenueCat subscriber, then the auth user (all rows cascade). |
-| `parental-consent` | Emails a parent a consent link for users under 16 and records their decision. Without Resend configured it returns the link so the app can share it. The `*.supabase.co` domain serves HTML as plain text, so host the page on your own domain via `CONSENT_PAGE_URL` for production. |
+| `parental-consent` | Emails the parent of a user under 16 a 6-digit code (stored only as a salted hash, 5 attempts). The child types it in the app (`verify_code`) and the profile is marked as approved. If `CONSENT_PAGE_URL` is set, the email also links to an approve/decline page; the `*.supabase.co` domain serves HTML as plain text, so host that page on your own domain. Without Resend configured nothing is sent: the app says so and the code is only logged. Builds without a server use an on-device parent approval instead (adult check + name + guardian confirmation), which can be withdrawn from the consent screen. |
 
 The AI coach uses the model id in `supabase/functions/ai-coach/index.ts`. It has server-side
 fallback on (`fallbacks: 'default'`): if that model is overloaded, Anthropic may serve the

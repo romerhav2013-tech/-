@@ -51,6 +51,21 @@ export default function Profile() {
         )}
       </Card>
 
+      {ageStatus === 'needsConsent' && consent === 'granted' && (
+        <Card style={{ marginTop: space.md }} onPress={() => router.push('/consent')}>
+          <Row>
+            <Icon name="shield" color={colors.success} />
+            <View style={{ flex: 1 }}>
+              <Txt bold>{t('consent.title')}</Txt>
+              <Txt v="caption" dim>
+                {t('prof.consentGranted')}
+              </Txt>
+            </View>
+            <Icon name="chevron" size={18} color={colors.textDim} />
+          </Row>
+        </Card>
+      )}
+
       {ageStatus === 'needsConsent' && consent !== 'granted' && (
         <Card accent style={{ marginTop: space.md }} onPress={() => router.push('/consent')}>
           <Row>
@@ -70,7 +85,7 @@ export default function Profile() {
           {!isPremium ? (
             <ListItem title={t('prof.upgrade')} subtitle={t('prof.upgradeSub')} icon="star" onPress={() => router.push('/paywall')} />
           ) : (
-            <ListItem title={t('prof.manage')} subtitle={entitlements.join(' + ')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
+            <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
           )}
           <Divider />
           <ListItem

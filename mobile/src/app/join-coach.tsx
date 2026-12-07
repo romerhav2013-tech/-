@@ -26,7 +26,7 @@ export default function JoinCoach() {
 
   async function join() {
     if (!cloudOk) return router.push('/consent');
-    if (!supabase) return;
+    if (!supabase) return Alert.alert(t('ai.err.not_configured'));
     setBusy(true);
     try {
       const u = await ensureUser();

@@ -2,7 +2,11 @@
  * Parental consent for users aged 12–15.
  *
  *   POST (JSON, user's access token)  { action: "request", parentEmail, locale }
- *        → creates a one-time token (only its SHA-256 is stored), emails the parent a link.
+ *        → creates a one-time token and a 6-digit code (only hashes are stored) and emails
+ *          the parent the code (plus a link, when CONSENT_PAGE_URL is set).
+ *   POST (JSON, user's access token)  { action: "verify_code", code }
+ *        → the child types the code the parent gave them; a match records consent.
+ *          At most MAX_CODE_ATTEMPTS wrong guesses per request.
  *   GET  ?token=…                      → page explaining what the parent agrees to, with
  *                                        Approve / Decline buttons. GET never changes
  *                                        anything (mail scanners open links automatically).
@@ -12,14 +16,16 @@
  * Email is sent with Resend when RESEND_API_KEY and CONSENT_FROM_EMAIL are set; otherwise
  * the function returns { sent: false } and logs the link (for development only).
  *
- * Note: the default *.supabase.co domain serves HTML responses as plain text. In
- * production, either use a custom domain for Edge Functions or set CONSENT_PAGE_URL to a
- * page on your website that shows the explanation and POSTs { token, decision } here.
+ * The code works everywhere. The link is only included when CONSENT_PAGE_URL is set, because
+ * the default *.supabase.co domain serves HTML as plain text: point it at a page on your own
+ * website that shows the explanation and POSTs { token, decision } here (or at this function
+ * on a custom domain).
  */
-import { corsHeaders, env, error, json } from '../_shared/http.ts';
+import { corsHeaders, error, json } from '../_shared/http.ts';
 import { adminClient, getUser } from '../_shared/supabase.ts';
 
 const MAX_REQUESTS_PER_DAY = 3;
+const MAX_CODE_ATTEMPTS = 5;
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
 async function sha256(s: string): Promise<string> {
@@ -33,14 +39,21 @@ function randomToken(): string {
   return [...b].map((x) => x.toString(16).padStart(2, '0')).join('');
 }
 
+function randomCode(): string {
+  const b = new Uint32Array(1);
+  crypto.getRandomValues(b);
+  return String(100000 + (b[0] % 900000));
+}
+const codeHash = (userId: string, code: string) => sha256(`${userId}:${code}`);
+
 const esc = (s: string) => s.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 const TEXT = {
   he: {
     dir: 'rtl',
     subject: 'בקשת אישור הורה — TT Coach',
-    email: (link: string) =>
-      `שלום,\n\nילדך/ילדתך נרשם/ה ל-TT Coach, אפליקציה לאימוני טניס שולחן, ומבקש/ת את אישורך להפעיל את התכונות המקוונות: גיבוי בענן, ניתוח תנועה בעזרת AI (נשלחות תמונות סטילס מהסרטון, הסרטון עצמו לא עולה), קישור למאמן ורכישת מנוי.\n\nלצפייה בפרטים ולאישור או דחייה:\n${link}\n\nהקישור תקף ל-7 ימים. אם לא ביקשת זאת, אפשר להתעלם מהודעה זו.`,
+    email: (code: string, link: string | null) =>
+      `שלום,\n\nילדך/ילדתך נרשם/ה ל-TT Coach, אפליקציה לאימוני טניס שולחן, ומבקש/ת את אישורך להפעיל את התכונות המקוונות: גיבוי בענן, ניתוח תנועה בעזרת AI (נשלחות תמונות סטילס מהסרטון, הסרטון עצמו לא עולה), קישור למאמן ורכישת מנוי.\n\nאם את/ה מאשר/ת, מסור/י לילד/ה את קוד האישור:\n\n    ${code}\n\nהילד/ה מקליד/ה אותו באפליקציה.${link ? `\n\nאו לאישור או דחייה ישירות:\n${link}` : ''}\n\nאם אינך מאשר/ת, פשוט אל תמסור/י את הקוד. הקוד תקף ל-7 ימים. אפשר לבטל את האישור בכל עת בפנייה לתמיכה או במחיקת החשבון באפליקציה.`,
     title: 'אישור הורה',
     body: 'ילדך/ילדתך מבקש/ת להפעיל ב-TT Coach את התכונות המקוונות: גיבוי אימונים בענן, ניתוח תנועה בעזרת AI (נשלחות כמה תמונות סטילס מהסרטון; הסרטון עצמו לא עולה לשרת), קישור למאמן, ורכישת מנוי. ללא אישור, האפליקציה ממשיכה לעבוד במצב מקומי בלבד. אפשר לבטל את האישור בכל עת בפנייה לתמיכה או במחיקת החשבון באפליקציה.',
     privacy: 'מדיניות הפרטיות',
@@ -53,8 +66,8 @@ const TEXT = {
   en: {
     dir: 'ltr',
     subject: 'Parental consent request — TT Coach',
-    email: (link: string) =>
-      `Hello,\n\nYour child signed up for TT Coach, a table tennis training app, and is asking for your consent to turn on the online features: cloud backup, AI technique analysis (a few still frames from a clip are sent; the video itself is not uploaded), linking to a coach, and buying a subscription.\n\nTo see the details and approve or decline:\n${link}\n\nThe link is valid for 7 days. If you did not expect this, you can ignore this email.`,
+    email: (code: string, link: string | null) =>
+      `Hello,\n\nYour child signed up for TT Coach, a table tennis training app, and is asking for your consent to turn on the online features: cloud backup, AI technique analysis (a few still frames from a clip are sent; the video itself is not uploaded), linking to a coach, and buying a subscription.\n\nIf you approve, give your child this approval code:\n\n    ${code}\n\nThey type it in the app.${link ? `\n\nOr approve or decline directly:\n${link}` : ''}\n\nIf you don't approve, just don't share the code. It is valid for 7 days. You can withdraw consent at any time by contacting support or deleting the account in the app.`,
     title: 'Parental consent',
     body: 'Your child is asking to turn on the online features of TT Coach: cloud backup of workouts, AI technique analysis (a few still frames from a clip are sent; the video itself is never uploaded), linking to a coach, and buying a subscription. Without consent the app keeps working in local-only mode. You can withdraw consent at any time by contacting support or deleting the account in the app.',
     privacy: 'Privacy policy',
@@ -113,18 +126,48 @@ async function handleRequest(req: Request): Promise<Response> {
   if ((count ?? 0) >= MAX_REQUESTS_PER_DAY) return error('rate_limited', 429);
 
   const token = randomToken();
+  const code = randomCode();
   const email = parentEmail.trim().toLowerCase();
-  const { error: insErr } = await admin
-    .from('parental_consents')
-    .insert({ user_id: user.id, parent_email: email, token_hash: await sha256(token) });
+  const { error: insErr } = await admin.from('parental_consents').insert({
+    user_id: user.id,
+    parent_email: email,
+    token_hash: await sha256(token),
+    code_hash: await codeHash(user.id, code),
+  });
   if (insErr) throw insErr;
   await admin.from('profiles').update({ parent_email: email }).eq('id', user.id);
 
-  const pageUrl = Deno.env.get('CONSENT_PAGE_URL') || `${env('SUPABASE_URL')}/functions/v1/parental-consent`;
-  const link = `${pageUrl}?token=${token}&lang=${loc}`;
-  const sent = await sendEmail(email, TEXT[loc].subject, TEXT[loc].email(link));
-  if (!sent) console.log(`[dev] consent link for ${user.id}: ${link}`);
+  const pageUrl = Deno.env.get('CONSENT_PAGE_URL');
+  const link = pageUrl ? `${pageUrl}?token=${token}&lang=${loc}` : null;
+  const sent = await sendEmail(email, TEXT[loc].subject, TEXT[loc].email(code, link));
+  // Development only (no email provider): the code is in the function logs, never in the response.
+  if (!sent) console.log(`[dev] consent code for ${user.id}: ${code}${link ? ` link: ${link}` : ''}`);
   return json({ ok: true, sent });
+}
+
+async function handleVerifyCode(req: Request, code: unknown): Promise<Response> {
+  const admin = adminClient();
+  const user = await getUser(req, admin);
+  if (!user) return error('unauthorized', 401);
+  if (typeof code !== 'string' || !/^\d{6}$/.test(code.trim())) return error('wrong_code', 400);
+
+  const { data: row } = await admin
+    .from('parental_consents')
+    .select('id, user_id, status, expires_at, code_hash, attempts')
+    .eq('user_id', user.id)
+    .eq('status', 'pending')
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (!row || !row.code_hash || Date.parse(row.expires_at) < Date.now()) return error('no_request', 404);
+  if (row.attempts >= MAX_CODE_ATTEMPTS) return error('too_many_attempts', 429);
+
+  if ((await codeHash(user.id, code.trim())) !== row.code_hash) {
+    await admin.from('parental_consents').update({ attempts: row.attempts + 1 }).eq('id', row.id);
+    return error(row.attempts + 1 >= MAX_CODE_ATTEMPTS ? 'too_many_attempts' : 'wrong_code', 400);
+  }
+  await record(row, 'granted');
+  return json({ ok: true });
 }
 
 async function findPending(token: string) {
@@ -142,6 +185,12 @@ async function decide(token: string, decision: string): Promise<boolean> {
   if (decision !== 'granted' && decision !== 'denied') return false;
   const row = await findPending(token);
   if (!row) return false;
+  await record(row, decision);
+  return true;
+}
+
+/** Store the decision on the request and on the child's profile. */
+async function record(row: { id: string; user_id: string }, decision: 'granted' | 'denied') {
   const admin = adminClient();
   const now = new Date().toISOString();
   await admin.from('parental_consents').update({ status: decision, decided_at: now }).eq('id', row.id);
@@ -153,7 +202,6 @@ async function decide(token: string, decision: string): Promise<boolean> {
     .update({ consent_status: decision, consent_at: now })
     .eq('id', row.user_id);
   if (e) throw e;
-  return true;
 }
 
 Deno.serve(async (req) => {
@@ -188,6 +236,7 @@ Deno.serve(async (req) => {
       const clone = req.clone();
       const body = await clone.json().catch(() => ({}));
       if (body?.action === 'request') return await handleRequest(req);
+      if (body?.action === 'verify_code') return await handleVerifyCode(req, body.code);
       if (body?.token) {
         const ok = await decide(String(body.token), String(body.decision));
         return ok ? json({ ok: true }) : error('invalid_token', 400);

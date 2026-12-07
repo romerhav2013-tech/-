@@ -24,7 +24,7 @@ import { useSubscription } from '@/providers/Subscription';
 export default function Progress() {
   const { colors } = useTheme();
   const { data, settings } = useApp();
-  const { has, requireFeature, nameOf } = useSubscription();
+  const { has, requireFeature } = useSubscription();
   const now = new Date();
   const advanced = has('advancedStats');
   const fullHistory = has('fullHistory');

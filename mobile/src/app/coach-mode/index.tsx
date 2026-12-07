@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Alert, Share, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Button, Card, Empty, ModalHeader, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Empty, ModalHeader, Pill, Row, Screen, Section, Txt, Gap } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { COACH_MAX_ATHLETES } from '@/domain/entitlements';
 import type { DrillResult } from '@/domain/types';
@@ -91,6 +91,13 @@ export default function CoachMode() {
     return (
       <Screen>
         <ModalHeader title={t('prof.coachMode')} onClose={() => router.back()} />
+        <Icon name="users" size={48} color={colors.accent} />
+        <Gap h={space.md} />
+        <Txt v="bodyLg">{t('prof.coachModeLocked')}</Txt>
+        <Txt dim style={{ marginTop: space.sm }}>
+          {t('pw.coachSub')}
+        </Txt>
+        <Gap />
         <Button title={t('prof.upgrade')} onPress={() => router.replace({ pathname: '/paywall', params: { feature: 'coachMode' } })} />
       </Screen>
     );
@@ -101,8 +108,18 @@ export default function CoachMode() {
       <ModalHeader title={t('prof.coachMode')} onClose={() => router.back()} />
       <Row style={{ justifyContent: 'space-between' }}>
         <Txt dim>{t('coach.count', { n: athletes.length, max: COACH_MAX_ATHLETES })}</Txt>
-        <Pill label="COACH" icon="star" />
+        <Pill label={t('pw.coach')} icon="star" />
       </Row>
+      {!supabase && (
+        <Card style={{ marginTop: space.md }}>
+          <Row>
+            <Icon name="info" color={colors.textDim} />
+            <Txt dim style={{ flex: 1 }}>
+              {t('ai.err.not_configured')}
+            </Txt>
+          </Row>
+        </Card>
+      )}
 
       <Section title={t('coach.invite')}>
         <Card>
@@ -115,7 +132,7 @@ export default function CoachMode() {
               <Button title={t('coach.share')} variant="secondary" size="md" onPress={() => Share.share({ message: t('coach.shareMsg', { code: c.code }) })} />
             </Row>
           ))}
-          <Button title={t('coach.newCode')} icon="plus" size="md" style={{ marginTop: space.md }} onPress={createCode} disabled={athletes.length >= COACH_MAX_ATHLETES} />
+          <Button title={t('coach.newCode')} icon="plus" size="md" style={{ marginTop: space.md }} onPress={createCode} disabled={!supabase || athletes.length >= COACH_MAX_ATHLETES} />
         </Card>
       </Section>
 

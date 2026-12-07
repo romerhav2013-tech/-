@@ -56,7 +56,7 @@ export default function Workout() {
   const haptic = useHaptic();
   const [state, setState] = useState<EngineState | null>(null);
   const stateRef = useRef<EngineState | null>(null);
-  const [now, setNow] = useState(Date.now());
+  const [now, setNow] = useState(() => Date.now());
   const nextRhythmBeep = useRef(0);
   const finished = useRef(false);
   const loc = settings.locale;

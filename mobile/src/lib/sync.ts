@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 import type { Session } from '@/domain/types';
 import { useApp } from '@/providers/AppState';
@@ -56,21 +56,25 @@ export function useBackgroundServices() {
   const { user, cloudOk } = useAuth();
   const { isPremium } = useSubscription();
   const running = useRef(false);
-  const linked = useRef(false);
+  const [linked, setLinked] = useState(false);
 
   // Is this athlete linked to a coach? (coached athletes sync even without premium)
   useEffect(() => {
     if (!supabase || !user) return;
+    let alive = true;
     supabase
       .from('coach_links')
       .select('coach_id', { count: 'exact', head: true })
       .eq('athlete_id', user.id)
       .then(({ count }) => {
-        linked.current = (count ?? 0) > 0;
+        if (alive) setLinked((count ?? 0) > 0);
       });
+    return () => {
+      alive = false;
+    };
   }, [user]);
 
-  const canSync = Boolean(supabase && user && cloudOk && (isPremium || linked.current));
+  const canSync = Boolean(supabase && user && cloudOk && (isPremium || linked));
 
   async function sync() {
     if (!canSync || running.current || !supabase || !user) return;

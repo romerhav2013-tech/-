@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
 import {
   ActivityIndicator,
+  KeyboardAvoidingView,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -22,6 +24,9 @@ import { Icon, type IconName } from './Icon';
 
 /** Shared building blocks so every screen looks consistent in dark and light mode. */
 
+/** Keeps text lines readable on tablets and wide browser windows. */
+const READABLE: ViewStyle = { width: '100%', maxWidth: 760, alignSelf: 'center' };
+
 export function Screen({
   children,
   scroll = true,
@@ -40,9 +45,12 @@ export function Screen({
   return (
     <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
       {scroll ? (
-        <ScrollView contentContainerStyle={inner} keyboardShouldPersistTaps="handled">
-          {children}
-        </ScrollView>
+        // iOS needs explicit keyboard avoidance; Android resizes the window (adjustResize).
+        <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+          <ScrollView contentContainerStyle={[inner, READABLE]} keyboardShouldPersistTaps="handled">
+            {children}
+          </ScrollView>
+        </KeyboardAvoidingView>
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
@@ -304,12 +312,18 @@ export function ToggleRow({ title, subtitle, value, onChange }: { title: string;
       title={title}
       subtitle={subtitle}
       right={
-        <Switch
-          value={value}
-          onValueChange={onChange}
-          trackColor={{ true: colors.accent, false: colors.surface2 }}
-          accessibilityLabel={title}
-        />
+        // react-native-web positions the thumb with a left-to-right transform, so it slides out of
+        // the track in RTL unless the switch itself is laid out LTR.
+        <View style={Platform.OS === 'web' ? { direction: 'ltr' } : undefined}>
+          <Switch
+            value={value}
+            onValueChange={onChange}
+            trackColor={{ true: colors.accent, false: colors.surface2 }}
+            thumbColor="#ffffff"
+            {...(Platform.OS === 'web' ? { activeThumbColor: '#ffffff' } : {})}
+            accessibilityLabel={title}
+          />
+        </View>
       }
     />
   );

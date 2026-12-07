@@ -92,7 +92,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, [ready, refreshProfile]);
 
   const status: AgeStatus = settings.birthDate ? ageStatus(settings.birthDate, new Date()) : 'invalid';
-  const consent: ConsentStatus = profile?.consent_status ?? (status === 'needsConsent' ? 'pending' : 'not_required');
+  // With a server, the profile is the source of truth. Without one, a parent can approve on the
+  // device (consent screen), which only matters for features that work offline.
+  const consent: ConsentStatus =
+    profile?.consent_status ??
+    (status !== 'needsConsent' ? 'not_required' : !supabase && settings.parentConsent ? 'granted' : 'pending');
 
   const signIn = useCallback(async (email: string, password: string) => {
     if (!supabase) throw new Error('not_configured');

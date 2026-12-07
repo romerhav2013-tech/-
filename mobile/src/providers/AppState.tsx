@@ -29,6 +29,11 @@ export interface Settings {
   handedness: 'right' | 'left';
   /** Development only: pretend to be subscribed to explore premium screens. */
   devPremium: boolean;
+  /**
+   * Parental consent given on this device (builds without a server only). With a server,
+   * consent is verified by email and stored on the profile instead.
+   */
+  parentConsent: { name: string; at: string } | null;
 }
 
 export interface Data {
@@ -58,6 +63,7 @@ const defaultSettings = (): Settings => ({
   birthDate: null,
   handedness: 'right',
   devPremium: false,
+  parentConsent: null,
 });
 
 const defaultData = (): Data => ({
