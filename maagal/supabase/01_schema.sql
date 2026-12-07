@@ -540,6 +540,10 @@ alter table public.settlements enable row level security;
 alter table public.tasks enable row level security;
 alter table public.activity enable row level security;
 
+-- גישה בסיסית למשתמשים מחוברים (ה-RLS שלמטה מצמצם אותה לשורות שלהם)
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on all tables in schema public to authenticated;
+
 -- אין גישה בכלל למשתמשים לא מחוברים
 revoke all on all tables in schema public from anon;
 revoke execute on all functions in schema public from anon, public;

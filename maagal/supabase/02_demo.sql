@@ -160,6 +160,8 @@ begin
       end, a.created_at)
     where a.circle_id = c;
   delete from public.activity where circle_id = c and created_at > now();
+  -- בפיד הדמו לא צריך את רישומי התכנון של ביקורים שכבר עברו
+  delete from public.activity where circle_id = c and kind = 'visit_planned' and (data ->> 'date')::date < t;
 end $$;
 
 select set_config('request.jwt.claims', '', false);
