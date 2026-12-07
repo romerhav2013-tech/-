@@ -7,6 +7,7 @@ Hebrew (RTL) and English, dark and light themes.
 storage) · RevenueCat (App Store / Google Play subscriptions) · Claude for the AI coach.
 
 > **מדריך הקמה בעברית, צעד-צעד:** [docs/SETUP-HE.md](docs/SETUP-HE.md)
+> **חיבור המנויים (Google Play + RevenueCat):** [docs/SUBSCRIPTIONS-HE.md](docs/SUBSCRIPTIONS-HE.md)
 > Quick backend setup: `bash scripts/setup-backend.sh` (asks for your keys, then does §3 for you).
 
 | Free | Premium (29.90 ₪/mo · 199 ₪/yr, 7-day trial) | Coach (79.90 ₪/mo) |
