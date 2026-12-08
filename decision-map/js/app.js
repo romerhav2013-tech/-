@@ -151,8 +151,14 @@ if (!storageOk) toast(ctx.t('storageUnavailable'), { timeout: 9000 });
 if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
 
 // ---- Service worker: offline support and updates ----
+// Note: this module uses top-level await, so the "load" event may already have fired here.
+function whenLoaded(fn) {
+  if (document.readyState === 'complete') fn();
+  else window.addEventListener('load', fn, { once: true });
+}
+
 if ('serviceWorker' in navigator) {
-  window.addEventListener('load', async () => {
+  whenLoaded(async () => {
     try {
       const reg = await navigator.serviceWorker.register('./sw.js');
       const hadController = !!navigator.serviceWorker.controller;

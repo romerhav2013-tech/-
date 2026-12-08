@@ -123,6 +123,9 @@ a { color: var(--accent); }
 .icon { display: inline-flex; line-height: 0; }
 .icon svg { display: block; }
 [dir="rtl"] .icon.flip svg { transform: scaleX(-1); }
+/* Nested direction changes (e.g. Arabic UI showing a Russian family view). */
+[dir="rtl"] [dir="ltr"] .icon.flip svg { transform: none; }
+[dir="ltr"] [dir="rtl"] .icon.flip svg { transform: scaleX(-1); }
 
 .row { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; }
 
@@ -317,7 +320,7 @@ legend { font-weight: 700; padding-inline: 0.35rem; }
 .tool[aria-pressed="true"].tool-highlight .icon { color: inherit; }
 
 .editor-body { display: grid; grid-template-columns: minmax(0, 1fr) auto; min-block-size: 0; position: relative; }
-.canvas-wrap { min-block-size: 0; min-inline-size: 0; display: grid; place-items: center; overflow: hidden; padding: 8px; }
+.canvas-wrap { min-block-size: 0; min-inline-size: 0; display: grid; place-items: start center; overflow: hidden; padding: 8px; }
 canvas.drawing {
   display: block;
   touch-action: none;
@@ -355,7 +358,7 @@ canvas.drawing[data-tool="eraser"] { cursor: cell; }
   }
 }
 @media (max-width: 760px) {
-  .editor-bar .btn .label, .editor-bar .bar-group a.btn span { display: none; }
+  .editor-bar .btn .label, .editor-bar .bar-group a.btn > span:not(.icon) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .editor-bar .bar-group .btn { padding-inline: 0.6rem; }
   .editor-title { order: -1; flex-basis: calc(100% - 64px); }
   .tool { min-inline-size: 56px; font-size: 0.72rem; }
@@ -398,6 +401,11 @@ canvas.drawing[data-tool="eraser"] { cursor: cell; }
 .disclaimer { border: 2px solid var(--text); border-radius: 14px; padding: 0.75rem 1rem; font-weight: 700; text-align: center; }
 .text-version summary { cursor: pointer; min-block-size: 48px; display: flex; align-items: center; color: var(--accent); font-weight: 600; }
 .text-version h3 { font-size: 22px; margin-block: 0.75rem 0.25rem; }
+@media (max-width: 700px) {
+  .family-bar { position: static; justify-content: center; }
+  .family-bar > a.btn > span:not(.icon),
+  .family-tools .btn.primary > span:not(.icon) { position: absolute; inline-size: 1px; block-size: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+}
 @media (min-width: 900px) and (orientation: landscape) {
   .family-main {
     grid-template-columns: minmax(0, 1fr) minmax(320px, 34%);
