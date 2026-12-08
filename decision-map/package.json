@@ -1,0 +1,10 @@
+{
+  "name": "decision-map",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Decision Map – a Best Case/Worst Case drawing tool. Static site, no dependencies.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}
