@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, Chip, Gap, ModalHeader, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillAnimation } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
@@ -12,7 +12,7 @@ import { L, t } from '@/lib/i18n';
 import { shortDate } from '@/lib/format';
 import { supabase } from '@/lib/supabase';
 import { useStartWorkout } from '@/lib/plans';
-import { radius, space, useTheme } from '@/lib/theme';
+import { CATEGORY_COLORS, fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -48,14 +48,35 @@ export default function DrillDetail() {
   return (
     <Screen>
       <ModalHeader onClose={() => router.back()} />
-      <Txt v="h1">{L(drill.name)}</Txt>
-      <Row gap={6} style={{ marginTop: space.sm, flexWrap: 'wrap' }}>
-        <Pill label={t(`cat.${drill.category}` as 'cat.fh')} />
-        <Pill label={t(`level.${drill.level}` as 'level.1')} color={colors.textDim} />
-        <Pill label={drill.reps ? t('common.reps', { n: drill.reps }) : t('common.minShort', { n: Math.round(drill.durationSec / 60) })} color={colors.textDim} icon="clock" />
-        {drill.modes.map((m) => (
-          <Pill key={m} label={t(`mode.${m}` as 'mode.solo')} color={colors.info} />
-        ))}
+      <Eyebrow color={CATEGORY_COLORS[drill.category] ?? colors.accent}>{t(`cat.${drill.category}` as 'cat.fh')}</Eyebrow>
+      <Txt v="h1" style={{ marginTop: 2 }}>
+        {L(drill.name)}
+      </Txt>
+      <Row gap={0} style={{ marginTop: space.lg, backgroundColor: colors.surface, borderRadius: radius.md, paddingVertical: space.md }}>
+        <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+          <View style={{ height: 28, justifyContent: 'flex-end' }}>
+            <LevelBars level={drill.level} color={colors.text} />
+          </View>
+          <Txt v="caption" dim>
+            {t(`level.${drill.level}` as 'level.1')}
+          </Txt>
+        </View>
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.surface2 }} />
+        <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+          <Num size={28}>{drill.reps ? drill.reps : Math.round(drill.durationSec / 60)}</Num>
+          <Txt v="caption" dim>
+            {drill.reps ? t('drill.repsUnit') : t('drill.minUnit')}
+          </Txt>
+        </View>
+        <View style={{ width: 1, alignSelf: 'stretch', backgroundColor: colors.surface2 }} />
+        <View style={{ flex: 1, alignItems: 'center', gap: 6 }}>
+          <View style={{ height: 28, justifyContent: 'center' }}>
+            <Icon name={drill.modes.includes('partner') ? 'users' : 'user'} size={22} color={colors.text} />
+          </View>
+          <Txt v="caption" dim numberOfLines={1}>
+            {drill.modes.map((m) => t(`mode.${m}` as 'mode.solo')).join(' · ')}
+          </Txt>
+        </View>
       </Row>
 
       {/* Animated demo for every drill; a filmed video, once uploaded, can be shown instead. */}
@@ -78,20 +99,30 @@ export default function DrillDetail() {
       <Txt v="bodyLg">{L(drill.description)}</Txt>
 
       <Section title={t('drill.tips')}>
-        {drill.tips[settings.locale].map((tip) => (
-          <Row key={tip} style={{ alignItems: 'flex-start', marginBottom: 8 }}>
-            <Icon name="check" size={20} color={colors.success} />
-            <Txt style={{ flex: 1 }}>{tip}</Txt>
-          </Row>
-        ))}
+        <Card>
+          {drill.tips[settings.locale].map((tip, i) => (
+            <Row key={tip} style={{ alignItems: 'flex-start', paddingVertical: 6 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.success + '26', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                <Txt style={{ fontFamily: fonts.numHeavy, fontSize: 13 }} color={colors.success}>
+                  {i + 1}
+                </Txt>
+              </View>
+              <Txt style={{ flex: 1 }}>{tip}</Txt>
+            </Row>
+          ))}
+        </Card>
       </Section>
       <Section title={t('drill.mistakes')}>
-        {drill.mistakes[settings.locale].map((m) => (
-          <Row key={m} style={{ alignItems: 'flex-start', marginBottom: 8 }}>
-            <Icon name="close" size={20} color={colors.danger} />
-            <Txt style={{ flex: 1 }}>{m}</Txt>
-          </Row>
-        ))}
+        <Card>
+          {drill.mistakes[settings.locale].map((m) => (
+            <Row key={m} style={{ alignItems: 'flex-start', paddingVertical: 6 }}>
+              <View style={{ width: 22, height: 22, borderRadius: 11, backgroundColor: colors.danger + '26', alignItems: 'center', justifyContent: 'center', marginTop: 1 }}>
+                <Icon name="close" size={12} color={colors.danger} strokeWidth={3} />
+              </View>
+              <Txt style={{ flex: 1 }}>{m}</Txt>
+            </Row>
+          ))}
+        </Card>
       </Section>
 
       {(drill.easierId || drill.harderId) && (

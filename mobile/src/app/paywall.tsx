@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, View } from 'react-native';
+import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { Button, Card, Gap, ModalHeader, Pill, Row, Screen, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
+import { Medal, TableArt } from '@/components/brand';
 import { annualSavingsPct, COMPARISON, PRICING } from '@/domain/paywall';
 import type { PremiumFeature } from '@/domain/types';
 import { t, type TKey } from '@/lib/i18n';
 import { isCancelled } from '@/lib/purchases';
 import { hasPurchases } from '@/lib/config';
-import { radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -43,7 +44,7 @@ export default function Paywall() {
     const p = c === 'annual' ? plans.annual : c === 'monthly' ? plans.monthly : plans.coach;
     return p?.product.priceString ?? fallbackPrice[c];
   };
-  const hasTrial = (p: PurchasesPackage | null) => (p ? Boolean(p.product.introPrice && p.product.introPrice.price === 0) : choice !== 'coach');
+  const hasTrial = (p: PurchasesPackage | null) => Boolean(p?.product.introPrice && p.product.introPrice.price === 0);
 
   async function buy() {
     if (!cloudOk) {
@@ -83,7 +84,7 @@ export default function Paywall() {
     return (
       <Screen edges={['top', 'bottom']}>
         <ModalHeader onClose={close} />
-        <Icon name="star" size={48} color={colors.accent} />
+        <Medal icon="star" earned size={72} />
         <Gap h={space.md} />
         <Txt v="h1">{hasCoach ? t('pw.alreadyCoach') : t('pw.alreadyTitle')}</Txt>
         <Txt v="bodyLg" dim style={{ marginTop: space.sm }}>
@@ -114,13 +115,25 @@ export default function Paywall() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader onClose={close} />
-      <Txt v="h1">{t('pw.headline')}</Txt>
+      <TableArt height={120} />
+      <Txt v="eyebrow" color={colors.gold} style={{ marginTop: space.sm }}>
+        TT COACH PREMIUM
+      </Txt>
+      <Txt v="h1" style={{ marginTop: 2 }}>
+        {t('pw.headline')}
+      </Txt>
       <Txt v="bodyLg" dim style={{ marginTop: space.sm }}>
         {featureLine ? t(featureLine) : t('pw.sub')}
       </Txt>
 
       {/* Comparison */}
       <Card style={{ marginTop: space.xl, paddingVertical: space.md }}>
+        {/* the Premium column sits on a tinted band */}
+        <View pointerEvents="none" style={{ position: 'absolute', top: 6, bottom: 6, left: space.lg, right: space.lg, flexDirection: 'row' }}>
+          <View style={{ flex: 1 }} />
+          <View style={{ width: 72 }} />
+          <View style={{ width: 72, borderRadius: radius.md, backgroundColor: colors.accent + '1A' }} />
+        </View>
         <Row style={{ paddingBottom: space.sm }}>
           <View style={{ flex: 1 }} />
           <Txt v="caption" dim bold style={{ width: 72, textAlign: 'center' }}>
@@ -131,7 +144,7 @@ export default function Paywall() {
           </Txt>
         </Row>
         {COMPARISON.map((row) => (
-          <Row key={row.key} style={{ paddingVertical: 8, borderTopWidth: 0.5, borderTopColor: colors.border }}>
+          <Row key={row.key} style={{ paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.surface3 }}>
             <Txt style={{ flex: 1 }} bold={row.feature === feature}>
               {t(`cmp.${row.key}` as TKey)}
             </Txt>
@@ -186,7 +199,7 @@ export default function Paywall() {
       <Txt v="caption" dim center style={{ marginTop: space.md }}>
         {choice === 'coach'
           ? t('pw.termsCoach', { price: price('coach') })
-          : t('pw.terms', { n: PRICING.trialDays, price: choice === 'annual' ? t('pw.perYear', { price: price('annual') }) : t('pw.perMonth', { price: price('monthly') }) })}
+          : t(hasTrial(pkg) ? 'pw.terms' : 'pw.termsNoTrial', { n: PRICING.trialDays, price: choice === 'annual' ? t('pw.perYear', { price: price('annual') }) : t('pw.perMonth', { price: price('monthly') }) })}
       </Txt>
       <Txt v="caption" dim center style={{ marginTop: 6 }}>
         {Platform.OS === 'ios' ? t('pw.renewIos') : t('pw.renewAndroid')}
@@ -247,24 +260,28 @@ function PlanOption({
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
       onPress={onPress}
-      style={{
+      style={({ pressed }) => ({
         borderRadius: radius.lg,
         padding: space.lg,
-        borderWidth: selected ? 2 : 1,
-        borderColor: selected ? colors.accent : colors.border,
-        backgroundColor: colors.surface,
-      }}
+        paddingTop: recommended ? space.lg + 4 : space.lg,
+        borderWidth: 2,
+        borderColor: selected ? colors.accent : colors.surface,
+        backgroundColor: selected ? colors.accent + '12' : colors.surface,
+        opacity: pressed ? 0.85 : 1,
+      })}
     >
       {recommended && (
-        <View style={{ position: 'absolute', top: -11, start: 16 }}>
-          <Pill label={t('pw.recommended')} color={colors.accent} icon="star" />
+        <View style={{ position: 'absolute', top: -12, start: 14, paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: colors.accent }}>
+          <Txt v="caption" bold color={colors.onAccent} style={{ fontSize: 12, lineHeight: 16 }}>
+            {t('pw.recommended')}
+          </Txt>
         </View>
       )}
       <Row>
-        <View style={{ width: 22, height: 22, borderRadius: 11, borderWidth: 2, borderColor: selected ? colors.accent : colors.textDim, alignItems: 'center', justifyContent: 'center' }}>
-          {selected && <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent }} />}
+        <View style={{ width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: selected ? colors.accent : colors.textFaint, backgroundColor: selected ? colors.accent : 'transparent', alignItems: 'center', justifyContent: 'center' }}>
+          {selected && <Icon name="check" size={14} color={colors.onAccent} strokeWidth={3.4} />}
         </View>
-        <View style={{ flex: 1 }}>
+        <View style={{ flex: 1, gap: 2 }}>
           <Row gap={8}>
             <Txt bold v="bodyLg">
               {title}
@@ -277,7 +294,7 @@ function PlanOption({
             </Txt>
           ) : null}
         </View>
-        <Txt bold>{price}</Txt>
+        <Txt style={{ fontFamily: fonts.numHeavy, fontSize: 20, writingDirection: 'ltr' }}>{price}</Txt>
       </Row>
     </Pressable>
   );

@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Input, ModalHeader, Row, Screen, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, Gap, Input, ListGroup, ModalHeader, Row, Screen, ToggleRow, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { isValidEmail } from '@/domain/age';
 import { t } from '@/lib/i18n';
@@ -298,10 +298,10 @@ function ParentHereFlow() {
       <View style={{ gap: space.md }}>
         <Txt v="title">{t('consent.confirmTitle')}</Txt>
         <Input label={t('consent.parentName')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />
-        <Card style={{ paddingVertical: 0 }}>
+        <ListGroup>
           <ToggleRow title={t('consent.iAmGuardian')} value={guardian} onChange={setGuardian} />
           <ToggleRow title={t('consent.iReadPolicy')} value={readPolicy} onChange={setReadPolicy} />
-        </Card>
+        </ListGroup>
         <Button title={t('legal.privacy')} variant="ghost" size="md" onPress={() => router.push('/legal/privacy')} />
         <Button title={t('consent.approve')} icon="check" onPress={approve} disabled={name.trim().length < 2 || !guardian || !readPolicy} />
         <Button title={t('common.back')} variant="ghost" size="md" onPress={() => setStep('gate')} />

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
-import { Alert } from 'react-native';
-import { Card, Chip, Divider, ModalHeader, Row, Screen, Section, ToggleRow, Txt, Button } from '@/components/ui';
+import { Alert, View } from 'react-native';
+import { Button, Chip, ListGroup, ModalHeader, Row, Screen, Section, Segmented, ToggleRow, Txt } from '@/components/ui';
 import { DEFAULT_HOUR } from '@/domain/reminders';
 import { t } from '@/lib/i18n';
 import { ensurePermission } from '@/lib/notifications';
@@ -25,43 +25,48 @@ export default function Settings() {
       <ModalHeader title={t('set.title')} onClose={() => router.back()} />
 
       <Section title={t('set.language')}>
-        <Row>
-          <Chip label="עברית" active={settings.locale === 'he'} onPress={() => changeLocale('he')} />
-          <Chip label="English" active={settings.locale === 'en'} onPress={() => changeLocale('en')} />
-        </Row>
+        <Segmented
+          options={[
+            { value: 'he', label: 'עברית' },
+            { value: 'en', label: 'English' },
+          ]}
+          value={settings.locale}
+          onChange={(v) => changeLocale(v)}
+        />
       </Section>
 
       <Section title={t('set.theme')}>
-        <Row>
-          {(['system', 'dark', 'light'] as ThemeMode[]).map((m) => (
-            <Chip key={m} label={t(`set.theme.${m}` as 'set.theme.dark')} active={settings.themeMode === m} onPress={() => updateSettings({ themeMode: m })} />
-          ))}
-        </Row>
+        <Segmented<ThemeMode>
+          options={(['system', 'dark', 'light'] as ThemeMode[]).map((m) => ({ value: m, label: t(`set.theme.${m}` as 'set.theme.dark') }))}
+          value={settings.themeMode}
+          onChange={(m) => updateSettings({ themeMode: m })}
+        />
       </Section>
 
       <Section title={t('set.workout')}>
-        <Card style={{ paddingVertical: 0 }}>
+        <ListGroup>
           <ToggleRow title={t('set.voice')} subtitle={t('set.voiceSub')} value={settings.voice} onChange={(v) => updateSettings({ voice: v })} />
-          <Divider />
           <ToggleRow title={t('set.beeps')} value={settings.beeps} onChange={(v) => updateSettings({ beeps: v })} />
-          <Divider />
           <ToggleRow title={t('set.haptics')} value={settings.haptics} onChange={(v) => updateSettings({ haptics: v })} />
-        </Card>
-        <Row style={{ marginTop: space.md }}>
-          <Txt dim style={{ flex: 1 }}>
-            {t('onb.handTitle')}
-          </Txt>
-          <Chip label={t('onb.right')} active={settings.handedness === 'right'} onPress={() => updateSettings({ handedness: 'right' })} />
-          <Chip label={t('onb.left')} active={settings.handedness === 'left'} onPress={() => updateSettings({ handedness: 'left' })} />
-        </Row>
+        </ListGroup>
+        <View style={{ marginTop: space.lg, gap: space.sm }}>
+          <Txt v="eyebrow">{t('set.hand')}</Txt>
+          <Segmented
+            options={[
+              { value: 'right', label: t('onb.right') },
+              { value: 'left', label: t('onb.left') },
+            ]}
+            value={settings.handedness}
+            onChange={(h) => updateSettings({ handedness: h })}
+          />
+        </View>
       </Section>
 
       <Section title={t('set.notifications')}>
-        <Card style={{ paddingVertical: 0 }}>
+        <ListGroup>
           <ToggleRow title={t('set.reminders')} subtitle={t('set.remindersSub')} value={r.enabled} onChange={(v) => setReminders({ enabled: v })} />
-          <Divider />
           <ToggleRow title={t('set.weekly')} subtitle={t('set.weeklySub')} value={r.weeklySummary} onChange={(v) => setReminders({ weeklySummary: v })} />
-        </Card>
+        </ListGroup>
         {r.enabled && (
           <>
             <Txt dim style={{ marginTop: space.md }}>

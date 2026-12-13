@@ -1,8 +1,9 @@
 import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
-import { View } from 'react-native';
+import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Pill, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Gap, IconTile, ListGroup, ListItem, Num, Pill, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { TableArt } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import type { Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
@@ -13,7 +14,7 @@ import { startOfWeek } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { planMinutes } from '@/lib/format';
 import { useAdaptive, useAssignedPlans, useNextProgramPlan, useStartWorkout } from '@/lib/plans';
-import { space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -38,58 +39,37 @@ export default function Home() {
   const greeting = hour < 12 ? t('home.morning') : hour < 18 ? t('home.afternoon') : t('home.evening');
 
   const activeProgram = data.activeProgramId ? getProgram(data.activeProgramId) : undefined;
+  const progress = activeProgram ? data.programs[activeProgram.id] : undefined;
   const featured = useMemo(() => {
     const base = programPlan ?? FREE_PLANS[0];
     return adapt(base);
   }, [programPlan, adapt]);
+  const quick = FREE_PLANS.filter((p) => p.id !== featured.plan.id.replace(':adaptive', ''));
 
   return (
     <Screen>
-      <Txt dim>{greeting}</Txt>
-      <Txt v="h1">{doneToday ? t('home.doneToday') : t('home.readyTitle')}</Txt>
+      {/* Greeting + streak counter */}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Eyebrow>{greeting}</Eyebrow>
+          <Txt v="h1">{doneToday ? t('home.doneToday') : t('home.readyTitle')}</Txt>
+        </View>
+        <View
+          accessible
+          accessibilityLabel={t('home.streak', { n: streak })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 12, height: 40, borderRadius: radius.pill, backgroundColor: colors.surface }}
+        >
+          <Icon name="flame" size={20} color={streak ? colors.accent : colors.textFaint} strokeWidth={2.2} />
+          <Num size={24} color={streak ? colors.text : colors.textFaint}>
+            {streak}
+          </Num>
+        </View>
+      </Row>
 
-      {/* Streak + week */}
-      <Card style={{ marginTop: space.lg }}>
-        <Row style={{ justifyContent: 'space-between' }}>
-          <Row gap={space.sm}>
-            <Icon name="flame" color={streak ? colors.accent : colors.textDim} size={30} />
-            <View>
-              <Txt v="title">{t('home.streak', { n: streak })}</Txt>
-              <Txt v="caption" dim>
-                {streak ? (doneToday ? t('home.streakSafe') : t('home.streakKeep')) : t('home.streakStart')}
-              </Txt>
-            </View>
-          </Row>
-        </Row>
-        <Row style={{ justifyContent: 'space-between', marginTop: space.lg }}>
-          {Array.from({ length: 7 }, (_, d) => (
-            <View key={d} style={{ alignItems: 'center', gap: 6 }}>
-              <View
-                style={{
-                  width: 34,
-                  height: 34,
-                  borderRadius: 17,
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: weekDays.has(d) ? colors.accent : colors.surface2,
-                  borderWidth: d === now.getDay() ? 2 : 0,
-                  borderColor: colors.accent,
-                }}
-              >
-                {weekDays.has(d) && <Icon name="check" size={18} color="#fff" strokeWidth={3} />}
-              </View>
-              <Txt v="caption" dim>
-                {t(`day.short.${d}` as 'day.short.0')}
-              </Txt>
-            </View>
-          ))}
-        </Row>
-      </Card>
-
-      {/* Coach plans */}
+      {/* Coach plans come first: someone is waiting on them */}
       {assigned.map((a) => (
         <Card key={a.id} accent style={{ marginTop: space.lg }}>
-          <Pill label={t('home.fromCoach')} icon="users" />
+          <Pill label={t('home.fromCoach')} icon="users" color={colors.accent} />
           <Txt v="title" style={{ marginTop: space.sm }}>
             {L(a.plan.name)}
           </Txt>
@@ -102,96 +82,145 @@ export default function Home() {
         </Card>
       ))}
 
-      {/* Featured workout */}
-      <Section title={activeProgram ? L(activeProgram.name) : t('home.todayWorkout')}>
-        <FeaturedCard plan={featured.plan} adjustments={featured.adjustments} onStart={() => start(featured.plan)} nameOf={nameOf} />
-        {activeProgram && data.programs[activeProgram.id] && (
-          <View style={{ marginTop: space.md, gap: 6 }}>
-            <ProgressBar value={programCompletion(activeProgram, data.programs[activeProgram.id])} />
-            <Txt v="caption" dim>
-              {t('home.programProgress', { n: Math.round(programCompletion(activeProgram, data.programs[activeProgram.id]) * 100) })}
-            </Txt>
-          </View>
-        )}
-      </Section>
+      {/* Today */}
+      <FeaturedCard
+        eyebrow={activeProgram ? L(activeProgram.name) : t('home.todayWorkout')}
+        plan={featured.plan}
+        adjustments={featured.adjustments}
+        onStart={() => start(featured.plan)}
+        nameOf={nameOf}
+        programPct={activeProgram && progress ? programCompletion(activeProgram, progress) : null}
+      />
 
-      {/* Free plans */}
-      <Section title={t('home.quickPlans')}>
-        <View style={{ gap: space.md }}>
-          {FREE_PLANS.filter((p) => p.id !== featured.plan.id.replace(':adaptive', '')).map((p) => (
-            <Card key={p.id} onPress={() => start(adapt(p).plan)}>
-              <Row style={{ justifyContent: 'space-between' }}>
-                <View style={{ flex: 1 }}>
-                  <Txt bold>{L(p.name)}</Txt>
-                  <Txt v="caption" dim>
-                    {t('common.minutes', { n: planMinutes(p.items) })} · {t('home.drills', { n: p.items.length })}
-                  </Txt>
+      {/* This week */}
+      <Section
+        title={t('home.thisWeek')}
+        action={
+          <Txt v="caption" dim>
+            {streak ? (doneToday ? t('home.streakSafe') : t('home.streakKeep')) : t('home.streakStart')}
+          </Txt>
+        }
+      >
+        <Row style={{ justifyContent: 'space-between' }}>
+          {Array.from({ length: 7 }, (_, d) => {
+            const done = weekDays.has(d);
+            const today = d === now.getDay();
+            return (
+              <View key={d} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
+                <View
+                  style={{
+                    width: 38,
+                    height: 46,
+                    borderRadius: radius.sm,
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    backgroundColor: done ? colors.accent : colors.surface,
+                    borderWidth: today && !done ? 1.5 : 0,
+                    borderColor: colors.text,
+                  }}
+                >
+                  {done ? <Icon name="check" size={18} color={colors.onAccent} strokeWidth={3} /> : null}
                 </View>
-                <Icon name="play" color={colors.accent} />
-              </Row>
-            </Card>
-          ))}
-        </View>
+                <Txt v="caption" bold={today} color={today ? colors.text : colors.textDim}>
+                  {t(`day.short.${d}` as 'day.short.0')}
+                </Txt>
+              </View>
+            );
+          })}
+        </Row>
       </Section>
 
-      {/* Explore */}
+      {/* Quick sessions: a horizontal shelf */}
+      <Section title={t('home.quickPlans')}>
+        <ScrollView horizontal={quick.length > 2} scrollEnabled={quick.length > 2} showsHorizontalScrollIndicator={false} contentContainerStyle={quick.length > 2 ? { gap: space.md, paddingEnd: space.lg } : { flexDirection: 'row', gap: space.md, flexGrow: 1 }} style={quick.length > 2 ? { marginHorizontal: -space.lg, paddingStart: space.lg } : undefined}>
+          {quick.map((p) => (
+            <Pressable
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityLabel={`${L(p.name)}, ${t('common.minutes', { n: planMinutes(p.items) })}`}
+              onPress={() => start(adapt(p).plan)}
+              style={({ pressed }) => ({
+                width: quick.length > 2 ? 156 : undefined,
+                flex: quick.length > 2 ? undefined : 1,
+                padding: space.lg,
+                borderRadius: radius.lg,
+                backgroundColor: colors.surface,
+                gap: space.sm,
+                transform: [{ scale: pressed ? 0.97 : 1 }],
+              })}
+            >
+              <Row gap={4} style={{ alignItems: 'baseline' }}>
+                <Num size={40}>{planMinutes(p.items)}</Num>
+                <Txt v="caption" dim bold>
+                  {t('home.minUnit')}
+                </Txt>
+              </Row>
+              <Txt bold numberOfLines={2} style={{ minHeight: 48 }}>
+                {L(p.name)}
+              </Txt>
+              <Row style={{ justifyContent: 'space-between' }}>
+                <Txt v="caption" dim>
+                  {t('home.drills', { n: p.items.length })}
+                </Txt>
+                <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
+                  <Icon name="play" size={14} color={colors.onAccent} />
+                </View>
+              </Row>
+            </Pressable>
+          ))}
+        </ScrollView>
+      </Section>
+
+      {/* Tools */}
       <Section title={t('home.explore')}>
-        <View style={{ gap: space.md }}>
-          <Card onPress={() => router.push('/programs')}>
-            <Row>
-              <Icon name="calendar" color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Txt bold>{t('home.programsTitle')}</Txt>
-                <Txt v="caption" dim>
-                  {t('home.programsSub')}
-                </Txt>
-              </View>
-              {!isPremium && <Icon name="lock" size={18} color={colors.textDim} />}
-            </Row>
-          </Card>
-          <Card onPress={() => router.push('/coach')}>
-            <Row>
-              <Icon name="sparkles" color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Txt bold>{t('home.aiTitle')}</Txt>
-                <Txt v="caption" dim>
-                  {t('home.aiSub')}
-                </Txt>
-              </View>
-              {!isPremium && <Icon name="lock" size={18} color={colors.textDim} />}
-            </Row>
-          </Card>
-          <Card onPress={() => router.push('/weekly')}>
-            <Row>
-              <Icon name="chart" color={colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Txt bold>{t('home.weeklyTitle')}</Txt>
-                <Txt v="caption" dim>
-                  {t('home.weeklySub')}
-                </Txt>
-              </View>
-            </Row>
-          </Card>
-        </View>
+        <ListGroup>
+          <ListItem
+            icon="calendar"
+            iconColor={colors.court}
+            title={t('home.programsTitle')}
+            subtitle={t('home.programsSub')}
+            onPress={() => router.push('/programs')}
+            right={!isPremium ? <ProTag /> : undefined}
+          />
+          <ListItem
+            icon="sparkles"
+            iconColor={colors.accent}
+            title={t('home.aiTitle')}
+            subtitle={t('home.aiSub')}
+            onPress={() => router.push('/coach')}
+            right={!isPremium ? <ProTag /> : undefined}
+          />
+          <ListItem icon="chart" iconColor={colors.success} title={t('home.weeklyTitle')} subtitle={t('home.weeklySub')} onPress={() => router.push('/weekly')} />
+        </ListGroup>
       </Section>
 
       {!isPremium && (
-        <Card accent style={{ marginTop: space.xl }} onPress={() => requireFeature('adaptive')}>
-          <Txt v="title">{t('home.upsellTitle')}</Txt>
-          <Txt dim style={{ marginTop: 4 }}>
-            {t('home.upsellBody')}
-          </Txt>
-          <Txt bold color={colors.accent} style={{ marginTop: space.sm }}>
+        <Card tone="inverse" style={{ marginTop: space.xxl }} onPress={() => requireFeature('adaptive')}>
+          <Row style={{ alignItems: 'flex-start' }}>
+            <View style={{ flex: 1, gap: 4 }}>
+              <Txt v="eyebrow" color={colors.accent}>
+                PREMIUM
+              </Txt>
+              <Txt v="title" color={colors.onInverse}>
+                {t('home.upsellTitle')}
+              </Txt>
+              <Txt color={colors.onInverse} style={{ opacity: 0.7 }}>
+                {t('home.upsellBody')}
+              </Txt>
+            </View>
+            <IconTile name="sparkles" color={colors.accent} solid />
+          </Row>
+          <Txt bold color={colors.accent} style={{ marginTop: space.md }}>
             {t('home.upsellCta')}
           </Txt>
         </Card>
       )}
       {DEMO ? (
-        <Txt v="caption" dim center style={{ marginTop: space.lg }}>
+        <Txt v="caption" faint center style={{ marginTop: space.lg }}>
           {t('demo.banner')}
         </Txt>
       ) : settings.devPremium && __DEV__ ? (
-        <Txt v="caption" dim center style={{ marginTop: space.lg }}>
+        <Txt v="caption" faint center style={{ marginTop: space.lg }}>
           {t('dev.premiumOn')}
         </Txt>
       ) : null}
@@ -199,54 +228,105 @@ export default function Home() {
   );
 }
 
+function ProTag() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ paddingHorizontal: 7, paddingVertical: 2, borderRadius: radius.xs, backgroundColor: colors.surface2 }}>
+      <Txt v="eyebrow" color={colors.textDim} style={{ fontSize: 10, lineHeight: 14 }}>
+        PRO
+      </Txt>
+    </View>
+  );
+}
+
 function FeaturedCard({
+  eyebrow,
   plan,
   adjustments,
   onStart,
   nameOf,
+  programPct,
 }: {
+  eyebrow: string;
   plan: Plan;
   adjustments: Adjustment[];
   onStart: () => void;
   nameOf: (id: string) => { he: string; en: string };
+  programPct: number | null;
 }) {
   const { colors } = useTheme();
   const [open, setOpen] = useState(false);
   const changes = adjustments.filter((a) => a.kind !== 'keep');
   return (
-    <Card>
-      <Txt v="title">{L(plan.name)}</Txt>
-      <Txt v="caption" dim style={{ marginTop: 2 }}>
-        {t('common.minutes', { n: planMinutes(plan.items) })} · {t('home.drills', { n: plan.items.length })}
-      </Txt>
-      <View style={{ marginTop: space.md, gap: 6 }}>
-        {plan.items.map((it, i) => (
-          <Row key={`${it.drillId}-${i}`} gap={space.sm}>
-            <View style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: colors.accent }} />
-            <Txt style={{ flex: 1 }} numberOfLines={1}>
-              {L(nameOf(it.drillId))}
-            </Txt>
-            <Txt v="caption" dim>
-              {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
+    <View style={{ marginTop: space.xl, backgroundColor: colors.surface, borderRadius: radius.lg, overflow: 'hidden' }}>
+      <View style={{ paddingTop: space.sm }}>
+        <TableArt height={128} />
+      </View>
+      <View style={{ padding: space.lg, paddingTop: space.sm }}>
+        <Eyebrow color={colors.accent}>{eyebrow}</Eyebrow>
+        <Txt v="h1" style={{ fontSize: 28, lineHeight: 34, marginTop: 2 }}>
+          {L(plan.name)}
+        </Txt>
+        <Row gap={space.lg} style={{ marginTop: space.sm }}>
+          <Row gap={4} style={{ alignItems: 'baseline' }}>
+            <Num size={26}>{planMinutes(plan.items)}</Num>
+            <Txt v="caption" dim bold>
+              {t('home.minUnit')}
             </Txt>
           </Row>
-        ))}
-      </View>
-      {changes.length > 0 && (
+          <Row gap={4} style={{ alignItems: 'baseline' }}>
+            <Num size={26}>{plan.items.length}</Num>
+            <Txt v="caption" dim bold>
+              {t('home.drillsUnit')}
+            </Txt>
+          </Row>
+        </Row>
+
         <View style={{ marginTop: space.md }}>
-          <Pill label={t('home.adapted', { n: changes.length })} icon="sparkles" />
-          {open
-            ? changes.map((a, i) => (
-                <Txt key={i} v="caption" dim style={{ marginTop: 4 }}>
-                  • {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
-                </Txt>
-              ))
-            : null}
-          <Button title={open ? t('common.hide') : t('home.whyChanged')} variant="ghost" size="md" onPress={() => setOpen(!open)} />
+          {plan.items.map((it, i) => (
+            <Row key={`${it.drillId}-${i}`} gap={space.md} style={{ paddingVertical: 7 }}>
+              <Txt style={{ fontFamily: fonts.num, fontSize: 15, width: 22, color: colors.textFaint }}>{String(i + 1).padStart(2, '0')}</Txt>
+              <Txt style={{ flex: 1 }} numberOfLines={1}>
+                {L(nameOf(it.drillId))}
+              </Txt>
+              <Txt v="caption" dim>
+                {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
+              </Txt>
+            </Row>
+          ))}
         </View>
-      )}
-      <Gap h={space.md} />
-      <Button title={t('home.start')} icon="play" onPress={onStart} />
-    </Card>
+
+        {changes.length > 0 && (
+          <View style={{ marginTop: space.sm }}>
+            <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} hitSlop={8}>
+              <Row gap={6}>
+                <Icon name="sparkles" size={16} color={colors.accent} />
+                <Txt v="caption" bold color={colors.accent}>
+                  {t('home.adapted', { n: changes.length })} · {open ? t('common.hide') : t('home.whyChanged')}
+                </Txt>
+              </Row>
+            </Pressable>
+            {open
+              ? changes.map((a, i) => (
+                  <Txt key={i} v="caption" dim style={{ marginTop: 6 }}>
+                    • {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
+                  </Txt>
+                ))
+              : null}
+          </View>
+        )}
+
+        {programPct !== null && (
+          <View style={{ marginTop: space.md, gap: 6 }}>
+            <ProgressBar value={programPct} />
+            <Txt v="caption" dim>
+              {t('home.programProgress', { n: Math.round(programPct * 100) })}
+            </Txt>
+          </View>
+        )}
+        <Gap h={space.lg} />
+        <Button title={t('home.start')} icon="play" onPress={onStart} />
+      </View>
+    </View>
   );
 }

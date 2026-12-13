@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Input, ListItem, ModalHeader, Screen, Section, Txt } from '@/components/ui';
+import { Button, Gap, Input, ListGroup, ListItem, ModalHeader, Screen, Section, Txt } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
 import { space } from '@/lib/theme';
@@ -77,11 +77,11 @@ export default function JoinCoach() {
       )}
       {coaches.length > 0 && (
         <Section title={t('join.current')}>
-          <Card style={{ paddingVertical: 0 }}>
+          <ListGroup>
             {coaches.map((c) => (
               <ListItem key={c.coach_id} title={c.name} icon="users" right={<Button title={t('join.leave')} variant="ghost" size="md" onPress={() => leave(c.coach_id)} />} />
             ))}
-          </Card>
+          </ListGroup>
         </Section>
       )}
     </Screen>

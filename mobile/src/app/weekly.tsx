@@ -1,6 +1,8 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Card, Gap, ModalHeader, Row, Screen, Stat, Txt } from '@/components/ui';
+import { Button, Card, Gap, ModalHeader, Num, Row, Screen, Stat, Txt } from '@/components/ui';
+import { Ring } from '@/components/brand';
+import { Icon } from '@/components/Icon';
 import { currentStreak } from '@/domain/gamification';
 import { weeklySummary } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
@@ -23,17 +25,21 @@ export default function Weekly() {
   return (
     <Screen>
       <ModalHeader title={t('week.title')} onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
-      <View style={{ alignItems: 'center', gap: 8, marginVertical: space.lg }}>
-        <Txt v="hero">{w.sessions >= 3 ? '🔥' : w.sessions ? '💪' : '🏓'}</Txt>
+      <View style={{ alignItems: 'center', gap: space.md, marginVertical: space.lg }}>
+        <Ring value={Math.min(1, w.sessions / 3)} size={150} stroke={11}>
+          <Num size={60}>{w.sessions}</Num>
+          <Txt v="caption" dim>
+            {t('prog.workouts')}
+          </Txt>
+        </Ring>
         <Txt v="title" center>
           {message}
         </Txt>
       </View>
       <Card>
         <Row>
-          <Stat value={w.sessions} label={t('prog.workouts')} />
           <Stat value={w.minutes} label={t('prog.minutes')} />
-          <Stat value={w.pct !== null ? `${w.pct}%` : '—'} label={t('prog.success')} color={colors.accent} />
+          <Stat value={w.pct !== null ? `${w.pct}%` : '—'} label={t('prog.success')} color={w.pct !== null ? colors.accent : undefined} />
         </Row>
         <Txt v="caption" dim center style={{ marginTop: space.md }}>
           {t('week.prev', { s: w.previous.sessions, m: w.previous.minutes })}
@@ -45,7 +51,10 @@ export default function Weekly() {
           <Txt v="caption" dim>
             {t('prog.streak')}
           </Txt>
-          <Txt v="title">🔥 {streak}</Txt>
+          <Row gap={6}>
+            <Icon name="flame" size={22} color={streak ? colors.accent : colors.textFaint} />
+            <Num size={32}>{streak}</Num>
+          </Row>
         </Card>
         <Card style={{ flex: 1 }}>
           <Txt v="caption" dim>

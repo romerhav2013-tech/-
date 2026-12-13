@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Chip, Gap, Input, Row, Screen, Txt, Card } from '@/components/ui';
+import { Button, Card, Eyebrow, Gap, IconTile, Input, Num, Row, Screen, Txt } from '@/components/ui';
+import { TableArt } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
 import { t } from '@/lib/i18n';
 import { ensurePermission } from '@/lib/notifications';
-import { space, useTheme } from '@/lib/theme';
+import { radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 
 /**
@@ -48,51 +49,77 @@ export default function Onboarding() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <Row gap={6} style={{ justifyContent: 'center', marginBottom: space.xl }}>
+      <Row gap={6} style={{ marginBottom: space.lg }}>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={{ width: i === step ? 28 : 8, height: 8, borderRadius: 4, backgroundColor: i <= step ? colors.accent : colors.surface2 }} />
+          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.surface2 }} />
         ))}
       </Row>
 
       {step === 0 && (
         <View style={{ gap: space.lg }}>
-          <View style={{ alignItems: 'center', gap: space.md, marginVertical: space.xl }}>
-            <View style={{ width: 96, height: 96, borderRadius: 28, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Txt v="hero" color="#fff">
-                🏓
-              </Txt>
-            </View>
-            <Txt v="hero" center>
-              TT Coach
-            </Txt>
-            <Txt v="bodyLg" dim center>
+          <View style={{ alignItems: 'center', marginTop: space.sm }}>
+            <TableArt height={170} />
+            <Row gap={0} style={{ marginTop: space.md, direction: 'ltr' }}>
+              <Num size={46} style={{ letterSpacing: 1 }}>
+                TT COACH
+              </Num>
+              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, marginStart: 4, marginTop: 18 }} />
+            </Row>
+            <Txt v="title" center style={{ marginTop: space.xs }}>
               {t('onb.tagline')}
             </Txt>
           </View>
-          <Txt bold>{t('onb.chooseLanguage')}</Txt>
-          <Row>
-            <Chip label="עברית" active={settings.locale === 'he'} onPress={() => changeLocale('he')} />
-            <Chip label="English" active={settings.locale === 'en'} onPress={() => changeLocale('en')} />
-          </Row>
-          <Gap />
-          {[
-            ['target', t('onb.point1')],
-            ['sparkles', t('onb.point2')],
-            ['chart', t('onb.point3')],
-          ].map(([icon, text]) => (
-            <Row key={text}>
-              <Icon name={icon as 'target'} color={colors.accent} />
-              <Txt style={{ flex: 1 }}>{text}</Txt>
-            </Row>
-          ))}
-          <Gap />
+          <View style={{ gap: space.sm }}>
+            <Eyebrow>{t('onb.chooseLanguage')}</Eyebrow>
+            <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, padding: 4 }}>
+              {(
+                [
+                  ['he', 'עברית'],
+                  ['en', 'English'],
+                ] as const
+              ).map(([code, label]) => {
+                const on = settings.locale === code;
+                return (
+                  <Pressable
+                    key={code}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => changeLocale(code)}
+                    style={{ flex: 1, height: 42, borderRadius: radius.md - 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.inverse : 'transparent' }}
+                  >
+                    <Txt bold color={on ? colors.onInverse : colors.textDim}>
+                      {label}
+                    </Txt>
+                  </Pressable>
+                );
+              })}
+            </View>
+          </View>
+          <View style={{ gap: space.md }}>
+            {(
+              [
+                ['target', colors.accent, t('onb.point1')],
+                ['sparkles', colors.court, t('onb.point2')],
+                ['chart', colors.success, t('onb.point3')],
+              ] as const
+            ).map(([icon, color, text]) => (
+              <Row key={text}>
+                <IconTile name={icon} color={color} size={38} />
+                <Txt style={{ flex: 1 }}>{text}</Txt>
+              </Row>
+            ))}
+          </View>
+          <Gap h={space.sm} />
           <Button title={t('common.continue')} onPress={() => setStep(1)} />
         </View>
       )}
 
       {step === 1 && (
         <View style={{ gap: space.lg }}>
-          <Txt v="h1">{t('onb.ageTitle')}</Txt>
+          <Eyebrow>{t('onb.stepOf', { i: 1, n: 3 })}</Eyebrow>
+          <Txt v="h1" style={{ marginTop: -space.md }}>
+            {t('onb.ageTitle')}
+          </Txt>
           <Txt dim>{t('onb.ageWhy')}</Txt>
           <Row>
             <View style={{ flex: 1 }}>
@@ -121,7 +148,10 @@ export default function Onboarding() {
               </Row>
             </Card>
           )}
-          <Txt v="h1">{t('onb.handTitle')}</Txt>
+          <Eyebrow>{t('onb.stepOf', { i: 2, n: 3 })}</Eyebrow>
+          <Txt v="h1" style={{ marginTop: -space.md }}>
+            {t('onb.handTitle')}
+          </Txt>
           <Row>
             {(['right', 'left'] as const).map((h) => (
               <Pressable
@@ -131,17 +161,18 @@ export default function Onboarding() {
                 onPress={() => updateSettings({ handedness: h })}
                 style={{
                   flex: 1,
-                  padding: space.xl,
-                  borderRadius: 16,
+                  paddingVertical: space.xl,
+                  borderRadius: radius.lg,
                   alignItems: 'center',
-                  gap: 8,
-                  backgroundColor: settings.handedness === h ? colors.accent : colors.surface,
-                  borderWidth: 1,
-                  borderColor: colors.border,
+                  gap: space.md,
+                  backgroundColor: settings.handedness === h ? colors.inverse : colors.surface,
                 }}
               >
-                <Txt v="hero">{h === 'right' ? '🫱' : '🫲'}</Txt>
-                <Txt bold color={settings.handedness === h ? '#fff' : undefined}>
+                {/* the racket is drawn for a right-hander; mirrored for the left hand */}
+                <View style={{ transform: [{ scaleX: h === 'left' ? 1 : -1 }] }}>
+                  <Icon name="paddle" size={56} color={settings.handedness === h ? colors.accent : colors.textDim} strokeWidth={1.8} />
+                </View>
+                <Txt bold color={settings.handedness === h ? colors.onInverse : undefined}>
                   {h === 'right' ? t('onb.right') : t('onb.left')}
                 </Txt>
               </Pressable>
@@ -153,8 +184,10 @@ export default function Onboarding() {
 
       {step === 3 && (
         <View style={{ gap: space.lg }}>
-          <Icon name="bell" size={56} color={colors.accent} />
-          <Txt v="h1">{t('onb.remindTitle')}</Txt>
+          <Eyebrow>{t('onb.stepOf', { i: 3, n: 3 })}</Eyebrow>
+          <Txt v="h1" style={{ marginTop: -space.md }}>
+            {t('onb.remindTitle')}
+          </Txt>
           <Txt dim>{t('onb.remindBody')}</Txt>
           <Button title={t('onb.remindYes')} icon="bell" onPress={() => finish(true)} />
           <Button title={t('onb.remindNo')} variant="secondary" onPress={() => finish(false)} />

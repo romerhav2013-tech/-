@@ -1,7 +1,7 @@
 import { Alert, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Button, Card, Divider, ListItem, Pill, Row, Screen, Section, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, Header, ListGroup, ListItem, Pill, Row, Screen, Section, Stat, ToggleRow, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { openManageSubscriptions } from '@/lib/purchases';
@@ -12,7 +12,7 @@ import { useSubscription } from '@/providers/Subscription';
 
 export default function Profile() {
   const { colors } = useTheme();
-  const { settings, updateSettings } = useApp();
+  const { settings, updateSettings, data } = useApp();
   const { user, isAnonymous, configured, signOut, ageStatus, consent } = useAuth();
   const { isPremium, isCoach, entitlements, managementURL, restore, requireFeature } = useSubscription();
 
@@ -21,20 +21,25 @@ export default function Profile() {
 
   return (
     <Screen>
-      <Txt v="h1">{t('prof.title')}</Txt>
+      <Header title={t('prof.title')} />
 
-      <Card style={{ marginTop: space.lg }}>
+      <Card>
         <Row>
-          <View style={{ width: 52, height: 52, borderRadius: 26, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name="user" color={colors.textDim} />
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: isPremium ? colors.gold : colors.surface3, alignItems: 'center', justifyContent: 'center' }}>
+            <Icon name={isPremium ? 'star' : 'user'} color={isPremium ? '#4A2E05' : colors.text} size={26} />
           </View>
-          <View style={{ flex: 1 }}>
+          <View style={{ flex: 1, gap: 4 }}>
             <Txt bold numberOfLines={1}>
               {accountLabel}
             </Txt>
-            <Pill label={planLabel} color={isPremium ? colors.accent : colors.textDim} icon={isPremium ? 'star' : undefined} />
+            <Pill label={planLabel} color={isPremium ? colors.gold : colors.textDim} icon={isPremium ? 'star' : undefined} />
           </View>
         </Row>
+        <View style={{ flexDirection: 'row', marginTop: space.lg, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.surface2 }}>
+          <Stat value={data.sessions.length} label={t('prof.totalWorkouts')} />
+          <Stat value={Math.round(data.sessions.reduce((m, x) => m + x.durationSec, 0) / 60)} label={t('prof.totalMinutes')} />
+          <Stat value={data.badges.length} label={t('prof.totalBadges')} />
+        </View>
         {configured && (!user || isAnonymous) && (
           <>
             <Txt v="caption" dim style={{ marginTop: space.md }}>
@@ -81,15 +86,14 @@ export default function Profile() {
       )}
 
       <Section title={t('prof.subscription')}>
-        <Card style={{ paddingVertical: 0 }}>
+        <ListGroup>
           {!isPremium ? (
-            <ListItem title={t('prof.upgrade')} subtitle={t('prof.upgradeSub')} icon="star" onPress={() => router.push('/paywall')} />
+            <ListItem title={t('prof.upgrade')} iconColor={colors.gold} subtitle={t('prof.upgradeSub')} icon="star" onPress={() => router.push('/paywall')} />
           ) : (
-            <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
+            <ListItem title={t('prof.manage')} iconColor={colors.gold} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
           )}
-          <Divider />
           <ListItem
-            title={t('pw.restore')}
+            title={t('pw.restore')} iconColor={colors.court}
             icon="refresh"
             onPress={async () => {
               try {
@@ -100,57 +104,47 @@ export default function Profile() {
               }
             }}
           />
-        </Card>
+        </ListGroup>
       </Section>
 
       <Section title={t('prof.coaching')}>
-        <Card style={{ paddingVertical: 0 }}>
+        <ListGroup>
           <ListItem
-            title={t('prof.coachMode')}
+            title={t('prof.coachMode')} iconColor={colors.accent}
             subtitle={isCoach ? t('prof.coachModeSub') : t('prof.coachModeLocked')}
             icon="users"
             onPress={() => requireFeature('coachMode') && router.push('/coach-mode')}
           />
-          <Divider />
-          <ListItem title={t('prof.joinCoach')} subtitle={t('prof.joinCoachSub')} icon="plus" onPress={() => router.push('/join-coach')} />
-          <Divider />
-          <ListItem title={t('prof.programs')} icon="calendar" onPress={() => router.push('/programs')} />
-        </Card>
+          <ListItem title={t('prof.joinCoach')} iconColor={colors.success} subtitle={t('prof.joinCoachSub')} icon="plus" onPress={() => router.push('/join-coach')} />
+          <ListItem title={t('prof.programs')} iconColor={colors.court} icon="calendar" onPress={() => router.push('/programs')} />
+        </ListGroup>
       </Section>
 
       <Section title={t('prof.app')}>
-        <Card style={{ paddingVertical: 0 }}>
-          <ListItem title={t('set.title')} icon="settings" onPress={() => router.push('/settings')} />
-          <Divider />
-          <ListItem title={t('week.title')} icon="chart" onPress={() => router.push('/weekly')} />
-          <Divider />
+        <ListGroup>
+          <ListItem title={t('set.title')} iconColor={colors.textDim} icon="settings" onPress={() => router.push('/settings')} />
+          <ListItem title={t('week.title')} iconColor={colors.success} icon="chart" onPress={() => router.push('/weekly')} />
           <ListItem title={t('legal.terms')} icon="info" onPress={() => router.push('/legal/terms')} />
-          <Divider />
           <ListItem title={t('legal.privacy')} icon="shield" onPress={() => router.push('/legal/privacy')} />
-        </Card>
+        </ListGroup>
       </Section>
 
       <Section title={t('prof.account')}>
-        <Card style={{ paddingVertical: 0 }}>
-          {user && !isAnonymous && (
-            <>
-              <ListItem title={t('prof.signOut')} icon="back" onPress={() => signOut()} />
-              <Divider />
-            </>
-          )}
+        <ListGroup>
+          {user && !isAnonymous ? <ListItem title={t('prof.signOut')} icon="back" onPress={() => signOut()} /> : null}
           <ListItem title={user ? t('acct.title') : t('acct.titleLocal')} icon="trash" danger onPress={() => router.push('/account')} />
-        </Card>
+        </ListGroup>
       </Section>
 
       {__DEV__ && (
         <Section title="Developer">
-          <Card style={{ paddingVertical: 0 }}>
+          <ListGroup>
             <ToggleRow title={t('dev.simulate')} subtitle={t('dev.simulateSub')} value={settings.devPremium} onChange={(v) => updateSettings({ devPremium: v })} />
-          </Card>
+          </ListGroup>
         </Section>
       )}
 
-      <Txt v="caption" dim center style={{ marginTop: space.xl }}>
+      <Txt v="caption" faint center style={{ marginTop: space.xl }}>
         TT Coach {Constants.expoConfig?.version ?? ''}
       </Txt>
     </Screen>

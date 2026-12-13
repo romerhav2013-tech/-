@@ -6,7 +6,8 @@ export type IconName =
   | 'home' | 'grid' | 'sparkles' | 'chart' | 'user' | 'lock' | 'play' | 'pause' | 'skip' | 'close'
   | 'check' | 'chevron' | 'back' | 'flame' | 'trophy' | 'calendar' | 'settings' | 'bell' | 'video'
   | 'users' | 'target' | 'clock' | 'star' | 'plus' | 'minus' | 'trash' | 'info' | 'shield' | 'undo'
-  | 'volume' | 'refresh' | 'mail';
+  | 'volume' | 'refresh' | 'mail' | 'paddle' | 'bolt' | 'medal' | 'sunrise' | 'spiral' | 'cpu' | 'cap'
+  | 'strength' | 'ball' | 'search';
 
 const P: Record<IconName, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -41,6 +42,16 @@ const P: Record<IconName, string> = {
   volume: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
   refresh: 'M20 11a8 8 0 1 0-2.3 5.7M20 4v7h-7',
   mail: 'M3 6h18v12H3zM3 7l9 6 9-6',
+  paddle: '',
+  bolt: 'M13 2.5L4.5 13.5H11l-1 8 8.5-11H12z',
+  medal: 'M8 3l2.5 6M16 3l-2.5 6M12 21a5.5 5.5 0 1 0 0-11 5.5 5.5 0 0 0 0 11zM12 13v5',
+  sunrise: 'M3 18h18M6.5 18a5.5 5.5 0 0 1 11 0M12 3v4M4.6 9.6l2 2M19.4 9.6l-2 2M7 21h10',
+  spiral: 'M12 12a1.5 1.5 0 1 1 1.5 1.5 3.5 3.5 0 1 1 0-7 5.5 5.5 0 1 1-5.5 5.5 7.5 7.5 0 1 1 7.5 7.5',
+  cpu: 'M7 7h10v10H7zM10 10h4v4h-4zM10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4',
+  cap: 'M2.5 9.5L12 5l9.5 4.5L12 14zM6.5 11.5v4.5c3.3 2.4 7.7 2.4 11 0v-4.5M21.5 9.5v5',
+  strength: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',
+  ball: 'M12 12h.01',
+  search: 'M20 20l-4.6-4.6',
 };
 
 const FILLED: IconName[] = ['play', 'pause', 'skip'];
@@ -55,17 +66,17 @@ export function Icon({ name, size = 24, color = '#fff', strokeWidth = 2 }: { nam
       {name === 'users' && <Circle cx={9} cy={8} r={3.5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {name === 'users' && <Path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" />}
       {name === 'lock' && <Rect x={5} y={11} width={14} height={10} rx={2} stroke={color} strokeWidth={strokeWidth} fill="none" />}
+      {name === 'paddle' && <Circle cx={14} cy={10} r={6.6} stroke={color} strokeWidth={strokeWidth} fill={color} fillOpacity={0.28} />}
+      {name === 'paddle' && <Path d="M8.9 13.3l1.8 1.8-4.9 4.9a1.3 1.3 0 0 1-1.8-1.8z" fill={color} stroke={color} strokeWidth={1} strokeLinejoin="round" />}
+      {name === 'paddle' && <Circle cx={5.2} cy={5.2} r={2} fill={color} />}
+      {name === 'search' && <Circle cx={10.5} cy={10.5} r={6.5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
+      {name === 'ball' && <Circle cx={12} cy={12} r={8} fill={color} />}
       {name === 'target' && <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {name === 'target' && <Circle cx={12} cy={12} r={5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {(name === 'clock' || name === 'info') && <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} fill="none" />}
-      <Path
-        d={P[name]}
-        stroke={color}
-        strokeWidth={strokeWidth}
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        fill={filled ? color : 'none'}
-      />
+      {P[name] ? (
+        <Path d={P[name]} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill={filled ? color : 'none'} />
+      ) : null}
     </Svg>
   );
 }

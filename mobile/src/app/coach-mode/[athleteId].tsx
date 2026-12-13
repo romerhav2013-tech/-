@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Alert, ScrollView, View } from 'react-native';
+import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { Button, Card, Chip, Gap, Input, ModalHeader, Pill, Row, Screen, Section, Stat, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
@@ -144,9 +144,12 @@ export default function AthleteDetail() {
                   {tot.pct !== null && <Pill label={`${tot.pct}%`} />}
                 </Row>
                 {s.notes?.improve ? (
-                  <Txt v="caption" dim style={{ marginTop: 4 }}>
-                    🎯 {s.notes.improve}
-                  </Txt>
+                  <Row gap={6} style={{ marginTop: 4, alignItems: 'flex-start' }}>
+                    <Icon name="target" size={14} color={colors.accent} />
+                    <Txt v="caption" dim style={{ flex: 1 }}>
+                      {s.notes.improve}
+                    </Txt>
+                  </Row>
                 ) : null}
                 <Txt v="caption" dim style={{ marginTop: 4 }} numberOfLines={2}>
                   {s.results.map((r) => L(nameOf(r.drillId))).join(' · ')}
@@ -213,7 +216,9 @@ function PlanComposer({
           ) : (
             <Txt dim>{t('common.reps', { n: it.reps })}</Txt>
           )}
-          <Button title="✕" variant="ghost" size="md" onPress={() => setItems(items.filter((_, k) => k !== i))} />
+          <Pressable accessibilityRole="button" accessibilityLabel={t('common.delete')} hitSlop={10} onPress={() => setItems(items.filter((_, k) => k !== i))} style={{ width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }}>
+            <Icon name="close" size={16} color={colors.textDim} strokeWidth={2.4} />
+          </Pressable>
         </Row>
       ))}
       <Input label={t('coach.note')} value={note} onChangeText={setNote} maxLength={500} multiline />

@@ -4,13 +4,16 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Icon } from '@/components/Icon';
-import { Button, ProgressBar, Row, Txt, useHaptic } from '@/components/ui';
+import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
+import { Button, Num, Row, Txt, useHaptic } from '@/components/ui';
+import { Ring } from '@/components/brand';
 import {
   createEngine,
   currentItem,
+  elapsedMs,
   finishEarly,
   pause,
-  progress,
+  phaseDuration,
   record,
   remainingSec,
   resume,
@@ -194,52 +197,78 @@ export default function Workout() {
     ]);
   }
 
-  const big = Math.min(width, height) < 380 ? 88 : landscape ? 120 : 112;
+  const dur = phaseDuration(state);
+  const ringValue = dur ? 1 - elapsedMs(state, now) / 1000 / dur : it.reps ? attempts / it.reps : 0;
+  const ring = Math.round(landscape ? Math.min(height * 0.62, 300) : Math.min(width - space.xl * 2, height * (state.phase === 'work' ? 0.34 : 0.44), 330));
+  const timerText = left !== null ? mmss(left) : `${attempts}/${it.reps}`;
+  const timerSize = Math.round(ring * (timerText.length > 5 ? 0.24 : 0.3));
+  const total = state.plan.items.length;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
+      {/* Phase glow: the room lights up orange while you work, blue while you rest */}
+      <Svg pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 0.7 }} width="100%" height={height * 0.7}>
+        <Defs>
+          <RadialGradient id="phase" cx="50%" cy="38%" rx="70%" ry="55%">
+            <Stop offset="0" stopColor={phaseColor} stopOpacity={paused ? 0.05 : 0.2} />
+            <Stop offset="1" stopColor={phaseColor} stopOpacity={0} />
+          </RadialGradient>
+        </Defs>
+        <Rect x="0" y="0" width="100%" height="100%" fill="url(#phase)" />
+      </Svg>
+
       {/* Top bar */}
       <Row style={{ paddingHorizontal: space.lg, paddingTop: space.sm, justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('wo.exitTitle')} onPress={confirmExit} hitSlop={12} style={{ width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }}>
-          <Icon name="close" color={colors.text} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('wo.exitTitle')} onPress={confirmExit} hitSlop={12} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }}>
+          <Icon name="close" color={colors.text} size={20} strokeWidth={2.4} />
         </Pressable>
-        <Txt v="bodyLg" bold>
-          {t('wo.itemOf', { i: Math.min(state.index + 1, state.plan.items.length), n: state.plan.items.length })}
-        </Txt>
-        <Txt v="bodyLg" dim style={{ minWidth: 48, textAlign: 'right' }}>
-          {mmss((now - state.startedAt) / 1000)}
-        </Txt>
+        <View accessible accessibilityLabel={t('wo.itemOf', { i: Math.min(state.index + 1, total), n: total })} style={{ alignItems: 'center' }}>
+          <Num size={22}>{`${Math.min(state.index + 1, total)}/${total}`}</Num>
+        </View>
+        <View style={{ minWidth: 44, alignItems: 'flex-end' }}>
+          <Num size={22} color={colors.textDim}>
+            {mmss((now - state.startedAt) / 1000)}
+          </Num>
+        </View>
       </Row>
-      <View style={{ paddingHorizontal: space.lg, marginTop: space.md }}>
-        <ProgressBar value={progress(state)} color={phaseColor} height={6} />
+      {/* One segment per drill */}
+      <View style={{ flexDirection: 'row', gap: 4, paddingHorizontal: space.lg, marginTop: space.md }}>
+        {state.plan.items.map((_, i) => {
+          const fill = i < state.index ? 1 : i > state.index ? 0 : state.phase === 'rest' ? 1 : state.phase === 'work' ? Math.max(0.04, dur ? 1 - ringValue : ringValue) : 0;
+          return (
+            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.surface3, overflow: 'hidden' }}>
+              <View style={{ width: `${Math.round(Math.min(1, fill) * 100)}%`, height: 4, backgroundColor: i < state.index ? colors.text : phaseColor }} />
+            </View>
+          );
+        })}
       </View>
 
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column', padding: space.lg, gap: space.lg }}>
         {/* Timer block */}
         <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <View style={{ paddingHorizontal: 16, paddingVertical: 6, borderRadius: radius.pill, backgroundColor: phaseColor + '26' }}>
-            <Txt v="title" color={phaseColor}>
-              {paused ? t('wo.paused') : phaseLabel}
-            </Txt>
-          </View>
-          <Txt v="h1" center style={{ marginTop: space.md }} numberOfLines={2}>
+          <Txt v="eyebrow" color={paused ? colors.textDim : phaseColor} style={{ fontSize: 14, lineHeight: 18, letterSpacing: 1 }}>
+            {paused ? t('wo.paused') : phaseLabel}
+          </Txt>
+          <Txt v="h1" center style={{ marginTop: 4, marginBottom: space.md, fontSize: 28, lineHeight: 34 }} numberOfLines={2}>
             {state.phase === 'rest' && nextItem ? t('wo.next', { drill: name(nextItem.drillId) }) : name(it.drillId)}
           </Txt>
-          <Txt v="display" center style={{ fontSize: big, lineHeight: big * 1.05 }} color={paused ? colors.textDim : colors.text}>
-            {left !== null ? mmss(left) : `${attempts}/${it.reps}`}
-          </Txt>
-          {state.phase === 'work' && left === null && (
-            <Txt v="bodyLg" dim>
-              {t('wo.repsHint')}
-            </Txt>
-          )}
-          {state.phase === 'work' && left !== null && it.reps > 0 && (
-            <Txt v="bodyLg" dim>
-              {t('wo.repsTarget', { done: attempts, n: it.reps })}
-            </Txt>
-          )}
+          <Ring value={ringValue} size={ring} stroke={Math.max(8, ring * 0.035)} color={paused ? colors.textFaint : phaseColor} track={colors.surface2}>
+            <Num size={timerSize} color={paused ? colors.textDim : colors.text} style={{ letterSpacing: -1 }}>
+              {timerText}
+            </Num>
+            {state.phase === 'work' && left === null && (
+              <Txt v="caption" dim>
+                {t('wo.repsHint')}
+              </Txt>
+            )}
+            {state.phase === 'work' && left !== null && it.reps > 0 && (
+              <Txt v="caption" dim>
+                {t('wo.repsTarget', { done: attempts, n: it.reps })}
+              </Txt>
+            )}
+          </Ring>
           {state.phase !== 'rest' && nextItem && (
-            <Txt dim style={{ marginTop: space.sm }}>
+            <Txt v="caption" dim style={{ marginTop: space.md }}>
               {t('wo.next', { drill: name(nextItem.drillId) })}
             </Txt>
           )}
@@ -249,19 +278,25 @@ export default function Workout() {
         {state.phase === 'work' && (
           <View style={[{ justifyContent: 'center', gap: space.sm }, landscape ? { flex: 1 } : { flexShrink: 0 }]}>
             <Row gap={space.md}>
-              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
-              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} edge="#15803D" icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} edge="#A3121F" icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
             </Row>
             <Row style={{ justifyContent: 'center' }} gap={space.xl}>
               <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'success'), events: [] })} hitSlop={8}>
-                <Txt v="caption" dim>
-                  {t('wo.undoSuccess')}
-                </Txt>
+                <Row gap={4}>
+                  <Icon name="undo" size={13} color={colors.textDim} />
+                  <Txt v="caption" dim>
+                    {t('wo.undoSuccess')}
+                  </Txt>
+                </Row>
               </Pressable>
               <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'miss'), events: [] })} hitSlop={8}>
-                <Txt v="caption" dim>
-                  {t('wo.undoMiss')}
-                </Txt>
+                <Row gap={4}>
+                  <Icon name="undo" size={13} color={colors.textDim} />
+                  <Txt v="caption" dim>
+                    {t('wo.undoMiss')}
+                  </Txt>
+                </Row>
               </Pressable>
             </Row>
           </View>
@@ -274,7 +309,7 @@ export default function Workout() {
           title={paused ? t('wo.resume') : t('wo.pause')}
           icon={paused ? 'play' : 'pause'}
           variant="secondary"
-          style={{ flex: 1, minHeight: 64 }}
+          style={{ flex: 1 }}
           onPress={() => {
             const n = Date.now();
             if (paused) apply({ state: resume(stateRef.current!, n), events: [] });
@@ -287,7 +322,8 @@ export default function Workout() {
         <Button
           title={state.phase === 'work' ? (it.sec ? t('wo.skip') : t('wo.done')) : t('wo.skip')}
           icon="skip"
-          style={{ flex: 1, minHeight: 64 }}
+          variant={state.phase === 'rest' ? 'court' : 'primary'}
+          style={{ flex: 1 }}
           onPress={() => apply(skip(stateRef.current!, Date.now(), categoryOf))}
         />
       </Row>
@@ -295,31 +331,24 @@ export default function Workout() {
   );
 }
 
-function CounterButton({ label, count, color, icon, onPress }: { label: string; count: number; color: string; icon: 'check' | 'close'; onPress: () => void }) {
+function CounterButton({ label, count, color, edge, icon, onPress }: { label: string; count: number; color: string; edge: string; icon: 'check' | 'close'; onPress: () => void }) {
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${label}: ${count}`}
-      onPress={onPress}
-      style={({ pressed }) => ({
-        flex: 1,
-        minHeight: 120,
-        borderRadius: radius.lg,
-        backgroundColor: color + (pressed ? '55' : '22'),
-        borderWidth: 2,
-        borderColor: color,
-        alignItems: 'center',
-        justifyContent: 'center',
-        gap: 4,
-      })}
-    >
-      <Icon name={icon} color={color} size={30} strokeWidth={3} />
-      <Txt v="hero" color={color}>
-        {count}
-      </Txt>
-      <Txt bold color={color}>
-        {label}
-      </Txt>
+    <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${count}`} onPress={onPress} style={{ flex: 1 }}>
+      {({ pressed }) => (
+        <View style={{ borderRadius: radius.lg, backgroundColor: edge, paddingBottom: pressed ? 1 : 5, marginTop: pressed ? 4 : 0 }}>
+          <View style={{ minHeight: 112, borderRadius: radius.lg, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+            <Row gap={8}>
+              <Icon name={icon} color="#fff" size={22} strokeWidth={3.2} />
+              <Num size={52} color="#fff">
+                {count}
+              </Num>
+            </Row>
+            <Txt bold color="#fff">
+              {label}
+            </Txt>
+          </View>
+        </View>
+      )}
     </Pressable>
   );
 }

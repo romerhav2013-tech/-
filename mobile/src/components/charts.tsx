@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Pressable, View, type LayoutChangeEvent } from 'react-native';
 import { isRTL } from '@/lib/i18n';
 import Svg, { Circle, Line, Path, Rect, Text as SvgText } from 'react-native-svg';
-import { useTheme } from '@/lib/theme';
+import { fonts, useTheme } from '@/lib/theme';
 import { Txt } from './ui';
 
 /**
@@ -57,7 +57,7 @@ export function LineChart({ data, height = 180, max = 100, suffix = '%' }: { dat
               <Line key={f} x1={pad.side} x2={w - pad.side} y1={yAt(max * f)} y2={yAt(max * f)} stroke={colors.border} strokeWidth={1} strokeDasharray={f ? '3,4' : undefined} />
             ))}
             {[0, 0.5, 1].map((f) => (
-              <SvgText key={`t${f}`} x={rtl ? w - 4 : 4} y={yAt(max * f) + 4} fontSize={10} fill={colors.textDim} textAnchor={rtl ? 'end' : 'start'}>
+              <SvgText key={`t${f}`} x={rtl ? w - 4 : 4} y={yAt(max * f) + 4} fontSize={11} fontFamily={fonts.num} fill={colors.textDim} textAnchor={rtl ? 'end' : 'start'}>
                 {Math.round(max * f)}
               </SvgText>
             ))}
@@ -115,7 +115,7 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
           {data.map((d, i) => {
             const idx = rtl ? data.length - 1 - i : i;
             return (
-              <SvgText key={`l${i}`} x={idx * slot + slot / 2} y={height - 6} fontSize={10} fill={colors.textDim} textAnchor="middle">
+              <SvgText key={`l${i}`} x={idx * slot + slot / 2} y={height - 6} fontSize={11} fontFamily={fonts.medium} fill={colors.textDim} textAnchor="middle">
                 {d.label}
               </SvgText>
             );

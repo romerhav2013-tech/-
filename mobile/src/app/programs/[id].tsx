@@ -1,6 +1,7 @@
 import { Alert, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Gap, ModalHeader, Pill, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Gap, ModalHeader, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { ProgramFacts } from '@/components/ProgramFacts';
 import { expandSession, getProgram, nextSession, programCompletion, sessionKey } from '@/domain/programs';
 import { L, t, type TKey } from '@/lib/i18n';
 import { planMinutes } from '@/lib/format';
@@ -34,18 +35,14 @@ export default function ProgramDetail() {
   return (
     <Screen>
       <ModalHeader onClose={() => router.back()} />
-      <Pill label={t(`goal.${program.goal}` as TKey)} />
-      <Txt v="h1" style={{ marginTop: space.sm }}>
+      <Eyebrow color={colors.accent}>{t(`goal.${program.goal}` as TKey)}</Eyebrow>
+      <Txt v="h1" style={{ marginTop: 2 }}>
         {L(program.name)}
       </Txt>
       <Txt v="bodyLg" dim style={{ marginTop: 4 }}>
         {L(program.tagline)}
       </Txt>
-      <Row gap={space.lg} style={{ marginTop: space.md }}>
-        <Txt dim>{t('progs.weeks', { n: program.weeks })}</Txt>
-        <Txt dim>{t('progs.perWeek', { n: program.sessionsPerWeek })}</Txt>
-        <Txt dim>{t(`level.${program.level}` as TKey)}</Txt>
-      </Row>
+      <ProgramFacts weeks={program.weeks} perWeek={program.sessionsPerWeek} level={program.level} />
       {data.programs[program.id] && (
         <View style={{ marginTop: space.md, gap: 6 }}>
           <ProgressBar value={programCompletion(program, progress)} />
@@ -114,7 +111,7 @@ export default function ProgramDetail() {
                           justifyContent: 'center',
                         }}
                       >
-                        <Txt v="caption" color={done ? '#fff' : colors.textDim}>
+                        <Txt v="caption" bold color={done ? colors.onAccent : colors.textDim}>
                           {d + 1}
                         </Txt>
                       </View>

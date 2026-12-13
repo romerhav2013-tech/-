@@ -22,7 +22,7 @@ import {
   type ViewId,
 } from '@/domain/drills/rig';
 import { t, type TKey } from '@/lib/i18n';
-import { radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { Icon } from './Icon';
 import { Chip, Row, Txt } from './ui';
 
@@ -139,7 +139,7 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
   const layer = (l: number) => scene.prims.filter((p) => p.layer === l).map((p, i) => <PrimEl key={`${l}-${i}`} p={p} />);
 
   return (
-    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: pal.floor, borderWidth: 1, borderColor: colors.border }}>
+    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: pal.floor }}>
       {/* Camera */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: space.sm, backgroundColor: colors.surface }} accessibilityLabel={t('anim.views')}>
         {VIEWS.map((v) => (
@@ -158,7 +158,7 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
           <StaticLayer prims={stat.net} />
           {layer(L_FRONT)}
           {scene.labels.map((l, i) => (
-            <SvgText key={i} x={l.x} y={l.y} fontSize={13} fontWeight="bold" fill={l.color} textAnchor="middle">
+            <SvgText key={i} x={l.x} y={l.y} fontSize={13} fontFamily={fonts.bold} fill={l.color} textAnchor="middle">
               {l.text}
             </SvgText>
           ))}

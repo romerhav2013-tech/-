@@ -10,6 +10,9 @@ import { useTheme } from '@/lib/theme';
 import { initSounds } from '@/lib/sounds';
 import { useBackgroundServices } from '@/lib/sync';
 import { Notifications } from '@/lib/notifications';
+import { useFonts } from 'expo-font';
+import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold, Heebo_900Black } from '@expo-google-fonts/heebo';
+import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -30,7 +33,18 @@ export default function RootLayout() {
 }
 
 function WhenReady() {
-  const { ready } = useApp();
+  const { ready: stateReady } = useApp();
+  // The app's own typefaces (bundled, so they load offline). A font error never blocks the app.
+  const [fontsLoaded, fontError] = useFonts({
+    Heebo_400Regular,
+    Heebo_500Medium,
+    Heebo_700Bold,
+    Heebo_800ExtraBold,
+    Heebo_900Black,
+    BarlowCondensed_700Bold,
+    BarlowCondensed_800ExtraBold,
+  });
+  const ready = stateReady && (fontsLoaded || !!fontError);
   useEffect(() => {
     if (ready) SplashScreen.hideAsync().catch(() => {});
   }, [ready]);

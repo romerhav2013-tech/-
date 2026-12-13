@@ -2,7 +2,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Button, Card, Chip, Gap, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Gap, Header, IconTile, ListGroup, ListItem, Num, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { L, t, type TKey } from '@/lib/i18n';
 import { extractFrames } from '@/lib/frames';
@@ -124,11 +125,8 @@ export default function AiCoach() {
 
   return (
     <Screen>
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Txt v="h1">{t('ai.title')}</Txt>
-        {!unlocked && <Pill label="PRO" icon="lock" />}
-      </Row>
-      <Txt dim style={{ marginTop: 4 }}>
+      <Header eyebrow={unlocked ? t('ai.eyebrow') : t('ai.eyebrowLocked')} title={t('ai.title')} />
+      <Txt dim style={{ marginTop: -space.sm }}>
         {t('ai.sub')}
       </Txt>
 
@@ -138,7 +136,7 @@ export default function AiCoach() {
         </Card>
       )}
 
-      <Section title={t('ai.step1')}>
+      <Section eyebrow={t('ai.stepN', { n: 1 })} title={t('ai.step1')}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {STROKES.map((s) => (
             <Chip key={s} label={t(`stroke.${s}` as TKey)} active={stroke === s} onPress={() => setStroke(s)} />
@@ -146,14 +144,12 @@ export default function AiCoach() {
         </ScrollView>
       </Section>
 
-      <Section title={t('ai.step2')}>
+      <Section eyebrow={t('ai.stepN', { n: 2 })} title={t('ai.step2')}>
         <Card>
-          {[t('ai.tip1'), t('ai.tip2'), t('ai.tip3')].map((tip) => (
-            <Row key={tip} style={{ alignItems: 'flex-start', marginBottom: 6 }}>
-              <Icon name="info" size={18} color={colors.info} />
-              <Txt v="caption" style={{ flex: 1 }}>
-                {tip}
-              </Txt>
+          {([['video', t('ai.tip1')], ['user', t('ai.tip2')], ['refresh', t('ai.tip3')]] as const).map(([icon, tip]) => (
+            <Row key={tip} style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
+              <IconTile name={icon} size={32} color={colors.court} />
+              <Txt style={{ flex: 1, marginTop: 4 }}>{tip}</Txt>
             </Row>
           ))}
           <Gap h={space.sm} />
@@ -165,7 +161,7 @@ export default function AiCoach() {
       </Section>
 
       {clip && (
-        <Section title={t('ai.step3')}>
+        <Section eyebrow={t('ai.stepN', { n: 3 })} title={t('ai.step3')}>
           {busy === 'frames' ? (
             <Txt dim>{t('ai.extracting')}</Txt>
           ) : (
@@ -187,19 +183,17 @@ export default function AiCoach() {
 
       {unlocked && history.length > 0 && (
         <Section title={t('ai.history')}>
-          <View style={{ gap: space.sm }}>
+          <ListGroup>
             {history.map((h) => (
-              <Card key={h.id} onPress={() => setResult(h.result)}>
-                <Row style={{ justifyContent: 'space-between' }}>
-                  <Txt bold>{t(`stroke.${h.stroke}` as TKey)}</Txt>
-                  <Row gap={8}>
-                    <Txt dim>{shortDate(h.created_at, settings.locale)}</Txt>
-                    <Pill label={`${h.result.overall}/10`} />
-                  </Row>
-                </Row>
-              </Card>
+              <ListItem
+                key={h.id}
+                title={t(`stroke.${h.stroke}` as TKey)}
+                subtitle={shortDate(h.created_at, settings.locale)}
+                onPress={() => setResult(h.result)}
+                right={<Num size={24} color={colors.accent}>{`${h.result.overall}/10`}</Num>}
+              />
             ))}
-          </View>
+          </ListGroup>
         </Section>
       )}
 
@@ -217,9 +211,9 @@ function FeedbackCard({ f, onDrill, nameOf }: { f: Feedback; onDrill: (id: strin
     <Section title={t('ai.result')}>
       <Card accent>
         <Row>
-          <View style={{ width: 72, height: 72, borderRadius: 36, borderWidth: 4, borderColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-            <Txt v="h1">{f.overall}</Txt>
-          </View>
+          <Ring value={f.overall / 10} size={84} stroke={8}>
+            <Num size={34}>{f.overall}</Num>
+          </Ring>
           <Txt style={{ flex: 1 }}>{f.summary}</Txt>
         </Row>
         {f.visibility !== 'clear' && (
@@ -244,17 +238,15 @@ function FeedbackCard({ f, onDrill, nameOf }: { f: Feedback; onDrill: (id: strin
         </Card>
       ))}
       <Card style={{ marginTop: space.md }}>
-        <Txt v="caption" dim bold>
-          {t('ai.priority')}
-        </Txt>
+        <Eyebrow color={colors.accent}>{t('ai.priority')}</Eyebrow>
         <Txt v="bodyLg" bold style={{ marginTop: 4 }}>
           {f.priority}
         </Txt>
         {f.drills.length > 0 && (
           <>
-            <Txt v="caption" dim bold style={{ marginTop: space.md }}>
-              {t('ai.recommended')}
-            </Txt>
+            <View style={{ marginTop: space.md }}>
+              <Eyebrow>{t('ai.recommended')}</Eyebrow>
+            </View>
             <Row style={{ flexWrap: 'wrap', marginTop: 6 }} gap={8}>
               {f.drills.map((d) => (
                 <Chip key={d} label={nameOf(d)} icon="play" onPress={() => onDrill(d)} />
