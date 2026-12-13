@@ -1,12 +1,14 @@
 /**
- * Animated drill demos: a top-down table where the ball, both players and the strokes move
- * the way the drill is played. Pure TypeScript (no React) so it can be unit-tested.
+ * Animated drill demos: where the ball, both players and their strokes are at any moment,
+ * the way the drill is played. Pure TypeScript (no React) so it can be unit-tested; the 3D
+ * figures and cameras are in rig.ts.
  *
- * Coordinates are in "table units", always for a right-handed player (the view mirrors
+ * Positions are in "table units", always for a right-handed player (the view mirrors
  * them for left-handers):
  *   x: 0 = the player's left sideline … 1 = right sideline
  *   y: 0 = the player's end line … 1 = the opponent's end line (net at 0.5)
  * Values outside 0…1 are off the table (players stand behind their end line).
+ * Heights are in metres above the playing surface (negative = below it, off the table).
  */
 
 export type Kind =
@@ -84,18 +86,34 @@ export interface Pt {
   y: number;
 }
 
-export interface PlayerFrame {
-  /** Body centre. */
+/** A point in table units with a height in metres above the playing surface. */
+export interface Pt3 extends Pt {
+  h: number;
+}
+
+/** A moment when a player's racket meets the ball (or a shadow stroke without a ball). */
+export interface Strike {
+  t: number;
+  /** Contact point (table units) and height above the table (m). */
   x: number;
   y: number;
-  /** Racket position. */
-  px: number;
-  py: number;
+  h: number;
+  stroke: Stroke;
+  kind: Kind;
+}
+
+export interface PlayerFrame {
+  /** Body centre on the floor (table units). */
+  x: number;
+  y: number;
   stroke: Stroke;
   /** 0…1, peaks at contact. */
   swing: number;
   /** 0…1, jump height. */
   hop: number;
+  /** The last stroke (t <= now) and the next one (t > now), so the rig can swing the arm. */
+  prev: Strike | null;
+  next: Strike | null;
 }
 
 export interface Caption {
@@ -106,18 +124,41 @@ export interface Caption {
 }
 
 export interface Frame {
-  ball: { x: number; y: number; h: number; opacity: number } | null;
+  ball: (Pt3 & { opacity: number }) | null;
+  /** The ball is still in the server's hand or in the toss. */
+  toss: boolean;
   me: PlayerFrame;
   opp: PlayerFrame | null;
-  /** Flight path of the current shot. */
+  /** Key points of the current shot: strike → (own bounce) → bounce → where it is met. */
   path: Pt[];
+  /** The whole flight of the current shot, for drawing. */
+  arc: Pt3[];
   bounce: Pt | null;
+  /** Bounces of the current shot and when they happen. */
+  bounces: (Pt & { t: number })[];
   caption: Caption | null;
   /** Floor markers for footwork drills. */
   markers: Pt[];
+  /** 0…1 how close each player is to the moment of contact (for slow motion). */
+  contact: { me: number; opp: number };
 }
 
 // ---------------------------------------------------------------------------
+// Real sizes (metres).
+
+export const TABLE_W = 1.525;
+export const TABLE_L = 2.74;
+export const TABLE_H = 0.76;
+export const NET_H = 0.1525;
+
+/**
+ * Where the racket meets the ball relative to the body (metres): `side` towards the racket
+ * hand, `fwd` in front of the body. Forehand is out to the side, backhand in front.
+ */
+export function reach(stroke: Stroke, kind: Kind): { side: number; fwd: number } {
+  if (kind === 'serve') return stroke === 'fh' ? { side: 0.1, fwd: 0.32 } : { side: -0.02, fwd: 0.34 };
+  return stroke === 'fh' ? { side: 0.42, fwd: 0.3 } : { side: -0.06, fwd: 0.4 };
+}
 
 const BASE: Record<Kind, number> = {
   serve: 1.5,
@@ -136,29 +177,65 @@ const BASE: Record<Kind, number> = {
   smash: 0.7,
 };
 
+/** Highest point of the flight towards the bounce (m above the table, before the net check). */
 const PEAK: Record<Kind, number> = {
-  serve: 0.12,
-  push: 0.22,
-  drop: 0.18,
-  chop: 0.45,
-  lob: 1.1,
-  block: 0.22,
-  punch: 0.18,
-  counter: 0.2,
-  drive: 0.32,
-  top: 0.45,
-  loop: 0.6,
-  power: 0.3,
-  flick: 0.3,
-  smash: 0.12,
+  serve: 0.22,
+  push: 0.14,
+  drop: 0.1,
+  chop: 0.35,
+  lob: 2.2,
+  block: 0.16,
+  punch: 0.14,
+  counter: 0.15,
+  drive: 0.24,
+  top: 0.32,
+  loop: 0.55,
+  power: 0.2,
+  flick: 0.2,
+  smash: 0.05,
 };
+
+/** Height above the table where each stroke meets the ball (m). */
+const CONTACT_H: Record<Kind, number> = {
+  serve: 0.12,
+  push: 0.1,
+  drop: 0.08,
+  chop: 0,
+  lob: 0.1,
+  block: 0.2,
+  punch: 0.2,
+  counter: 0.2,
+  drive: 0.22,
+  top: 0.18,
+  loop: 0.05,
+  power: 0.25,
+  flick: 0.12,
+  smash: 0.6,
+};
+
+/** A high ball is hit high: a smash near the top of the bounce, other strokes as it comes down. */
+export function contactH(kind: Kind, incoming?: Kind): number {
+  if (incoming === 'lob' && kind !== 'lob') return kind === 'smash' ? 1.0 : 0.6;
+  return CONTACT_H[kind];
+}
 
 const DEFAULT_DEPTH: Partial<Record<Kind, Depth>> = { push: 'half', drop: 'short', serve: 'short' };
 
-const STRIKE_H = 0.12;
+/** The ball passes at least this high over the net (net 15.25 cm + the drawn ball). */
+export const NET_CLEAR = 0.22;
 const MOVE_SEC = 0.9;
 const HOP_SEC = 0.45;
-const PAUSE_SEC = 0.9;
+const PAUSE_SEC = 1.2;
+/** The server holds the ball, then tosses it up. */
+export const TOSS_SEC = 0.95;
+export const TOSS_UP = 0.75;
+const TOSS_PEAK = 0.42;
+/** Height of the open palm before the toss (just above the playing surface, as the rules ask). */
+export const PALM_H = 0.03;
+/** Seconds either side of contact that count as "the hit" (slow motion). */
+export const HIT_WINDOW = 0.2;
+/** Shadow strokes in footwork drills are played at this height. */
+const SHADOW_H = 0.22;
 
 /** Small deterministic PRNG so the same cycle always looks the same. */
 function rand(seed: number): number {
@@ -179,6 +256,7 @@ const mod = (a: number, n: number) => ((a % n) + n) % n;
 const clamp01 = (v: number) => Math.max(0, Math.min(1, v));
 const ease = (p: number) => (p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2);
 const lerp = (a: number, b: number, p: number) => a + (b - a) * p;
+const other = (s: Side): Side => (s === 'me' ? 'opp' : 'me');
 
 function strikeY(side: Side, incoming: Depth, back: number): number {
   const mine = incoming === 'short' ? 0.13 : incoming === 'half' ? -0.01 - back * 0.5 : -0.07 - back;
@@ -190,10 +268,16 @@ function bounceY(side: Side, depth: Depth): number {
   return side === 'me' ? mine : 1 - mine;
 }
 
-/** Racket offset from the body: forehand on the racket side, backhand slightly across. */
-function bodyX(side: Side, racketX: number, stroke: Stroke): number {
-  const off = stroke === 'fh' ? 0.08 : -0.04;
-  return side === 'me' ? racketX - off : racketX + off;
+/** Body position (floor, table units) for a racket at (x, y). */
+function bodyFor(side: Side, x: number, y: number, stroke: Stroke, kind: Kind): Pt {
+  const r = reach(stroke, kind);
+  const s = side === 'me' ? 1 : -1;
+  return { x: x - (s * r.side) / TABLE_W, y: y - (s * r.fwd) / TABLE_L };
+}
+
+/** Ready position between points (the body; a right-hander stands a little to the backhand side). */
+function readyBody(side: Side): Pt {
+  return side === 'me' ? { x: 0.45, y: -0.2 } : { x: 0.55, y: 1.2 };
 }
 
 function autoStroke(side: Side, x: number): Stroke {
@@ -210,16 +294,20 @@ interface Resolved {
   kind: Kind;
   depth: Depth;
   stroke: Stroke;
+  /** Contact height of this shot and of the one that answers it (m). */
+  h: number;
+  endH: number;
   t0: number;
   dur: number;
 }
 
 interface Key {
   t: number;
+  /** Body position. */
   x: number;
   y: number;
   stroke: Stroke;
-  strike: boolean;
+  strike: Strike | null;
   hop?: boolean;
 }
 
@@ -237,27 +325,37 @@ export function cycleLength(spec: AnimSpec): number {
   return spec.loop ? sum : sum + PAUSE_SEC;
 }
 
+function picksFor(spec: AnimSpec, idx: number) {
+  return (spec.shots ?? []).map((s, i) => {
+    const kind = pick(s.kind, idx, i * 3 + 2, !!s.cycle);
+    return {
+      to: pick(s.to, idx, i * 3 + 1, !!s.cycle),
+      kind,
+      depth: pick(s.depth ?? DEFAULT_DEPTH[kind] ?? 'long', idx, i * 3 + 3, !!s.cycle),
+    };
+  });
+}
+
 function resolveCycle(spec: AnimSpec, idx: number): Resolved[] {
   const shots = spec.shots ?? [];
   const tempo = spec.tempo ?? 1;
   const C = cycleLength(spec);
-  const picks = shots.map((s, i) => ({
-    to: pick(s.to, idx, i * 3 + 1, !!s.cycle),
-    kind: pick(s.kind, idx, i * 3 + 2, !!s.cycle),
-    depth: pick(s.depth ?? DEFAULT_DEPTH[pick(s.kind, idx, i * 3 + 2, !!s.cycle)] ?? 'long', idx, i * 3 + 3, !!s.cycle),
-  }));
+  const picks = picksFor(spec, idx);
+  if (!shots.length) return [];
 
-  // Where does the first hitter stand?
+  // Where does the first hitter stand, and what did they just receive?
   let from: number;
   let incoming: Depth;
-  if (spec.loop && shots.length) {
-    const prev = resolveLast(spec, idx - 1);
-    from = prev.to;
-    incoming = prev.depth;
+  let inKind: Kind | undefined;
+  if (spec.loop) {
+    const prev = picksFor(spec, idx - 1);
+    const last = prev[prev.length - 1];
+    from = last.to;
+    incoming = last.depth;
+    inKind = last.kind;
   } else {
     const first = shots[0];
-    const firstKind = picks[0]?.kind;
-    if (firstKind === 'serve') from = first.by === 'me' ? (first.stroke === 'bh' ? 0.5 : 0.3) : 0.7;
+    if (picks[0].kind === 'serve') from = first.by === 'me' ? (first.stroke === 'bh' ? 0.5 : 0.3) : 0.7;
     else from = 0.5;
     incoming = 'long';
   }
@@ -270,50 +368,61 @@ function resolveCycle(spec: AnimSpec, idx: number): Resolved[] {
     const fromY = p.kind === 'serve' ? strikeY(s.by, 'long', 0) : strikeY(s.by, incoming, back);
     const stroke = s.stroke ?? autoStroke(s.by, from);
     const dur = slotDur(s, tempo);
-    out.push({ by: s.by, from, fromY, to: p.to, kind: p.kind, depth: p.depth, stroke, t0: t, dur });
+    const h = contactH(p.kind, inKind);
+    out.push({ by: s.by, from, fromY, to: p.to, kind: p.kind, depth: p.depth, stroke, h, endH: 0, t0: t, dur });
     t += dur;
     from = p.to;
     incoming = p.depth;
+    inKind = p.kind;
+  });
+  // Each flight ends where the next stroke meets it.
+  out.forEach((r, i) => {
+    const nextKind = i + 1 < out.length ? out[i + 1].kind : spec.loop ? picksFor(spec, idx + 1)[0].kind : undefined;
+    r.endH = nextKind ? contactH(nextKind, r.kind) : 0;
   });
   return out;
 }
 
-/** The last shot of a cycle (only its landing spot), without recursing further back. */
-function resolveLast(spec: AnimSpec, idx: number) {
-  const shots = spec.shots ?? [];
-  const i = shots.length - 1;
-  const s = shots[i];
-  const kind = pick(s.kind, idx, i * 3 + 2, !!s.cycle);
-  return {
-    to: pick(s.to, idx, i * 3 + 1, !!s.cycle),
-    depth: pick(s.depth ?? DEFAULT_DEPTH[kind] ?? 'long', idx, i * 3 + 3, !!s.cycle),
-  };
+/** Lowest peak that still takes the ball over the net between a and b. */
+function netPeak(a: Pt, b: Pt, ha: number, hb: number): number {
+  const q = (0.5 - a.y) / (b.y - a.y);
+  if (!(q > 0 && q < 1)) return 0;
+  const base = ha * (1 - q) + hb * q;
+  return Math.max(0, (NET_CLEAR - base) / (4 * q * (1 - q)));
+}
+
+interface Flight {
+  pts: Pt[];
+  hs: number[];
+  peaks: number[];
+  fr: number[];
 }
 
 /** Points of a shot's flight: strike → (own bounce for serves) → bounce → where it is met. */
-function flight(r: Resolved, spec: AnimSpec, dead: boolean): { pts: Pt[]; hs: number[]; peaks: number[]; fr: number[] } {
-  const recv: Side = r.by === 'me' ? 'opp' : 'me';
+function flight(r: Resolved, spec: AnimSpec, dead: boolean): Flight {
+  const recv = other(r.by);
   const back = recv === 'me' ? spec.meBack ?? 0 : spec.oppBack ?? 0;
   const S = { x: r.from, y: r.fromY };
   const B = { x: r.to, y: bounceY(recv, r.depth) };
   let R: Pt = { x: r.to, y: strikeY(recv, r.depth, back) };
-  let endH = STRIKE_H;
+  let endH = r.endH;
   if (dead) {
     // Nobody returns it: a short ball bounces again on the table, a long one drops off the end.
     const dir = recv === 'me' ? -1 : 1;
     R = r.depth === 'short' ? { x: r.to + (r.to - r.from) * 0.15, y: B.y + dir * 0.13 } : { x: r.to + (r.to - r.from) * 0.3, y: B.y + dir * 0.32 };
     endH = 0;
   }
-  const startH = r.kind === 'smash' ? 0.75 : r.kind === 'serve' ? 0.3 : STRIKE_H;
-  const peak = PEAK[r.kind];
   if (r.kind === 'serve') {
     const own = { x: lerp(r.from, r.to, 0.3), y: bounceY(r.by, 'half') + (r.by === 'me' ? 0.06 : -0.06) };
-    return { pts: [S, own, B, R], hs: [startH, 0, 0, endH], peaks: [0.04, peak, peak * 0.6], fr: [0.3, 0.37, 0.33] };
+    const p2 = Math.max(PEAK.serve, netPeak(own, B, 0, 0));
+    return { pts: [S, own, B, R], hs: [r.h, 0, 0, endH], peaks: [0.06, p2, p2 * 0.6], fr: [0.3, 0.37, 0.33] };
   }
-  return { pts: [S, B, R], hs: [startH, 0, endH], peaks: [peak, peak * 0.55], fr: [0.55, 0.45] };
+  const p1 = Math.max(PEAK[r.kind], netPeak(S, B, r.h, 0));
+  const p2 = r.kind === 'smash' ? 0.5 : p1 * 0.55;
+  return { pts: [S, B, R], hs: [r.h, 0, endH], peaks: [p1, p2], fr: [0.55, 0.45] };
 }
 
-function ballAt(f: ReturnType<typeof flight>, p: number) {
+function ballAt(f: Flight, p: number): Pt3 {
   let acc = 0;
   for (let i = 0; i < f.fr.length; i++) {
     const seg = f.fr[i];
@@ -330,25 +439,50 @@ function ballAt(f: ReturnType<typeof flight>, p: number) {
   return { x: last.x, y: last.y, h: 0 };
 }
 
-function keysFor(side: Side, cycles: Resolved[][], spec: AnimSpec): Key[] {
+/** Height of the tossed ball `left` seconds before the server hits it at `contact` (m above the table). */
+export function tossH(contact: number, left: number): number {
+  if (left >= TOSS_UP) return PALM_H;
+  const q = 1 - Math.max(0, left) / TOSS_UP;
+  return PALM_H + (contact - PALM_H) * q + TOSS_PEAK * 4 * q * (1 - q);
+}
+
+/** The ball in the server's hand and in the toss, `left` seconds before contact. */
+function tossAt(r: Resolved, left: number): Pt3 {
+  return { x: r.from, y: r.fromY, h: tossH(r.h, left) };
+}
+
+function strikeOf(r: Resolved): Strike {
+  return { t: r.t0, x: r.from, y: r.fromY, h: r.h, stroke: r.stroke, kind: r.kind };
+}
+
+function keysFor(side: Side, cycles: Resolved[][], spec: AnimSpec, idx0: number): Key[] {
   const keys: Key[] = [];
-  for (const cyc of cycles) {
+  cycles.forEach((cyc, ci) => {
     cyc.forEach((r) => {
-      if (r.by === side) keys.push({ t: r.t0, x: r.from, y: r.fromY, stroke: r.stroke, strike: true });
+      if (r.by !== side) return;
+      const b = bodyFor(side, r.from, r.fromY, r.stroke, r.kind);
+      keys.push({ t: r.t0, x: b.x, y: b.y, stroke: r.stroke, strike: strikeOf(r) });
     });
-    // Between points both players go back to their ready position.
+    // Between points both players go back to their ready position (the server to the serve spot).
     if (!spec.loop && cyc.length) {
       const last = cyc[cyc.length - 1];
-      const end = last.t0 + last.dur + PAUSE_SEC * 0.6;
-      keys.push({ t: end, x: 0.5, y: side === 'me' ? -0.08 : 1.08, stroke: side === 'me' ? 'fh' : 'fh', strike: false });
+      const end = last.t0 + last.dur + PAUSE_SEC * 0.5;
+      const nextFirst = resolveCycle(spec, idx0 + ci + 1)[0];
+      if (nextFirst && nextFirst.by === side && nextFirst.kind === 'serve') {
+        const b = bodyFor(side, nextFirst.from, nextFirst.fromY, nextFirst.stroke, nextFirst.kind);
+        keys.push({ t: end, x: b.x, y: b.y, stroke: nextFirst.stroke, strike: null });
+      } else {
+        const b = readyBody(side);
+        keys.push({ t: end, x: b.x, y: b.y, stroke: 'fh', strike: null });
+      }
     }
-  }
+  });
   keys.sort((a, b) => a.t - b.t);
   if (spec.recover) {
     const extra: Key[] = [];
     for (let i = 0; i < keys.length - 1; i++) {
       if (keys[i].strike && keys[i + 1].strike) {
-        extra.push({ t: lerp(keys[i].t, keys[i + 1].t, 0.45), x: 0.5, y: keys[i].y, stroke: keys[i].stroke, strike: false });
+        extra.push({ t: lerp(keys[i].t, keys[i + 1].t, 0.45), x: readyBody(side).x, y: keys[i].y, stroke: keys[i].stroke, strike: null });
       }
     }
     keys.push(...extra);
@@ -358,32 +492,40 @@ function keysFor(side: Side, cycles: Resolved[][], spec: AnimSpec): Key[] {
 }
 
 function playerAt(side: Side, keys: Key[], t: number, hopTimes: number[]): PlayerFrame {
-  const home: PlayerFrame = {
-    x: 0.5,
-    y: side === 'me' ? -0.11 : 1.11,
-    px: 0.58,
-    py: side === 'me' ? -0.08 : 1.08,
-    stroke: 'fh',
-    swing: 0,
-    hop: 0,
-  };
-  if (!keys.length) return home;
+  const home = readyBody(side);
+  const strikes = keys.filter((k) => k.strike).map((k) => k.strike!);
+  let prev: Strike | null = null;
+  let next: Strike | null = null;
+  for (const s of strikes) {
+    if (s.t <= t) prev = s;
+    else if (!next) next = s;
+  }
+  let swing = 0;
+  for (const s of [prev, next]) if (s) swing = Math.max(swing, 1 - Math.abs(t - s.t) / HIT_WINDOW);
+  let hop = 0;
+  for (const h of hopTimes) hop = Math.max(hop, 1 - Math.abs(t - h) / 0.16);
+  if (!keys.length) return { x: home.x, y: home.y, stroke: 'fh', swing: 0, hop: clamp01(hop), prev, next };
+
   let i = keys.findIndex((k) => k.t > t);
   if (i === -1) i = keys.length;
   const a = keys[Math.max(0, i - 1)];
   const b = keys[Math.min(keys.length - 1, i)];
   const span = b.t - a.t;
+  // Leave after the follow-through, arrive a little before the next contact.
   const p = span > 0 ? ease(clamp01((t - a.t - span * 0.2) / (span * 0.7))) : 0;
-  const rx = lerp(a.x, b.x, p);
-  const ry = lerp(a.y, b.y, p);
-  const stroke = p < 0.5 ? a.stroke : b.stroke;
-  const bx = lerp(bodyX(side, a.x, a.stroke), bodyX(side, b.x, b.stroke), p);
-  const dir = side === 'me' ? -1 : 1;
-  let swing = 0;
-  for (const k of [a, b]) if (k.strike) swing = Math.max(swing, 1 - Math.abs(t - k.t) / 0.2);
-  let hop = 0;
-  for (const h of hopTimes) hop = Math.max(hop, 1 - Math.abs(t - h) / 0.16);
-  return { x: bx, y: ry + dir * 0.035, px: rx, py: ry, stroke, swing: clamp01(swing), hop: clamp01(hop) };
+  return {
+    x: lerp(a.x, b.x, p),
+    y: lerp(a.y, b.y, p),
+    stroke: p < 0.5 ? a.stroke : b.stroke,
+    swing: clamp01(swing),
+    hop: clamp01(hop),
+    prev,
+    next,
+  };
+}
+
+function contactOf(p: PlayerFrame | null): number {
+  return p ? p.swing : 0;
 }
 
 function moveFrame(spec: AnimSpec, t: number): Frame {
@@ -401,13 +543,19 @@ function moveFrame(spec: AnimSpec, t: number): Frame {
       const dur = (m.hop ? HOP_SEC : MOVE_SEC) / tempo;
       const x = pick(m.x, c, i * 2 + 1, !!m.cycle);
       const d = pick(m.d ?? 0, c, i * 2 + 2, !!m.cycle);
-      const y = -0.08 - d;
+      // x / d place the body; a shadow stroke is played from there.
+      const body = { x, y: -0.14 - d };
       const stroke: Stroke = m.stroke && m.stroke !== 'auto' ? m.stroke : autoStroke('me', x);
       const at = tt + dur * 0.65;
-      keys.push({ t: at, x, y, stroke, strike: !!m.stroke });
+      let strike: Strike | null = null;
+      if (m.stroke) {
+        const r = reach(stroke, 'drive');
+        strike = { t: at, x: body.x + r.side / TABLE_W, y: body.y + r.fwd / TABLE_L, h: SHADOW_H, stroke, kind: 'drive' };
+      }
+      keys.push({ t: at, x: body.x, y: body.y, stroke, strike });
       if (m.hop) hops.push(tt + dur * 0.5);
       if (c === idx) {
-        markers.push({ x, y });
+        markers.push(body);
         if (t >= tt && t < tt + dur) caption = { who: 'me', stroke: m.stroke ? stroke : undefined };
       }
       tt += dur;
@@ -415,7 +563,20 @@ function moveFrame(spec: AnimSpec, t: number): Frame {
   }
   keys.sort((a, b) => a.t - b.t);
   markers = markers.filter((m, i) => markers.findIndex((n) => Math.abs(n.x - m.x) < 0.01 && Math.abs(n.y - m.y) < 0.01) === i);
-  return { ball: null, me: playerAt('me', keys, t, hops), opp: null, path: [], bounce: null, caption, markers };
+  const me = playerAt('me', keys, t, hops);
+  return {
+    ball: null,
+    toss: false,
+    me,
+    opp: null,
+    path: [],
+    arc: [],
+    bounce: null,
+    bounces: [],
+    caption,
+    markers,
+    contact: { me: contactOf(me), opp: 0 },
+  };
 }
 
 /** Everything needed to draw the demo at time `t` (seconds). */
@@ -428,26 +589,52 @@ export function frameAt(spec: AnimSpec, t: number): Frame {
   const cur = cycles[1];
 
   const oppHits = cycles.flat().filter((r) => r.by === 'opp').map((r) => r.t0);
-  const me = playerAt('me', keysFor('me', cycles, spec), t, spec.splitStep ? oppHits : []);
+  const me = playerAt('me', keysFor('me', cycles, spec, idx - 1), t, spec.splitStep ? oppHits : []);
   // Serve-only drills are practised alone: no opponent on the far side.
-  const opp = shots.some((s) => s.by === 'opp') ? playerAt('opp', keysFor('opp', cycles, spec), t, []) : null;
+  const opp = shots.some((s) => s.by === 'opp') ? playerAt('opp', keysFor('opp', cycles, spec, idx - 1), t, []) : null;
+  const contact = { me: contactOf(me), opp: contactOf(opp) };
+  const empty = { toss: false, me, opp, path: [], arc: [], bounce: null, bounces: [], caption: null, markers: [], contact };
 
   const r = cur.find((s) => t >= s.t0 && t < s.t0 + s.dur);
-  if (!r || !shots.length) return { ball: null, me, opp, path: [], bounce: null, caption: null, markers: [] };
+  if (!r) {
+    // Between points: the server holds the ball, then tosses it.
+    const nxt = cycles[2][0];
+    if (!spec.loop && nxt && nxt.kind === 'serve' && nxt.t0 - t <= TOSS_SEC) {
+      const left = nxt.t0 - t;
+      const b = tossAt(nxt, left);
+      return {
+        ...empty,
+        ball: { ...b, opacity: clamp01((TOSS_SEC - left) / 0.12) },
+        toss: true,
+        caption: { who: nxt.by, kind: 'serve', stroke: nxt.stroke, depth: nxt.depth },
+      };
+    }
+    return { ...empty, ball: null };
+  }
 
   const dead = !spec.loop && r === cur[cur.length - 1];
   const f = flight(r, spec, dead);
   const p = (t - r.t0) / r.dur;
   const b = ballAt(f, p);
-  const opacity = dead ? clamp01((1 - p) * 4) : 1;
+  let opacity = dead ? clamp01((1 - p) * 4) : 1;
+  // A point that does not start with a serve: the ball appears on the feeder's racket.
+  if (!spec.loop && r === cur[0] && r.kind !== 'serve') opacity = Math.min(opacity, clamp01(p / 0.06));
+  const arc: Pt3[] = [];
+  for (let i = 0; i <= 28; i++) arc.push(ballAt(f, i / 28));
+  const bounces: (Pt & { t: number })[] = [];
+  let acc = 0;
+  for (let i = 0; i < f.fr.length; i++) {
+    acc += f.fr[i];
+    if (f.hs[i + 1] === 0 && (i + 1 < f.pts.length - 1 || (dead && r.depth === 'short'))) bounces.push({ ...f.pts[i + 1], t: r.t0 + acc * r.dur });
+  }
   return {
+    ...empty,
     ball: { ...b, opacity },
-    me,
-    opp,
     path: f.pts,
+    arc,
     bounce: f.pts[f.pts.length - 2],
+    bounces,
     caption: { who: r.by, kind: r.kind, stroke: r.stroke, depth: r.depth },
-    markers: [],
   };
 }
 

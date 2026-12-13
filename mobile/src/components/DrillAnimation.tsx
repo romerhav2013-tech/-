@@ -1,30 +1,43 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import Svg, { Circle, Ellipse, G, Line, Polyline, Rect, Text as SvgText } from 'react-native-svg';
-import type { AnimSpec, Caption, Depth, Kind, PlayerFrame } from '@/domain/drills/anim';
+import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
+import type { AnimSpec, Caption, Kind } from '@/domain/drills/anim';
 import { frameAt } from '@/domain/drills/anim';
+import { myKinds, stepsFor, type Step } from '@/domain/drills/explain';
+import {
+  buildScene,
+  cameraFor,
+  L_BEHIND_NET,
+  L_FLOOR,
+  L_FRONT,
+  L_UNDER,
+  makeCamera,
+  PALETTE_DARK,
+  PALETTE_LIGHT,
+  staticScene,
+  VIEW_SIZE,
+  VIEWS,
+  type Prim,
+  type ViewId,
+} from '@/domain/drills/rig';
 import { t, type TKey } from '@/lib/i18n';
 import { radius, space, useTheme } from '@/lib/theme';
 import { Icon } from './Icon';
-import { Row, Txt } from './ui';
+import { Chip, Row, Txt } from './ui';
 
-// Drawing area (SVG units). The table is 120 × 220, the real proportions of 152.5 × 274 cm.
-const W = 240;
-const H = 370;
-const TX = 60;
-const TW = 120;
-const TY = 75;
-const TH = 220;
-const NET = TY + TH / 2;
+/** Start a little before 0 so a serve begins with the ball in the hand. */
+const START = -1.0;
+/** Playback speed at the moment of contact (mine / the partner's) when "slow at hit" is on. */
+const SLOW_ME = 0.2;
+const SLOW_OPP = 0.45;
 
-const ME = '#FF7A1A';
-const OPP = '#94A3B8';
-const TABLE = '#1E5AA8';
-
-/** A frame clock that runs only while the screen is visible and playing. */
-function useClock(playing: boolean, speed: number) {
-  const [time, setTime] = useState(0);
+/**
+ * Animation clock that runs only while the screen is visible and playing. `rate(t)` gives the
+ * playback speed at sim time t, so the demo can slow down around each hit.
+ */
+function useClock(playing: boolean, rate: (t: number) => number, resetKey: unknown) {
+  const [time, setTime] = useState(START);
   const [focused, setFocused] = useState(true);
   useFocusEffect(
     useCallback(() => {
@@ -32,6 +45,11 @@ function useClock(playing: boolean, speed: number) {
       return () => setFocused(false);
     }, []),
   );
+  useEffect(() => setTime(START), [resetKey]);
+  const rateRef = useRef(rate);
+  useEffect(() => {
+    rateRef.current = rate;
+  }, [rate]);
   const last = useRef<number | null>(null);
   useEffect(() => {
     if (!playing || !focused) {
@@ -42,159 +60,225 @@ function useClock(playing: boolean, speed: number) {
     const tick = (now: number) => {
       if (last.current === null) last.current = now;
       const dt = (now - last.current) / 1000;
-      // ~30 fps is plenty for a diagram and keeps re-renders cheap.
+      // ~30 fps keeps re-renders cheap on phones.
       if (dt >= 1 / 32) {
         last.current = now;
-        setTime((x) => x + Math.min(dt, 0.1) * speed);
+        setTime((x) => x + Math.min(dt, 0.1) * rateRef.current(x));
       }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [playing, focused, speed]);
-  return time;
+  }, [playing, focused]);
+  return [time, setTime] as const;
 }
+
+function PrimEl({ p }: { p: Prim }) {
+  switch (p.k) {
+    case 'line':
+      return <Line x1={p.a[0]} y1={p.a[1]} x2={p.b[0]} y2={p.b[1]} stroke={p.color} strokeWidth={p.w} strokeLinecap="round" opacity={p.op} strokeDasharray={p.dash} />;
+    case 'poly':
+      return (
+        <Polygon
+          points={p.pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')}
+          fill={p.fill}
+          stroke={p.stroke ?? 'none'}
+          strokeWidth={p.sw ?? 0}
+          strokeLinejoin="round"
+          strokeDasharray={p.dash}
+          opacity={p.op}
+        />
+      );
+    case 'path':
+      return <Polyline points={p.pts.map((q) => `${q[0].toFixed(1)},${q[1].toFixed(1)}`).join(' ')} fill="none" stroke={p.color} strokeWidth={p.w} strokeDasharray={p.dash} opacity={p.op} />;
+    case 'circle':
+      return <Circle cx={p.c[0]} cy={p.c[1]} r={p.r} fill={p.fill} stroke={p.stroke ?? 'none'} strokeWidth={p.sw ?? 0} opacity={p.op} />;
+  }
+}
+
+/** The table and net never move: rendered once per camera. */
+const StaticLayer = memo(function StaticLayer({ prims }: { prims: Prim[] }) {
+  return (
+    <G>
+      {prims.map((p, i) => (
+        <PrimEl key={i} p={p} />
+      ))}
+    </G>
+  );
+});
 
 export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean }) {
   const { colors, isDark } = useTheme();
+  const [view, setView] = useState<ViewId>('top');
   const [playing, setPlaying] = useState(true);
-  const [slow, setSlow] = useState(false);
-  const time = useClock(playing, slow ? 0.5 : 1);
-  const f = useMemo(() => frameAt(spec, time), [spec, time]);
+  const [half, setHalf] = useState(false);
+  const [slowHit, setSlowHit] = useState(true);
 
-  const X = (u: number) => TX + (lefty ? 1 - u : u) * TW;
-  const Y = (v: number) => TY + TH - v * TH;
-  const floor = isDark ? '#0E1626' : '#E6EBF2';
+  const rate = useCallback(
+    (x: number) => {
+      const base = half ? 0.5 : 1;
+      if (!slowHit) return base;
+      const c = frameAt(spec, x).contact;
+      return base * Math.min(1 - (1 - SLOW_ME) * c.me, 1 - (1 - SLOW_OPP) * c.opp);
+    },
+    [spec, half, slowHit],
+  );
+  const [time, setTime] = useClock(playing, rate, spec);
+
+  const { W, H } = VIEW_SIZE[view];
+  const pal = isDark ? PALETTE_DARK : PALETTE_LIGHT;
+  const fixedCam = useMemo(() => makeCamera(view, W, H, lefty), [view, W, H, lefty]);
+  const frame = useMemo(() => frameAt(spec, time), [spec, time]);
+  // Only the player's own view moves with the player; the others are fixed cameras.
+  const cam = view === 'player' ? cameraFor(view, frame, fixedCam) : fixedCam;
+  const stat = useMemo(() => staticScene(cam, pal, spec.zones), [cam, pal, spec.zones]);
+  const labels = useMemo(() => ({ me: t('anim.meShort'), opp: t('anim.opp') }), []);
+  const scene = useMemo(() => buildScene(spec, time, { frame, view, cam, pal, labels }), [spec, time, frame, view, cam, pal, labels]);
+  const slowNow = slowHit && rate(time) < (half ? 0.5 : 1) * 0.6;
+
+  const layer = (l: number) => scene.prims.filter((p) => p.layer === l).map((p, i) => <PrimEl key={`${l}-${i}`} p={p} />);
 
   return (
-    <View
-      style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: floor, borderWidth: 1, borderColor: colors.border }}
-      accessible
-      accessibilityLabel={t('anim.a11y')}
-    >
-      <View style={{ width: '100%', maxWidth: 420, alignSelf: 'center', aspectRatio: W / H }}>
-        <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
-          {/* Table */}
-          <Rect x={TX - 2} y={TY - 2} width={TW + 4} height={TH + 4} rx={3} fill="#0B3A75" />
-          <Rect x={TX} y={TY} width={TW} height={TH} fill={TABLE} stroke="#FFFFFF" strokeWidth={2} />
-          <Line x1={TX + TW / 2} y1={TY} x2={TX + TW / 2} y2={TY + TH} stroke="#FFFFFF" strokeWidth={0.8} opacity={0.8} />
-          <Line x1={TX - 8} y1={NET} x2={TX + TW + 8} y2={NET} stroke="#E5E7EB" strokeWidth={3} />
-          <Circle cx={TX - 8} cy={NET} r={2.5} fill="#9CA3AF" />
-          <Circle cx={TX + TW + 8} cy={NET} r={2.5} fill="#9CA3AF" />
-
-          {/* Target zones */}
-          {spec.zones?.map((z, i) => {
-            const cy = Y(1 - zoneDepth(z.depth));
-            return (
-              <Rect
-                key={i}
-                x={X(z.x) - 13}
-                y={cy - 11}
-                width={26}
-                height={22}
-                rx={4}
-                fill="#FACC15"
-                opacity={0.18}
-                stroke="#FACC15"
-                strokeWidth={1.2}
-                strokeDasharray="4 3"
-              />
-            );
-          })}
-
-          {/* Floor markers (footwork) */}
-          {f.markers.map((m, i) => (
-            <Circle key={i} cx={X(m.x)} cy={Y(m.y)} r={6} fill="none" stroke={ME} strokeWidth={1.5} strokeDasharray="3 2" opacity={0.6} />
-          ))}
-
-          {/* Flight path of the current shot */}
-          {f.path.length > 1 && (
-            <Polyline
-              points={f.path.map((p) => `${X(p.x)},${Y(p.y)}`).join(' ')}
-              fill="none"
-              stroke={f.caption?.who === 'me' ? ME : '#FFFFFF'}
-              strokeWidth={1.4}
-              strokeDasharray="4 4"
-              opacity={0.55}
-            />
-          )}
-          {f.bounce && <Circle cx={X(f.bounce.x)} cy={Y(f.bounce.y)} r={5} fill="none" stroke="#FFFFFF" strokeWidth={1.2} opacity={0.7} />}
-
-          {f.opp && <Player p={f.opp} X={X} Y={Y} color={OPP} label="" />}
-          <Player p={f.me} X={X} Y={Y} color={ME} label={t('anim.meShort')} />
-
-          {/* Ball: shadow on the table, ball lifted by its height */}
-          {f.ball && (
-            <G opacity={f.ball.opacity}>
-              <Ellipse cx={X(f.ball.x)} cy={Y(f.ball.y)} rx={3} ry={2} fill="#000000" opacity={0.3} />
-              <Circle
-                cx={X(f.ball.x) + f.ball.h * 5 * (lefty ? -1 : 1)}
-                cy={Y(f.ball.y) - f.ball.h * 16}
-                r={3.4 + f.ball.h * 2.2}
-                fill="#FFFFFF"
-                stroke="#F97316"
-                strokeWidth={0.8}
-              />
-            </G>
-          )}
-        </Svg>
+    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: pal.floor, borderWidth: 1, borderColor: colors.border }}>
+      {/* Camera */}
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: space.sm, backgroundColor: colors.surface }} accessibilityLabel={t('anim.views')}>
+        {VIEWS.map((v) => (
+          <Chip key={v} label={t(`anim.view.${v}` as TKey)} active={view === v} onPress={() => setView(v)} />
+        ))}
       </View>
 
-      <Row style={{ paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.surface }} gap={space.sm}>
-        <Pressable
-          onPress={() => setPlaying((p) => !p)}
-          accessibilityRole="button"
-          accessibilityLabel={playing ? t('anim.pause') : t('anim.play')}
-          hitSlop={8}
-          style={{ width: 36, height: 36, borderRadius: 18, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
-        >
-          <Icon name={playing ? 'pause' : 'play'} size={18} color={colors.onAccent} />
-        </Pressable>
-        <Pressable
-          onPress={() => setSlow((s) => !s)}
-          accessibilityRole="button"
-          accessibilityLabel={t('anim.slow')}
-          hitSlop={8}
-          style={{
-            paddingHorizontal: 10,
-            height: 30,
-            borderRadius: 15,
-            justifyContent: 'center',
-            backgroundColor: slow ? colors.accent : colors.surface2,
-          }}
-        >
-          <Txt v="caption" bold color={slow ? colors.onAccent : colors.text}>
-            ×0.5
-          </Txt>
-        </Pressable>
-        <Txt v="caption" style={{ flex: 1 }} numberOfLines={2}>
-          {captionText(f.caption)}
+      <View style={{ width: '100%', maxWidth: 460, alignSelf: 'center', aspectRatio: W / H }} accessible accessibilityLabel={t('anim.a11y')}>
+        <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+          <Rect x={0} y={0} width={W} height={H} fill={pal.floor} />
+          <StaticLayer prims={stat.under} />
+          {layer(L_FLOOR)}
+          {layer(L_UNDER)}
+          <StaticLayer prims={stat.table} />
+          {layer(L_BEHIND_NET)}
+          <StaticLayer prims={stat.net} />
+          {layer(L_FRONT)}
+          {scene.labels.map((l, i) => (
+            <SvgText key={i} x={l.x} y={l.y} fontSize={13} fontWeight="bold" fill={l.color} textAnchor="middle">
+              {l.text}
+            </SvgText>
+          ))}
+        </Svg>
+        {slowNow && (
+          <View
+            pointerEvents="none"
+            style={{ position: 'absolute', top: 8, alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: '#000000AA' }}
+          >
+            <Txt v="caption" bold color="#FACC15">
+              {t('anim.slowBadge')}
+            </Txt>
+          </View>
+        )}
+      </View>
+
+      {/* Controls and what is happening now */}
+      <View style={{ paddingHorizontal: space.md, paddingVertical: space.sm, backgroundColor: colors.surface, gap: space.sm }}>
+        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+          <Pressable
+            onPress={() => setPlaying((p) => !p)}
+            accessibilityRole="button"
+            accessibilityLabel={playing ? t('anim.pause') : t('anim.play')}
+            hitSlop={8}
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon name={playing ? 'pause' : 'play'} size={18} color={colors.onAccent} />
+          </Pressable>
+          <Pressable
+            onPress={() => setTime(START)}
+            accessibilityRole="button"
+            accessibilityLabel={t('anim.restart')}
+            hitSlop={8}
+            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}
+          >
+            <Icon name="undo" size={18} color={colors.text} />
+          </Pressable>
+          <Chip label="×0.5" active={half} onPress={() => setHalf((s) => !s)} />
+          <Chip label={t('anim.slowHit')} active={slowHit} onPress={() => setSlowHit((s) => !s)} />
+        </Row>
+        <Txt v="body" bold numberOfLines={2}>
+          {captionText(scene.frame.caption)}
         </Txt>
-      </Row>
+      </View>
+
+      <DrillSteps spec={spec} />
     </View>
   );
 }
 
-function Player({ p, X, Y, color, label }: { p: PlayerFrame; X: (u: number) => number; Y: (v: number) => number; color: string; label: string }) {
-  const lift = p.hop * 5;
-  const r = 4.5 * (1 + p.swing * 0.45);
+/** Step-by-step explanation and stroke tips, built from the drill's spec. */
+const DrillSteps = memo(function DrillSteps({ spec }: { spec: AnimSpec }) {
+  const { colors } = useTheme();
+  const steps = useMemo(() => stepsFor(spec), [spec]);
+  const kinds = useMemo(() => myKinds(spec).slice(0, 3), [spec]);
   return (
-    <G>
-      <Ellipse cx={X(p.x)} cy={Y(p.y) + 3} rx={10} ry={4} fill="#000000" opacity={0.2} />
-      <Line x1={X(p.x)} y1={Y(p.y) - lift} x2={X(p.px)} y2={Y(p.py) - lift} stroke={color} strokeWidth={3} strokeLinecap="round" />
-      <Circle cx={X(p.x)} cy={Y(p.y) - lift} r={10} fill={color} stroke="#FFFFFF" strokeWidth={1.5} />
-      {!!label && (
-      <SvgText x={X(p.x)} y={Y(p.y) - lift + 3.5} fontSize={9} fontWeight="bold" fill="#FFFFFF" textAnchor="middle">
-        {label}
-      </SvgText>
+    <View style={{ padding: space.md, gap: space.sm, backgroundColor: colors.surface, borderTopWidth: 1, borderTopColor: colors.border }}>
+      <Txt v="bodyLg" bold>
+        {t('anim.steps')}
+      </Txt>
+      {steps.map((s, i) => (
+        <Row key={i} gap={space.sm} style={{ alignItems: 'flex-start' }}>
+          <View
+            style={{
+              width: 22,
+              height: 22,
+              borderRadius: 11,
+              alignItems: 'center',
+              justifyContent: 'center',
+              backgroundColor: s.type === 'shot' && s.who === 'opp' ? colors.surface2 : colors.accent,
+            }}
+          >
+            <Txt v="caption" bold color={s.type === 'shot' && s.who === 'opp' ? colors.text : colors.onAccent}>
+              {i + 1}
+            </Txt>
+          </View>
+          <Txt v="body" style={{ flex: 1 }}>
+            {stepText(s)}
+          </Txt>
+        </Row>
+      ))}
+      {!spec.moves?.length && (
+        <Txt v="caption" color={colors.textDim}>
+          {t(spec.loop ? 'anim.loop' : 'anim.point')}
+        </Txt>
       )}
-      <Circle cx={X(p.px)} cy={Y(p.py) - lift} r={r} fill="#DC2626" stroke="#111827" strokeWidth={1.2} />
-    </G>
+      <Txt v="bodyLg" bold style={{ marginTop: space.sm }}>
+        {t('anim.how')}
+      </Txt>
+      {(spec.moves?.length ? ['footwork'] : kinds).map((k) => (
+        <Txt key={k} v="body" color={colors.textDim}>
+          {t(`anim.tip.${k}` as TKey)}
+        </Txt>
+      ))}
+    </View>
   );
+});
+
+function strokeName(s: 'fh' | 'bh' | 'either') {
+  return s === 'either' ? t('anim.either') : t(s === 'fh' ? 'anim.fh' : 'anim.bh');
 }
 
-function zoneDepth(d: Depth) {
-  return d === 'short' ? 0.3 : d === 'half' ? 0.17 : 0.07;
+export function stepText(s: Step): string {
+  if (s.type === 'move') {
+    const parts: string[] = [];
+    if (s.hop) parts.push(t('anim.mv.hop'));
+    else {
+      parts.push(s.dirs.map((d) => t(`anim.mv.${d}` as TKey)).join(' / '));
+      if (s.depth) parts.push(t(`anim.mv.${s.depth}` as TKey));
+    }
+    if (s.stroke) parts.push(t('anim.mv.shadow', { stroke: s.stroke === 'auto' ? t('anim.either') : strokeName(s.stroke) }));
+    return parts.join(' · ');
+  }
+  const who = s.who === 'me' ? t('anim.me') : t('anim.opp');
+  const kind = s.kinds.map((k) => t(`anim.k.${k}` as TKey)).join(' / ');
+  const head = s.kinds.length === 1 && s.kinds[0] === 'serve' ? `${who} · ${kind}` : `${who} · ${strokeName(s.stroke)} · ${kind}`;
+  const depth = s.depths.length ? ` (${s.depths.map((d) => t(`anim.d.${d}` as TKey)).join(' / ')})` : '';
+  const target = s.targets.map((x) => t(`anim.tgt.${x}` as TKey)).join(' / ');
+  const order = s.order ? ` – ${t(`anim.order.${s.order}` as TKey)}` : '';
+  return `${head}${depth} ${t('anim.arrow')} ${target}${order}`;
 }
 
 function captionText(c: Caption | null): string {

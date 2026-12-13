@@ -28,13 +28,15 @@ describe('drill animations', () => {
     const frames = sample(spec);
     let prev: (typeof frames)[number]['f'] | null = null;
     for (const { f } of frames) {
-      for (const v of [f.me.x, f.me.y, f.me.px, f.me.py]) expect(Number.isFinite(v)).toBe(true);
+      for (const v of [f.me.x, f.me.y]) expect(Number.isFinite(v)).toBe(true);
       expect(f.me.y).toBeLessThan(0.5); // never crosses the net
       expect(f.me.x).toBeGreaterThan(-0.3);
       expect(f.me.x).toBeLessThan(1.3);
       if (f.opp) expect(f.opp.y).toBeGreaterThan(0.5);
       if (f.ball) {
-        expect(f.ball.h).toBeGreaterThanOrEqual(0);
+        // Never through the table top; below it only off the table (chops, lobs far back).
+        const overTable = f.ball.x >= 0 && f.ball.x <= 1 && f.ball.y >= 0 && f.ball.y <= 1;
+        expect(f.ball.h).toBeGreaterThanOrEqual(overTable ? -1e-9 : -0.6);
         expect(f.ball.x).toBeGreaterThan(-0.5);
         expect(f.ball.x).toBeLessThan(1.5);
         expect(f.ball.y).toBeGreaterThan(-0.5);
@@ -69,10 +71,13 @@ describe('drill animations', () => {
     expect(f.path[2].y).toBeGreaterThan(0.5);
   });
 
-  it('the point pauses and restarts in non-looping drills', () => {
+  it('the point pauses, the server tosses, and the point restarts', () => {
     const spec = ANIM_SPECS.sv_third;
     const C = cycleLength(spec);
-    expect(frameAt(spec, C - 0.2).ball).toBeNull();
+    expect(frameAt(spec, C - 1.1).ball).toBeNull();
+    const toss = frameAt(spec, C - 0.4);
+    expect(toss.toss).toBe(true);
+    expect(toss.ball!.h).toBeGreaterThan(0.2);
     expect(frameAt(spec, C + 0.1).caption?.kind).toBe('serve');
   });
 
