@@ -243,9 +243,9 @@ export function Gap({ h = space.lg }: { h?: number }) {
 }
 
 /** Small spaced label above a title or a block. */
-export function Eyebrow({ children, color }: { children: ReactNode; color?: string }) {
+export function Eyebrow({ children }: { children: ReactNode; color?: string }) {
   return (
-    <Txt v="eyebrow" color={color}>
+    <Txt v="eyebrow">
       {children}
     </Txt>
   );
@@ -420,8 +420,8 @@ export function ListItem({
 }) {
   const { colors } = useTheme();
   const content = (
-    <Row style={{ paddingVertical: space.md, minHeight: 60 }}>
-      {icon && <IconTile name={icon} size={36} color={danger ? colors.danger : iconColor ?? colors.textDim} />}
+    <Row style={{ paddingVertical: space.md, minHeight: 56 }} gap={space.lg}>
+      {icon && <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={2} />}
       <View style={{ flex: 1 }}>
         <Txt color={danger ? colors.danger : undefined} bold>
           {title}
@@ -451,7 +451,7 @@ export function ListGroup({ children }: { children: ReactNode }) {
     <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, paddingHorizontal: space.lg, paddingVertical: space.xs }}>
       {items.map((c, i) => (
         <View key={i}>
-          {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border, marginStart: 48 }} />}
+          {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
           {c}
         </View>
       ))}

@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Chip, Empty, Header, IconTile, ListGroup, Num, Row, Screen, Section, Stat, Txt } from '@/components/ui';
+import { Card, Chip, Empty, Header, ListGroup, ListItem, Num, Row, Screen, Section, Stat, Txt } from '@/components/ui';
 import { Medal } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BarChart, CategoryBars, LineChart } from '@/components/charts';
@@ -38,7 +38,7 @@ export default function Progress() {
 
   return (
     <Screen>
-      <Header eyebrow={t('prog.thisWeek')} title={t('prog.title')} />
+      <Header title={t('prog.title')} />
 
       {/* Scoreboard */}
       <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: space.lg }}>
@@ -53,7 +53,7 @@ export default function Progress() {
         <Card style={{ flex: 1 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Num size={40}>{streak}</Num>
-            <IconTile name="flame" color={streak ? colors.accent : colors.textFaint} size={36} />
+            <Icon name="flame" size={22} color={streak ? colors.accent : colors.textFaint} />
           </Row>
           <Txt v="caption" dim>
             {t('prog.streak')}
@@ -62,7 +62,7 @@ export default function Progress() {
         <Card style={{ flex: 1 }}>
           <Row style={{ justifyContent: 'space-between' }}>
             <Num size={40}>{longest}</Num>
-            <IconTile name="trophy" color={colors.gold} size={36} />
+            <Icon name="trophy" size={22} color={colors.textDim} />
           </Row>
           <Txt v="caption" dim>
             {t('prog.longest')}
@@ -71,22 +71,11 @@ export default function Progress() {
       </Row>
 
       {advanced ? <AdvancedStats /> : (
-        <Card tone="inverse" style={{ marginTop: space.xxl }} onPress={() => requireFeature('advancedStats')}>
-          <Row style={{ alignItems: 'flex-start' }}>
-            <View style={{ flex: 1, gap: 4 }}>
-              <Txt v="eyebrow" color={colors.accent}>
-                PREMIUM
-              </Txt>
-              <Txt v="title" color={colors.onInverse}>
-                {t('prog.advancedTitle')}
-              </Txt>
-              <Txt color={colors.onInverse} style={{ opacity: 0.7 }}>
-                {t('prog.advancedBody')}
-              </Txt>
-            </View>
-            <IconTile name="chart" color={colors.accent} solid />
-          </Row>
-        </Card>
+        <View style={{ marginTop: space.xl }}>
+          <ListGroup>
+            <ListItem title={t('prog.advancedTitle')} subtitle={t('prog.advancedBody')} onPress={() => requireFeature('advancedStats')} right={<Icon name="lock" size={16} color={colors.textFaint} />} />
+          </ListGroup>
+        </View>
       )}
 
       <Section title={t('prog.badges')} action={<Num size={20} color={colors.textDim}>{`${data.badges.length}/${BADGES.length}`}</Num>}>

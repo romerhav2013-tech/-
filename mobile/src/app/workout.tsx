@@ -4,7 +4,6 @@ import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Icon } from '@/components/Icon';
-import Svg, { Defs, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { Button, Num, Row, Txt, useHaptic } from '@/components/ui';
 import { Ring } from '@/components/brand';
 import {
@@ -206,16 +205,6 @@ export default function Workout() {
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
-      {/* Phase glow: the room lights up orange while you work, blue while you rest */}
-      <Svg pointerEvents="none" style={{ position: 'absolute', top: 0, left: 0, right: 0, height: height * 0.7 }} width="100%" height={height * 0.7}>
-        <Defs>
-          <RadialGradient id="phase" cx="50%" cy="38%" rx="70%" ry="55%">
-            <Stop offset="0" stopColor={phaseColor} stopOpacity={paused ? 0.05 : 0.2} />
-            <Stop offset="1" stopColor={phaseColor} stopOpacity={0} />
-          </RadialGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill="url(#phase)" />
-      </Svg>
 
       {/* Top bar */}
       <Row style={{ paddingHorizontal: space.lg, paddingTop: space.sm, justifyContent: 'space-between' }}>

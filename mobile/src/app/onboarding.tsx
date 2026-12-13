@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Eyebrow, Gap, IconTile, Input, Num, Row, Screen, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Gap, Input, Num, Row, Screen, Txt } from '@/components/ui';
 import { TableArt } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
@@ -96,15 +96,9 @@ export default function Onboarding() {
             </View>
           </View>
           <View style={{ gap: space.md }}>
-            {(
-              [
-                ['target', colors.accent, t('onb.point1')],
-                ['sparkles', colors.court, t('onb.point2')],
-                ['chart', colors.success, t('onb.point3')],
-              ] as const
-            ).map(([icon, color, text]) => (
-              <Row key={text}>
-                <IconTile name={icon} color={color} size={38} />
+            {[t('onb.point1'), t('onb.point2'), t('onb.point3')].map((text) => (
+              <Row key={text} gap={space.sm}>
+                <Icon name="check" size={18} color={colors.accent} strokeWidth={2.6} />
                 <Txt style={{ flex: 1 }}>{text}</Txt>
               </Row>
             ))}

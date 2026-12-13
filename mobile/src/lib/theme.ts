@@ -88,7 +88,7 @@ export const font = {
 
 /** The type scale. Each entry is a complete text style. */
 export const type: Record<'eyebrow' | 'caption' | 'body' | 'bodyLg' | 'title' | 'h1' | 'hero' | 'display', TextStyle> = {
-  eyebrow: { fontFamily: fonts.bold, fontSize: 12, letterSpacing: 0.4, lineHeight: 16 },
+  eyebrow: { fontFamily: fonts.medium, fontSize: 13, lineHeight: 18 },
   caption: { fontFamily: fonts.medium, fontSize: font.caption, lineHeight: 18 },
   body: { fontFamily: fonts.regular, fontSize: font.body, lineHeight: 24 },
   bodyLg: { fontFamily: fonts.medium, fontSize: font.bodyLg, lineHeight: 26 },

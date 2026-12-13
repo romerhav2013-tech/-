@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert, Platform, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { PurchasesPackage } from 'react-native-purchases';
 import { Button, Card, Gap, ModalHeader, Pill, Row, Screen, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
-import { Medal, TableArt } from '@/components/brand';
+import { Medal } from '@/components/brand';
 import { annualSavingsPct, COMPARISON, PRICING } from '@/domain/paywall';
 import type { PremiumFeature } from '@/domain/types';
 import { t, type TKey } from '@/lib/i18n';
@@ -115,10 +115,6 @@ export default function Paywall() {
   return (
     <Screen edges={['top', 'bottom']}>
       <ModalHeader onClose={close} />
-      <TableArt height={120} />
-      <Txt v="eyebrow" color={colors.gold} style={{ marginTop: space.sm }}>
-        TT COACH PREMIUM
-      </Txt>
       <Txt v="h1" style={{ marginTop: 2 }}>
         {t('pw.headline')}
       </Txt>
@@ -126,33 +122,17 @@ export default function Paywall() {
         {featureLine ? t(featureLine) : t('pw.sub')}
       </Txt>
 
-      {/* Comparison */}
-      <Card style={{ marginTop: space.xl, paddingVertical: space.md }}>
-        {/* the Premium column sits on a tinted band */}
-        <View pointerEvents="none" style={{ position: 'absolute', top: 6, bottom: 6, left: space.lg, right: space.lg, flexDirection: 'row' }}>
-          <View style={{ flex: 1 }} />
-          <View style={{ width: 72 }} />
-          <View style={{ width: 72, borderRadius: radius.md, backgroundColor: colors.accent + '1A' }} />
-        </View>
-        <Row style={{ paddingBottom: space.sm }}>
-          <View style={{ flex: 1 }} />
-          <Txt v="caption" dim bold style={{ width: 72, textAlign: 'center' }}>
-            {t('pw.free')}
-          </Txt>
-          <Txt v="caption" bold color={colors.accent} style={{ width: 72, textAlign: 'center' }}>
-            {t('pw.premium')}
-          </Txt>
-        </Row>
-        {COMPARISON.map((row) => (
-          <Row key={row.key} style={{ paddingVertical: 9, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.surface3 }}>
-            <Txt style={{ flex: 1 }} bold={row.feature === feature}>
-              {t(`cmp.${row.key}` as TKey)}
+      {/* What you get: four lines, not a feature matrix */}
+      <View style={{ marginTop: space.xl, gap: space.md }}>
+        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k) => (
+          <Row key={k} style={{ alignItems: 'flex-start' }}>
+            <Icon name="check" size={20} color={colors.accent} strokeWidth={2.6} />
+            <Txt v="bodyLg" style={{ flex: 1 }}>
+              {t(`pw.benefit.${k}` as TKey)}
             </Txt>
-            <Cell v={row.free} />
-            <Cell v={row.premium} accent />
           </Row>
         ))}
-      </Card>
+      </View>
 
       {/* Plans */}
       <View style={{ marginTop: space.xl, gap: space.md }}>
@@ -220,21 +200,6 @@ function errorKey(e: unknown): TKey {
   if (m === 'consent_required') return 'pw.needConsent';
   if (m === 'not_configured') return 'pw.notConfigured';
   return 'pw.errorBody';
-}
-
-function Cell({ v, accent }: { v: string | boolean; accent?: boolean }) {
-  const { colors } = useTheme();
-  return (
-    <View style={{ width: 72, alignItems: 'center' }}>
-      {typeof v === 'boolean' ? (
-        v ? <Icon name="check" size={20} color={accent ? colors.accent : colors.success} strokeWidth={2.5} /> : <Icon name="minus" size={18} color={colors.textDim} />
-      ) : (
-        <Txt v="caption" bold color={accent ? colors.accent : undefined} center>
-          {t(v as TKey)}
-        </Txt>
-      )}
-    </View>
-  );
 }
 
 function PlanOption({

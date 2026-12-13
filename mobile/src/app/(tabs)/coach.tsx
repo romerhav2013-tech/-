@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Image, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Button, Card, Chip, Eyebrow, Gap, Header, IconTile, ListGroup, ListItem, Num, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Gap, Header, ListGroup, ListItem, Num, Pill, Row, Screen, Section, Txt } from '@/components/ui';
 import { Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { L, t, type TKey } from '@/lib/i18n';
@@ -125,7 +125,7 @@ export default function AiCoach() {
 
   return (
     <Screen>
-      <Header eyebrow={unlocked ? t('ai.eyebrow') : t('ai.eyebrowLocked')} title={t('ai.title')} />
+      <Header title={t('ai.title')} />
       <Txt dim style={{ marginTop: -space.sm }}>
         {t('ai.sub')}
       </Txt>
@@ -136,7 +136,7 @@ export default function AiCoach() {
         </Card>
       )}
 
-      <Section eyebrow={t('ai.stepN', { n: 1 })} title={t('ai.step1')}>
+      <Section title={t('ai.step1')}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8 }}>
           {STROKES.map((s) => (
             <Chip key={s} label={t(`stroke.${s}` as TKey)} active={stroke === s} onPress={() => setStroke(s)} />
@@ -144,12 +144,12 @@ export default function AiCoach() {
         </ScrollView>
       </Section>
 
-      <Section eyebrow={t('ai.stepN', { n: 2 })} title={t('ai.step2')}>
+      <Section title={t('ai.step2')}>
         <Card>
-          {([['video', t('ai.tip1')], ['user', t('ai.tip2')], ['refresh', t('ai.tip3')]] as const).map(([icon, tip]) => (
-            <Row key={tip} style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
-              <IconTile name={icon} size={32} color={colors.court} />
-              <Txt style={{ flex: 1, marginTop: 4 }}>{tip}</Txt>
+          {[t('ai.tip1'), t('ai.tip2'), t('ai.tip3')].map((tip) => (
+            <Row key={tip} gap={space.sm} style={{ alignItems: 'flex-start', marginBottom: space.sm }}>
+              <Txt dim>•</Txt>
+              <Txt style={{ flex: 1 }}>{tip}</Txt>
             </Row>
           ))}
           <Gap h={space.sm} />
@@ -161,7 +161,7 @@ export default function AiCoach() {
       </Section>
 
       {clip && (
-        <Section eyebrow={t('ai.stepN', { n: 3 })} title={t('ai.step3')}>
+        <Section title={t('ai.step3')}>
           {busy === 'frames' ? (
             <Txt dim>{t('ai.extracting')}</Txt>
           ) : (

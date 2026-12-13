@@ -88,12 +88,12 @@ export default function Profile() {
       <Section title={t('prof.subscription')}>
         <ListGroup>
           {!isPremium ? (
-            <ListItem title={t('prof.upgrade')} iconColor={colors.gold} subtitle={t('prof.upgradeSub')} icon="star" onPress={() => router.push('/paywall')} />
+            <ListItem title={t('prof.upgrade')} icon="star" onPress={() => router.push('/paywall')} />
           ) : (
-            <ListItem title={t('prof.manage')} iconColor={colors.gold} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
+            <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
           )}
           <ListItem
-            title={t('pw.restore')} iconColor={colors.court}
+            title={t('pw.restore')}
             icon="refresh"
             onPress={async () => {
               try {
@@ -110,20 +110,20 @@ export default function Profile() {
       <Section title={t('prof.coaching')}>
         <ListGroup>
           <ListItem
-            title={t('prof.coachMode')} iconColor={colors.accent}
-            subtitle={isCoach ? t('prof.coachModeSub') : t('prof.coachModeLocked')}
+            title={t('prof.coachMode')}
+            subtitle={isCoach ? undefined : t('prof.coachModeLocked')}
             icon="users"
             onPress={() => requireFeature('coachMode') && router.push('/coach-mode')}
           />
-          <ListItem title={t('prof.joinCoach')} iconColor={colors.success} subtitle={t('prof.joinCoachSub')} icon="plus" onPress={() => router.push('/join-coach')} />
-          <ListItem title={t('prof.programs')} iconColor={colors.court} icon="calendar" onPress={() => router.push('/programs')} />
+          <ListItem title={t('prof.joinCoach')} icon="plus" onPress={() => router.push('/join-coach')} />
+          <ListItem title={t('prof.programs')} icon="calendar" onPress={() => router.push('/programs')} />
         </ListGroup>
       </Section>
 
       <Section title={t('prof.app')}>
         <ListGroup>
-          <ListItem title={t('set.title')} iconColor={colors.textDim} icon="settings" onPress={() => router.push('/settings')} />
-          <ListItem title={t('week.title')} iconColor={colors.success} icon="chart" onPress={() => router.push('/weekly')} />
+          <ListItem title={t('set.title')} icon="settings" onPress={() => router.push('/settings')} />
+          <ListItem title={t('week.title')} icon="chart" onPress={() => router.push('/weekly')} />
           <ListItem title={t('legal.terms')} icon="info" onPress={() => router.push('/legal/terms')} />
           <ListItem title={t('legal.privacy')} icon="shield" onPress={() => router.push('/legal/privacy')} />
         </ListGroup>

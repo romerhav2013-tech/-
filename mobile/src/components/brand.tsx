@@ -25,17 +25,12 @@ export function TableArt({ height = 170, width = 360, flight = true }: { height?
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ maxWidth: width * 2, alignSelf: 'center' }}>
       <Defs>
-        <RadialGradient id="spot" cx="50%" cy="55%" rx="55%" ry="60%">
-          <Stop offset="0" stopColor={colors.accent} stopOpacity={isDark ? 0.22 : 0.14} />
-          <Stop offset="1" stopColor={colors.accent} stopOpacity={0} />
-        </RadialGradient>
         <RadialGradient id="ball" cx="38%" cy="35%" r="70%">
           <Stop offset="0" stopColor="#FFD2B0" />
           <Stop offset="0.45" stopColor={colors.accent} />
           <Stop offset="1" stopColor="#C2410C" />
         </RadialGradient>
       </Defs>
-      <Ellipse cx={180} cy={120} rx={190} ry={100} fill="url(#spot)" />
       {/* floor shadow */}
       <Ellipse cx={180} cy={190} rx={150} ry={9} fill="#000" opacity={isDark ? 0.5 : 0.12} />
       {/* table body edge */}
@@ -59,7 +54,6 @@ export function TableArt({ height = 170, width = 360, flight = true }: { height?
           {/* the ball's path: from the far side, a bounce on our half, up towards the racket */}
           <Path d="M150 70 Q 190 20 214 138 Q 228 92 268 48" stroke={colors.accent} strokeWidth={2.4} fill="none" strokeDasharray="1 7" strokeLinecap="round" opacity={0.9} />
           <Ellipse cx={214} cy={140} rx={9} ry={2.4} fill={colors.accent} opacity={0.35} />
-          <Circle cx={268} cy={48} r={14} fill={colors.accent} opacity={0.18} />
           <Circle cx={268} cy={48} r={8} fill="url(#ball)" />
         </>
       )}

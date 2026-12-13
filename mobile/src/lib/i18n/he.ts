@@ -86,7 +86,7 @@ export const he = {
   'home.morning': 'בוקר טוב',
   'home.afternoon': 'צהריים טובים',
   'home.evening': 'ערב טוב',
-  'home.readyTitle': 'יאללה לשולחן',
+  'home.readyTitle': 'האימון של היום',
   'home.doneToday': 'עשית את שלך היום',
   'home.streak': 'רצף של {{n}} ימים',
   'home.streakSafe': 'הרצף שמור להיום',
@@ -113,6 +113,8 @@ export const he = {
   'home.thisWeek': 'השבוע',
   'home.minUnit': 'דק׳',
   'home.drillsUnit': 'תרגילים',
+  'home.whatsInside': 'מה באימון',
+  'home.whatsInsideAdapted': 'מה באימון · הותאם לך ({{n}})',
 
   // adaptive explanations
   'adapt.progress': '{{drill}}: {{pct}}% הצלחה — עוברים ל{{to}}',
@@ -337,6 +339,10 @@ export const he = {
   'pw.alreadyCoach': 'יש לך מנוי מאמן',
   'pw.alreadyBody': 'הכול פתוח בשבילך. אלה הדברים שהמנוי כולל:',
   'pw.termsNoTrial': '{{price}}. אפשר לבטל בכל עת בהגדרות החנות, לפחות 24 שעות לפני תום התקופה.',
+  'pw.benefit.adaptive': 'האימון הבא מתעדכן לפי התוצאות שלך',
+  'pw.benefit.drills': '150+ תרגילים עם הדגמה',
+  'pw.benefit.programs': 'תוכניות של 4–12 שבועות',
+  'pw.benefit.ai': 'מאמן AI שמנתח סרטון של המכה',
 
   // comparison table
   'cmp.drills': 'תרגילים',
@@ -356,9 +362,9 @@ export const he = {
   // AI coach
   'ai.title': 'מאמן AI',
   'ai.sub': 'מכה אחת, משוב על עמידה, אחיזה ותנועת יד.',
-  'ai.step1': 'איזו מכה?',
-  'ai.step2': 'צלמו 3–10 שניות',
-  'ai.step3': 'ניתוח',
+  'ai.step1': '1. איזו מכה?',
+  'ai.step2': '2. צלמו 3–10 שניות',
+  'ai.step3': '3. ניתוח',
   'ai.tip1': 'הניחו את הטלפון מהצד, בגובה המותניים, 2–3 מטר מכם.',
   'ai.tip2': 'שכל הגוף והמחבט ייראו בפריים, באור טוב.',
   'ai.tip3': 'בצעו את המכה 2–3 פעמים ברצף.',
