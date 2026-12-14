@@ -14,15 +14,25 @@ import {
 } from '@/lib/purchases';
 import { callFunction, supabase } from '@/lib/supabase';
 import { DEMO } from '@/lib/config';
+import { FRIENDS, isFriendCode } from '@/lib/friendCodes';
 import { KEYS, loadJSON, saveJSON } from '@/lib/storage';
 import { useApp } from './AppState';
 import { useAuth } from './Auth';
 
 
-// Demo build only. The env check is inlined at build time, so in normal builds this
-// require is removed before bundling and the premium catalog never ships in the app.
-const DEMO_DRILLS: Drill[] =
-  process.env.EXPO_PUBLIC_DEMO === '1' ? (require('../../supabase/seed/drills.premium.json') as Drill[]) : [];
+// Demo and friends builds only. The env checks are inlined at build time, so in store
+// builds this require is removed before bundling and the premium catalog never ships.
+const BUNDLED_DRILLS: Drill[] =
+  process.env.EXPO_PUBLIC_DEMO === '1' || process.env.EXPO_PUBLIC_FRIENDS === '1'
+    ? (require('../../supabase/seed/drills.premium.json') as Drill[])
+    : [];
+// Without a server, the locked rows of the library come from the bundled drills.
+const BUNDLED_TEASERS: DrillTeaser[] = BUNDLED_DRILLS.map((d) => ({
+  id: d.id,
+  category: d.category,
+  level: d.level,
+  name: d.name,
+}));
 
 /**
  * Subscription state (RevenueCat) + the drill catalog the user can access.
@@ -118,8 +128,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   const entitlements = useMemo<Entitlement[]>(() => {
     if (DEMO || (__DEV__ && settings.devPremium)) return ['premium', 'coach'];
-    return [...new Set([...entitlementsFrom(info), ...serverEnts])];
-  }, [info, serverEnts, settings.devPremium]);
+    const friend: Entitlement[] = FRIENDS && settings.friendCode && isFriendCode(settings.friendCode) ? ['premium'] : [];
+    return [...new Set([...entitlementsFrom(info), ...serverEnts, ...friend])];
+  }, [info, serverEnts, settings.devPremium, settings.friendCode]);
 
   const has = useCallback((f: PremiumFeature) => hasFeature(entitlements, f), [entitlements]);
   const requireFeature = useCallback(
@@ -154,14 +165,15 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     (async () => {
-      setTeasers((await loadJSON<DrillTeaser[]>(KEYS.teasers)) ?? []);
+      const stored = await loadJSON<DrillTeaser[]>(KEYS.teasers);
+      setTeasers(stored?.length ? stored : BUNDLED_TEASERS);
       if (isPremium) setPremiumDrills((await loadJSON<Drill[]>(KEYS.premiumDrills)) ?? []);
       refreshCatalog().catch(() => {});
     })();
   }, [isPremium, refreshCatalog]);
 
   const catalog = useMemo(
-    () => buildCatalog(DEMO_DRILLS.length ? DEMO_DRILLS : isPremium ? premiumDrills : []),
+    () => buildCatalog(!isPremium ? [] : BUNDLED_DRILLS.length ? BUNDLED_DRILLS : premiumDrills),
     [isPremium, premiumDrills],
   );
   const teaserMap = useMemo(() => new Map(teasers.map((t) => [t.id, t])), [teasers]);

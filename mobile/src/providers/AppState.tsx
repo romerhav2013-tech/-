@@ -34,6 +34,8 @@ export interface Settings {
    * consent is verified by email and stored on the profile instead.
    */
   parentConsent: { name: string; at: string } | null;
+  /** Friends build only: the invite code that unlocked Premium on this device. */
+  friendCode: string | null;
 }
 
 export interface Data {
@@ -64,6 +66,7 @@ const defaultSettings = (): Settings => ({
   handedness: 'right',
   devPremium: false,
   parentConsent: null,
+  friendCode: null,
 });
 
 const defaultData = (): Data => ({

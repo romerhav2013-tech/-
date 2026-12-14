@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { PurchasesPackage } from 'react-native-purchases';
-import { Button, Card, Gap, ModalHeader, Notice, Row, Screen, TableLine, Txt, useHaptic } from '@/components/ui';
+import { Button, Card, Gap, Input, ModalHeader, Notice, Row, Screen, TableLine, Txt, useHaptic } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Medal } from '@/components/brand';
 import { annualSavingsPct, COMPARISON, PRICING } from '@/domain/paywall';
@@ -11,6 +11,8 @@ import { t, type TKey } from '@/lib/i18n';
 import { isCancelled } from '@/lib/purchases';
 import { hasPurchases } from '@/lib/config';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
+import { FRIENDS, isFriendCode, normalizeCode } from '@/lib/friendCodes';
+import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -134,10 +136,13 @@ export default function Paywall() {
       </Txt>
     );
 
+  // Friends build: no store, Premium opens with an invite code.
+  const friendsMode = FRIENDS && !storeReady;
+
   return (
     <Screen
       edges={['top', 'bottom']}
-      footer={
+      footer={friendsMode ? <FriendCodeEntry onUnlocked={() => setJustBought(true)} /> : 
         <View style={{ gap: space.sm }}>
           {notice && <Notice tone={notice.tone} title={notice.title} body={notice.body} />}
           {cta}
@@ -171,6 +176,20 @@ export default function Paywall() {
         ))}
       </View>
 
+      {friendsMode ? (
+        <Txt dim style={{ marginTop: space.xl }}>
+          {t('pw.code_body')}
+        </Txt>
+      ) : (
+        planSection()
+      )}
+      <Button title={t('pw.notNow')} variant="ghost" onPress={close} />
+    </Screen>
+  );
+
+  function planSection() {
+    return (
+      <>
       {/* Plans */}
       <View accessibilityRole="radiogroup" style={{ marginTop: space.xl, gap: space.sm }}>
         {feature !== 'coachMode' && (
@@ -193,8 +212,45 @@ export default function Paywall() {
         <Button title={t('legal.terms')} variant="ghost" size="md" onPress={() => router.push('/legal/terms')} />
         <Button title={t('legal.privacy')} variant="ghost" size="md" onPress={() => router.push('/legal/privacy')} />
       </Row>
-      <Button title={t('pw.notNow')} variant="ghost" onPress={close} />
-    </Screen>
+      </>
+    );
+  }
+}
+
+function FriendCodeEntry({ onUnlocked }: { onUnlocked: () => void }) {
+  const { updateSettings } = useApp();
+  const haptic = useHaptic();
+  const [code, setCode] = useState('');
+  const [wrong, setWrong] = useState(false);
+  const submit = () => {
+    if (!isFriendCode(code)) {
+      setWrong(true);
+      haptic('warning');
+      return;
+    }
+    updateSettings({ friendCode: normalizeCode(code) });
+    haptic('success');
+    onUnlocked();
+  };
+  return (
+    <View style={{ gap: space.sm }}>
+      <Input
+        label={t('pw.code_label')}
+        value={code}
+        onChangeText={(v) => {
+          setCode(v);
+          setWrong(false);
+        }}
+        placeholder="TT-XXXX-XXXX"
+        autoCapitalize="characters"
+        autoCorrect={false}
+        onSubmitEditing={submit}
+        returnKeyType="done"
+        style={{ fontFamily: fonts.numHeavy, fontSize: 20, letterSpacing: 2, writingDirection: 'ltr', textAlign: 'center' }}
+      />
+      {wrong && <Notice tone="error" body={t('pw.code_wrong')} />}
+      <Button title={t('pw.code_cta')} onPress={submit} disabled={normalizeCode(code).length < 8} />
+    </View>
   );
 }
 

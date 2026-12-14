@@ -335,6 +335,11 @@ export const en: Record<TKey, string> = {
   'pw.pro_activeTitle': 'Premium is active',
   'pw.pro_activeSub': 'Everything is unlocked.',
   'pw.pro_activeCoach': 'Coach plan: everything plus coach mode is unlocked.',
+  'pw.code_label': 'Invite code',
+  'pw.code_cta': 'Unlock Premium',
+  'pw.code_wrong': 'That code isn\'t recognized. Check the letters and try again.',
+  'pw.code_body': 'In this version Premium opens with a personal invite code. Get one from whoever sent you the app.',
+  'pw.pro_ctaCode': 'I have a code',
 
   'cmp.drills': 'Drills',
   'cmp.drillsFree': '10',

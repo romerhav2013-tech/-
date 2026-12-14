@@ -349,6 +349,11 @@ export const he = {
   'pw.pro_activeTitle': 'פרימיום פעיל',
   'pw.pro_activeSub': 'כל התכונות פתוחות.',
   'pw.pro_activeCoach': 'מנוי מאמן: כל התכונות ומצב מאמן פתוחים.',
+  'pw.code_label': 'קוד הזמנה',
+  'pw.code_cta': 'הפעלת פרימיום',
+  'pw.code_wrong': 'הקוד לא מוכר. כדאי לבדוק את האותיות ולנסות שוב.',
+  'pw.code_body': 'בגרסה הזו פרימיום נפתח עם קוד הזמנה אישי. קוד מקבלים ממי ששלח את האפליקציה.',
+  'pw.pro_ctaCode': 'יש לי קוד',
 
   // comparison table
   'cmp.drills': 'תרגילים',

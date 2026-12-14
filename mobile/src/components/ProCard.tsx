@@ -1,3 +1,4 @@
+import { FRIENDS } from '@/lib/friendCodes';
 import { View } from 'react-native';
 import { router } from 'expo-router';
 import { Card, Num, Row, Txt } from './ui';
@@ -28,7 +29,7 @@ export function ProCard() {
           <Txt dim>{isPremium ? (isCoach ? t('pw.pro_activeCoach') : t('pw.pro_activeSub')) : t('pw.pro_sub')}</Txt>
           {!isPremium && (
             <Txt bold color={colors.accent} style={{ marginTop: space.xs }}>
-              {t('pw.pro_cta')}
+              {t(FRIENDS ? 'pw.pro_ctaCode' : 'pw.pro_cta')}
             </Txt>
           )}
         </View>
