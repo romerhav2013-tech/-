@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Chip, Empty, Header, ListGroup, ListItem, Num, Row, Screen, Section, Stat, Txt } from '@/components/ui';
+import { Card, Chip, Empty, Figures, Header, ListGroup, ListItem, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { Medal } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BarChart, CategoryBars, LineChart } from '@/components/charts';
@@ -18,7 +18,7 @@ import {
 } from '@/domain/stats';
 import { L, t, type TKey } from '@/lib/i18n';
 import { shortDate, mmss } from '@/lib/format';
-import { radius, space, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -35,45 +35,40 @@ export default function Progress() {
   const longest = longestStreak(data.sessions);
   const history = visibleHistory(data.sessions, fullHistory, now);
   const hiddenCount = data.sessions.length - history.length;
+  const lastWeek = weekStats(data.sessions, new Date(now.getTime() - 7 * 86400000));
+  const vsLast = week.sessions - lastWeek.sessions;
 
   return (
     <Screen>
       <Header title={t('prog.title')} />
 
-      {/* Scoreboard */}
-      <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.lg, paddingVertical: space.lg }}>
-        <Stat value={week.sessions} label={t('prog.workouts')} />
-        <View style={{ width: 1, backgroundColor: colors.surface2 }} />
-        <Stat value={week.minutes} label={t('prog.minutes')} />
-        <View style={{ width: 1, backgroundColor: colors.surface2 }} />
-        <Stat value={week.pct !== null ? `${week.pct}%` : '—'} label={t('prog.success')} color={week.pct !== null ? colors.accent : undefined} />
+      {/* One hero figure: sessions this week, against last week */}
+      <View accessible accessibilityLabel={`${week.sessions} ${t('prog.workoutsThisWeek')}`}>
+        <Num size={104} style={{ lineHeight: 104 }}>
+          {week.sessions}
+        </Num>
+        <Txt v="bodyLg">{t('prog.workoutsThisWeek')}</Txt>
+        <Txt dim style={{ marginTop: 2 }}>
+          {vsLast === 0 ? t('prog.sameAsLastWeek') : t(vsLast > 0 ? 'prog.moreThanLastWeek' : 'prog.fewerThanLastWeek', { n: Math.abs(vsLast) })}
+        </Txt>
       </View>
 
-      <Row style={{ marginTop: space.sm }} gap={space.sm}>
-        <Card style={{ flex: 1 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Num size={40}>{streak}</Num>
-            <Icon name="flame" size={22} color={streak ? colors.accent : colors.textFaint} />
-          </Row>
-          <Txt v="caption" dim>
-            {t('prog.streak')}
-          </Txt>
-        </Card>
-        <Card style={{ flex: 1 }}>
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Num size={40}>{longest}</Num>
-            <Icon name="trophy" size={22} color={colors.textDim} />
-          </Row>
-          <Txt v="caption" dim>
-            {t('prog.longest')}
-          </Txt>
-        </Card>
-      </Row>
+      {/* Supporting figures, quiet */}
+      <View style={{ marginTop: space.xl }}>
+        <Figures
+          items={[
+            { value: week.minutes, label: t('prog.minutesThisWeek') },
+            { value: week.pct !== null ? `${week.pct}%` : '–', label: t('prog.success') },
+            { value: streak, label: t('prog.streak') },
+            { value: longest, label: t('prog.longest') },
+          ]}
+        />
+      </View>
 
       {advanced ? <AdvancedStats /> : (
         <View style={{ marginTop: space.xl }}>
           <ListGroup>
-            <ListItem title={t('prog.advancedTitle')} subtitle={t('prog.advancedBody')} onPress={() => requireFeature('advancedStats')} right={<Icon name="lock" size={16} color={colors.textFaint} />} />
+            <ListItem title={t('prog.advancedTitle')} subtitle={t('prog.advancedBody')} onPress={() => requireFeature('advancedStats')} right={<Icon name="lock" size={16} color={colors.textFaint} strokeWidth={1.8} />} />
           </ListGroup>
         </View>
       )}
@@ -104,7 +99,7 @@ export default function Progress() {
               const d = new Date(s.startedAt);
               return (
                 <Pressable key={s.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
-                  <Row style={{ paddingVertical: space.md }}>
+                  <Row style={{ paddingVertical: space.md, minHeight: 60 }} gap={space.lg}>
                     <View style={{ width: 36, alignItems: 'center' }}>
                       <Num size={24}>{d.getDate()}</Num>
                       <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 13 }}>
@@ -112,7 +107,7 @@ export default function Progress() {
                       </Txt>
                     </View>
                     <View style={{ flex: 1 }}>
-                      <Txt bold numberOfLines={1}>
+                      <Txt v="bodyLg" numberOfLines={1} style={{ fontSize: 16, lineHeight: 22 }}>
                         {L(s.planName)}
                       </Txt>
                       <Txt v="caption" dim>
@@ -120,7 +115,7 @@ export default function Progress() {
                       </Txt>
                     </View>
                     {tot.pct !== null ? (
-                      <Num size={22} color={colors.accent}>{`${tot.pct}%`}</Num>
+                      <Num size={22}>{`${tot.pct}%`}</Num>
                     ) : (
                       <Icon name="chevron" size={16} color={colors.textFaint} />
                     )}
@@ -131,12 +126,11 @@ export default function Progress() {
           </ListGroup>
         )}
         {!fullHistory && hiddenCount > 0 && (
-          <Card style={{ marginTop: space.md }} onPress={() => requireFeature('fullHistory')}>
-            <Row>
-              <Icon name="lock" color={colors.textDim} />
-              <Txt style={{ flex: 1 }}>{t('prog.olderHidden', { n: hiddenCount })}</Txt>
-            </Row>
-          </Card>
+          <View style={{ marginTop: space.md }}>
+            <ListGroup>
+              <ListItem title={t('prog.olderHidden', { n: hiddenCount })} subtitle={t('prog.olderHiddenSub')} onPress={() => requireFeature('fullHistory')} right={<Icon name="lock" size={16} color={colors.textFaint} strokeWidth={1.8} />} />
+            </ListGroup>
+          </View>
         )}
       </Section>
     </Screen>
@@ -155,7 +149,7 @@ function AdvancedStats() {
   const sw = strengthsAndWeaknesses(data.sessions, now);
   const month = monthComparison(data.sessions, now);
   const weeks = weeklyMinutes(data.sessions, now, 8);
-  const delta = (n: number | null, suffix = '') => (n === null ? '—' : `${n > 0 ? '+' : ''}${n}${suffix}`);
+  const delta = (n: number | null, suffix = '') => (n === null ? '-' : `${n > 0 ? '+' : ''}${n}${suffix}`);
 
   return (
     <>
@@ -191,13 +185,13 @@ function AdvancedStats() {
               <CategoryBars rows={sw.ranked.map((c) => ({ label: t(`cat.${c.category}` as TKey), pct: c.pct, attempts: c.attempts }))} />
               {sw.strengths[0] && (
                 <Row gap={8} style={{ marginTop: space.md }}>
-                  <Icon name="strength" size={18} color={colors.success} />
+                  <Icon name="strength" size={18} color={colors.textDim} strokeWidth={1.8} />
                   <Txt style={{ flex: 1 }}>{t('prog.strongest', { cat: t(`cat.${sw.strengths[0].category}` as TKey) })}</Txt>
                 </Row>
               )}
               {sw.weaknesses[0] && (
                 <Row gap={8} style={{ marginTop: 6 }}>
-                  <Icon name="target" size={18} color={colors.accent} />
+                  <Icon name="target" size={18} color={colors.textDim} strokeWidth={1.8} />
                   <Txt style={{ flex: 1 }}>{t('prog.weakest', { cat: t(`cat.${sw.weaknesses[0].category}` as TKey) })}</Txt>
                 </Row>
               )}
@@ -207,16 +201,14 @@ function AdvancedStats() {
       </Section>
 
       <Section title={t('prog.vsLastMonth')}>
-        <Card>
-          <Row>
-            <Stat value={delta(month.delta.sessions)} label={t('prog.workouts')} color={month.delta.sessions >= 0 ? colors.success : colors.danger} />
-            <Stat value={delta(month.delta.minutes)} label={t('prog.minutes')} color={month.delta.minutes >= 0 ? colors.success : colors.danger} />
-            <Stat value={delta(month.delta.pct, '%')} label={t('prog.success')} color={(month.delta.pct ?? 0) >= 0 ? colors.success : colors.danger} />
-          </Row>
-          <Txt v="caption" dim center style={{ marginTop: space.sm }}>
-            {t('prog.monthDetail', { a: month.current.sessions, b: month.previous.sessions })}
-          </Txt>
-        </Card>
+        <ListGroup>
+          <DeltaRow label={t('prog.workouts')} value={delta(month.delta.sessions)} />
+          <DeltaRow label={t('prog.minutes')} value={delta(month.delta.minutes)} />
+          <DeltaRow label={t('prog.success')} value={delta(month.delta.pct, '%')} />
+        </ListGroup>
+        <Txt v="caption" dim style={{ marginTop: space.sm }}>
+          {t('prog.monthDetail', { a: month.current.sessions, b: month.previous.sessions })}
+        </Txt>
       </Section>
 
       <Section title={t('prog.weeklyMinutes')}>
@@ -225,5 +217,15 @@ function AdvancedStats() {
         </Card>
       </Section>
     </>
+  );
+}
+
+/** "+3" next to its label; the sign stays on the left of the number in both directions. */
+function DeltaRow({ label, value }: { label: string; value: string }) {
+  return (
+    <Row style={{ justifyContent: 'space-between', minHeight: 52 }}>
+      <Txt>{label}</Txt>
+      <Num size={24}>{value}</Num>
+    </Row>
   );
 }

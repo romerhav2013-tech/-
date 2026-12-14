@@ -1,15 +1,17 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Gap, Input, ListGroup, ListItem, ModalHeader, Screen, Section, Txt } from '@/components/ui';
+import { Button, Gap, Header, Input, ListGroup, ListItem, ModalHeader, Notice, Screen, Section, Txt } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { supabase } from '@/lib/supabase';
-import { space } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/Auth';
 
 /** Athletes join a coach with a 6-character code; their workouts are then shared with the coach. */
 export default function JoinCoach() {
+  const { colors } = useTheme();
   const { user, ensureUser, cloudOk, configured } = useAuth();
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
   const [code, setCode] = useState('');
   const [name, setName] = useState('');
   const [busy, setBusy] = useState(false);
@@ -26,8 +28,9 @@ export default function JoinCoach() {
 
   async function join() {
     if (!cloudOk) return router.push('/consent');
-    if (!supabase) return Alert.alert(t('ai.err.not_configured'));
+    if (!supabase) return setResult({ ok: false, text: t('ai.err.not_configured') });
     setBusy(true);
+    setResult(null);
     try {
       const u = await ensureUser();
       if (name.trim()) await supabase.from('profiles').update({ display_name: name.trim().slice(0, 60) }).eq('id', u.id);
@@ -36,11 +39,11 @@ export default function JoinCoach() {
         const m = error.message;
         throw new Error(/limit/.test(m) ? 'join.errFull' : /invalid|expired/.test(m) ? 'join.errCode' : /inactive/.test(m) ? 'join.errInactive' : 'join.errGeneric');
       }
-      Alert.alert(t('join.okTitle'), t('join.okBody'));
+      setResult({ ok: true, text: t('join.okBody') });
       setCode('');
       load();
     } catch (e) {
-      Alert.alert(t('pw.errorTitle'), t((e instanceof Error ? e.message : 'join.errGeneric') as 'join.errGeneric'));
+      setResult({ ok: false, text: t((e instanceof Error ? e.message : 'join.errGeneric') as 'join.errGeneric') });
     } finally {
       setBusy(false);
     }
@@ -63,7 +66,8 @@ export default function JoinCoach() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ModalHeader title={t('join.title')} onClose={() => router.back()} />
+      <ModalHeader onClose={() => router.back()} />
+      <Header title={t('join.title')} />
       <Txt dim>{t('join.sub')}</Txt>
       <Gap />
       {!configured ? (
@@ -71,7 +75,9 @@ export default function JoinCoach() {
       ) : (
         <View style={{ gap: space.md }}>
           <Input label={t('join.name')} value={name} onChangeText={setName} maxLength={60} autoComplete="name" />
-          <Input label={t('join.code')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" maxLength={6} style={{ fontSize: 28, letterSpacing: 6, textAlign: 'center' }} />
+          <Input label={t('join.code')} value={code} onChangeText={(v) => setCode(v.toUpperCase())} autoCapitalize="characters" maxLength={6} style={{ fontSize: 28, letterSpacing: 6, textAlign: 'center', fontFamily: fonts.num }} />
+          {result && !result.ok && <Txt color={colors.danger}>{result.text}</Txt>}
+          {result?.ok && <Notice tone="success" title={t('join.okTitle')} body={result.text} />}
           <Button title={t('join.cta')} onPress={join} loading={busy} disabled={code.length !== 6 || !name.trim()} />
         </View>
       )}

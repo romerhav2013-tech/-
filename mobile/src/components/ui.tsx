@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { Fragment, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -15,7 +15,7 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native';
-import { SafeAreaView, type Edge } from 'react-native-safe-area-context';
+import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
 import { boldFamily, fonts, radius, space, type, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
@@ -23,8 +23,9 @@ import { isRTL, t } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
 
 /**
- * Shared building blocks ("Arena" design system). Surfaces are separated by tone, not outlines;
- * the accent is kept for the main action; controls give a physical press.
+ * Shared building blocks ("playing hall" design system, see .claude/skills/tt-design).
+ * Surfaces are separated by tone and hairlines; the table blue marks selection and progress;
+ * the ball orange is only for live moments; controls give a physical press.
  */
 
 /** Keeps text lines readable on tablets and wide browser windows. */
@@ -36,15 +37,19 @@ export function Screen({
   edges = ['top'],
   padded = true,
   style,
+  footer,
 }: {
   children: ReactNode;
   scroll?: boolean;
   edges?: Edge[];
   padded?: boolean;
   style?: StyleProp<ViewStyle>;
+  /** The screen's one main action, fixed in the thumb zone above the bottom inset. */
+  footer?: ReactNode;
 }) {
   const { colors } = useTheme();
-  const inner = padded ? { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: space.xxl * 2 } : undefined;
+  const insets = useSafeAreaInsets();
+  const inner = padded ? { paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: footer ? space.xl : space.xxl * 2 } : undefined;
   return (
     <SafeAreaView edges={edges} style={[{ flex: 1, backgroundColor: colors.bg }, style]}>
       {scroll ? (
@@ -57,6 +62,20 @@ export function Screen({
       ) : (
         <View style={[{ flex: 1 }, inner]}>{children}</View>
       )}
+      {footer ? (
+        <View
+          style={{
+            paddingHorizontal: space.lg,
+            paddingTop: space.md,
+            paddingBottom: edges.includes('bottom') ? space.md : Math.max(insets.bottom, space.md),
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: colors.border,
+            backgroundColor: colors.bg,
+          }}
+        >
+          <View style={READABLE}>{footer}</View>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
@@ -146,8 +165,10 @@ export function Button({
 }: {
   title: string;
   onPress?: () => void;
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'court';
-  size?: 'md' | 'lg';
+  /** primary = ink/chalk, court = table blue, live = the ball (workout only). */
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'court' | 'live';
+  /** xl: the workout controls (64 pt, read and hit from a step away). */
+  size?: 'md' | 'lg' | 'xl';
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -157,13 +178,14 @@ export function Button({
   const { colors } = useTheme();
   const haptic = useHaptic();
   const look = {
-    primary: { bg: colors.accent, edge: colors.accentEdge, fg: colors.onAccent },
-    court: { bg: colors.court, edge: colors.courtEdge, fg: '#FFFFFF' },
-    danger: { bg: colors.danger, edge: '#A3121F', fg: '#FFFFFF' },
+    primary: { bg: colors.cta, edge: colors.ctaEdge, fg: colors.onCta },
+    court: { bg: colors.accent, edge: colors.accentEdge, fg: colors.onAccent },
+    live: { bg: colors.live, edge: colors.liveEdge, fg: colors.onLive },
+    danger: { bg: colors.danger, edge: colors.dangerEdge, fg: colors.white },
     secondary: { bg: colors.surface2, edge: colors.surface3, fg: colors.text },
     ghost: { bg: 'transparent', edge: 'transparent', fg: colors.accent },
   }[variant];
-  const h = size === 'lg' ? 56 : 46;
+  const h = size === 'xl' ? 64 : size === 'lg' ? 56 : 46;
   const tactile = variant !== 'ghost';
   return (
     <Pressable
@@ -189,8 +211,8 @@ export function Button({
               <ActivityIndicator color={look.fg} />
             ) : (
               <>
-                {icon && <Icon name={icon} color={look.fg} size={size === 'lg' ? 20 : 18} strokeWidth={2.4} />}
-                <Text style={{ color: look.fg, fontSize: size === 'lg' ? 17 : 15, fontFamily: fonts.heavy, letterSpacing: 0.2 }}>{title}</Text>
+                {icon && <Icon name={icon} color={look.fg} size={size === 'md' ? 18 : 20} strokeWidth={2.2} />}
+                <Text maxFontSizeMultiplier={1.4} style={{ color: look.fg, fontSize: size === 'xl' ? 18 : size === 'lg' ? 17 : 15, fontFamily: fonts.semibold }}>{title}</Text>
               </>
             )}
           </View>
@@ -251,13 +273,22 @@ export function Eyebrow({ children }: { children: ReactNode; color?: string }) {
   );
 }
 
-/** Screen title block: optional eyebrow line, then a heavy title. */
+/** The table's white line: the app's one signature mark, under screen titles. */
+export function TableLine({ width = 40 }: { width?: number }) {
+  const { colors } = useTheme();
+  return <View style={{ width, height: 2, backgroundColor: colors.line, marginTop: space.sm }} />;
+}
+
+/** Screen title block: optional context line, the poster title, then the table line. */
 export function Header({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
   return (
-    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: space.lg }}>
-      <View style={{ flex: 1, gap: 2 }}>
+    <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: space.xl }}>
+      <View style={{ flex: 1 }}>
         {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
-        <Txt v="h1">{title}</Txt>
+        <Txt v="h1" numberOfLines={2}>
+          {title}
+        </Txt>
+        <TableLine />
       </View>
       {right}
     </Row>
@@ -294,7 +325,7 @@ export function LinkAction({ label, onPress }: { label: string; onPress: () => v
   );
 }
 
-/** Filter chip. Selected = inverted (light on dark), so orange stays reserved for actions. */
+/** Filter chip. Selected = inverted, so colour stays reserved for meaning. */
 export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress?: () => void; icon?: IconName }) {
   const { colors } = useTheme();
   return (
@@ -307,16 +338,16 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
         alignItems: 'center',
         gap: 6,
         paddingHorizontal: 14,
-        minHeight: 36,
-        borderRadius: radius.pill,
+        minHeight: 38,
+        borderRadius: radius.sm,
         backgroundColor: active ? colors.inverse : 'transparent',
-        borderWidth: 1.5,
+        borderWidth: 1,
         borderColor: active ? colors.inverse : colors.surface3,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {icon && <Icon name={icon} size={15} color={active ? colors.onInverse : colors.textDim} strokeWidth={2.4} />}
-      <Text style={{ color: active ? colors.onInverse : colors.text, fontFamily: fonts.bold, fontSize: 14 }}>{label}</Text>
+      {icon && <Icon name={icon} size={15} color={active ? colors.onInverse : colors.textDim} strokeWidth={2} />}
+      <Text style={{ color: active ? colors.onInverse : colors.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -336,7 +367,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             onPress={() => onChange(o.value)}
             style={{ flex: 1, minHeight: 40, borderRadius: radius.md - 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.inverse : 'transparent', paddingHorizontal: 6 }}
           >
-            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.heavy : fonts.bold, fontSize: 14, color: on ? colors.onInverse : colors.textDim }}>
+            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 14, color: on ? colors.onInverse : colors.textDim }}>
               {o.label}
             </Text>
           </Pressable>
@@ -346,8 +377,8 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
   );
 }
 
-/** Small square-ish tag (level, category, PRO). */
-export function Pill({ label, color, icon, solid }: { label: string; color?: string; icon?: IconName; solid?: boolean }) {
+/** Quiet status tag (a state, never decoration): neutral plate, text in its meaning colour. */
+export function Pill({ label, color, icon }: { label: string; color?: string; icon?: IconName; solid?: boolean }) {
   const { colors } = useTheme();
   const c = color ?? colors.textDim;
   return (
@@ -357,23 +388,24 @@ export function Pill({ label, color, icon, solid }: { label: string; color?: str
         alignItems: 'center',
         gap: 4,
         alignSelf: 'flex-start',
-        paddingHorizontal: 7,
-        paddingVertical: 2,
+        paddingHorizontal: 8,
+        paddingVertical: 3,
         borderRadius: radius.xs,
-        backgroundColor: solid ? c : c + '1F',
+        backgroundColor: colors.surface2,
       }}
     >
-      {icon && <Icon name={icon} size={11} color={solid ? '#fff' : c} strokeWidth={2.6} />}
-      <Text style={{ color: solid ? '#fff' : c, fontSize: 12, fontFamily: fonts.bold }}>{label}</Text>
+      {icon && <Icon name={icon} size={12} color={c} strokeWidth={2.2} />}
+      <Text style={{ color: c, fontSize: 12, lineHeight: 16, fontFamily: fonts.medium }}>{label}</Text>
     </View>
   );
 }
 
-export function ProgressBar({ value, color, height = 6 }: { value: number; color?: string; height?: number }) {
+/** Progress as the table's line: a thin rule that fills from the start side. */
+export function ProgressBar({ value, color, height = 4 }: { value: number; color?: string; height?: number }) {
   const { colors } = useTheme();
   return (
-    <View style={{ height, borderRadius: height, backgroundColor: colors.surface3, overflow: 'hidden' }}>
-      <View style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, height, borderRadius: height, backgroundColor: color ?? colors.accent }} />
+    <View style={{ height, borderRadius: height / 2, backgroundColor: colors.surface3, overflow: 'hidden' }}>
+      <View style={{ width: `${Math.round(Math.min(1, Math.max(0, value)) * 100)}%`, height, borderRadius: height / 2, backgroundColor: color ?? colors.accent }} />
     </View>
   );
 }
@@ -386,17 +418,6 @@ export function LevelBars({ level, color }: { level: number; color?: string }) {
       {[1, 2, 3].map((i) => (
         <View key={i} style={{ width: 4, height: 4 + i * 3, borderRadius: 1, backgroundColor: i <= level ? color ?? colors.text : colors.surface3 }} />
       ))}
-    </View>
-  );
-}
-
-/** A rounded square holding an icon, tinted with its colour. */
-export function IconTile({ name, color, size = 40, solid }: { name: IconName; color?: string; size?: number; solid?: boolean }) {
-  const { colors } = useTheme();
-  const c = color ?? colors.text;
-  return (
-    <View style={{ width: size, height: size, borderRadius: size * 0.3, alignItems: 'center', justifyContent: 'center', backgroundColor: solid ? c : colors.surface2 }}>
-      <Icon name={name} size={size * 0.5} color={solid ? '#fff' : c} strokeWidth={2.2} />
     </View>
   );
 }
@@ -421,9 +442,9 @@ export function ListItem({
   const { colors } = useTheme();
   const content = (
     <Row style={{ paddingVertical: space.md, minHeight: 56 }} gap={space.lg}>
-      {icon && <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={2} />}
+      {icon && <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={1.8} />}
       <View style={{ flex: 1 }}>
-        <Txt color={danger ? colors.danger : undefined} bold>
+        <Txt color={danger ? colors.danger : undefined} v="bodyLg" style={{ fontSize: 16, lineHeight: 22 }}>
           {title}
         </Txt>
         {subtitle ? (
@@ -432,7 +453,7 @@ export function ListItem({
           </Txt>
         ) : null}
       </View>
-      {right ?? (onPress ? <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2.4} /> : null)}
+      {right ?? (onPress ? <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} /> : null)}
     </Row>
   );
   if (!onPress) return content;
@@ -473,8 +494,8 @@ export function ToggleRow({ title, subtitle, value, onChange }: { title: string;
             value={value}
             onValueChange={onChange}
             trackColor={{ true: colors.accent, false: colors.surface3 }}
-            thumbColor="#ffffff"
-            {...(Platform.OS === 'web' ? { activeThumbColor: '#ffffff' } : {})}
+            thumbColor={colors.white}
+            {...(Platform.OS === 'web' ? { activeThumbColor: colors.white } : {})}
             accessibilityLabel={title}
           />
         </View>
@@ -500,12 +521,14 @@ export function Input(props: TextInputProps & { label?: string }) {
         style={[
           {
             minHeight: 52,
-            borderRadius: radius.md,
+            borderRadius: radius.sm,
             paddingHorizontal: space.md,
-            backgroundColor: colors.surface2,
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
             color: colors.text,
             fontSize: 16,
-            fontFamily: fonts.medium,
+            fontFamily: fonts.regular,
             textAlign: 'auto',
           },
           style,
@@ -529,16 +552,60 @@ export function Stat({ value, label, color, align = 'center' }: { value: string 
   );
 }
 
+/** A strip of supporting figures between two hairlines (drill facts, session totals). */
+export function Figures({ items }: { items: { value: string | number; label: string }[] }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingVertical: space.md }}>
+      {items.map((it, i) => (
+        <Fragment key={it.label}>
+          {/* a divider element, not borderEnd: it lands between the figures in RTL and LTR alike */}
+          {i > 0 ? <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} /> : null}
+          <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 2 }}>
+            <Num size={28}>{it.value}</Num>
+            <Txt v="caption" dim center numberOfLines={2} style={{ fontSize: 12, lineHeight: 15 }}>
+              {it.label}
+            </Txt>
+          </View>
+        </Fragment>
+      ))}
+    </View>
+  );
+}
+
 export function Empty({ icon, text }: { icon: IconName; text: string }) {
   const { colors } = useTheme();
   return (
     <View style={{ alignItems: 'center', padding: space.xl, gap: space.md }}>
-      <View style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={28} color={colors.textDim} />
-      </View>
+      <Icon name={icon} size={28} color={colors.textFaint} strokeWidth={1.8} />
       <Txt dim center>
         {text}
       </Txt>
+    </View>
+  );
+}
+
+/**
+ * Inline message for the result of an action (replaces success/error pop-ups).
+ * Errors sit under the control that failed; success replaces the content it confirms.
+ */
+export function Notice({ tone = 'info', title, body, action }: { tone?: 'info' | 'success' | 'error'; title?: string; body: string; action?: ReactNode }) {
+  const { colors } = useTheme();
+  const c = tone === 'error' ? colors.danger : tone === 'success' ? colors.success : colors.textDim;
+  return (
+    <View
+      accessibilityLiveRegion="polite"
+      accessibilityRole={tone === 'error' ? 'alert' : undefined}
+      style={{ flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+    >
+      <Icon name={tone === 'error' ? 'alert' : tone === 'success' ? 'check' : 'info'} size={18} color={c} strokeWidth={2} />
+      <View style={{ flex: 1, gap: 2 }}>
+        {title ? <Txt bold>{title}</Txt> : null}
+        <Txt v="caption" dim style={{ fontSize: 14, lineHeight: 20 }}>
+          {body}
+        </Txt>
+        {action}
+      </View>
     </View>
   );
 }

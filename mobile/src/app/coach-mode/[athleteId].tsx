@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Chip, Gap, Input, ModalHeader, Pill, Row, Screen, Section, Stat, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Figures, Gap, Input, ModalHeader, Pill, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { CategoryBars } from '@/components/charts';
 import type { CategoryId, Plan, PlanItem, Session } from '@/domain/types';
@@ -25,6 +25,7 @@ export default function AthleteDetail() {
   const [sessions, setSessions] = useState<Session[]>([]);
   const [assigned, setAssigned] = useState<{ id: string; plan: Plan; created_at: string; completed_at: string | null }[]>([]);
   const [composer, setComposer] = useState(false);
+  const [sendError, setSendError] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase) return;
@@ -72,17 +73,21 @@ export default function AthleteDetail() {
 
   return (
     <Screen>
-      <ModalHeader title={name ?? ''} onClose={() => router.back()} />
-      <Card>
-        <Txt v="caption" dim bold>
-          {t('coach.thisMonth')}
-        </Txt>
-        <Row style={{ marginTop: space.md }}>
-          <Stat value={month.current.sessions} label={t('prog.workouts')} />
-          <Stat value={month.current.minutes} label={t('prog.minutes')} />
-          <Stat value={month.current.pct !== null ? `${month.current.pct}%` : '—'} label={t('prog.success')} color={colors.accent} />
-        </Row>
-      </Card>
+      <ModalHeader onClose={() => router.back()} />
+      <Eyebrow>{t('coach.thisMonth')}</Eyebrow>
+      <Txt v="h1" numberOfLines={2}>
+        {name ?? ''}
+      </Txt>
+      <TableLine />
+      <View style={{ marginTop: space.xl }}>
+        <Figures
+          items={[
+            { value: month.current.sessions, label: t('prog.workouts') },
+            { value: month.current.minutes, label: t('prog.minutes') },
+            { value: month.current.pct !== null ? `${month.current.pct}%` : '–', label: t('prog.success') },
+          ]}
+        />
+      </View>
 
       {sw.ranked.length > 0 && (
         <Section title={t('prog.strengths')}>
@@ -97,12 +102,14 @@ export default function AthleteDetail() {
           <PlanComposer
             onCancel={() => setComposer(false)}
             onSend={async (plan, note) => {
+              setSendError(false);
               const { error } = await supabase!.from('assigned_plans').insert({ coach_id: user!.id, athlete_id: athleteId, plan, note: note || null });
-              if (error) return Alert.alert(t('pw.errorTitle'), t('coach.sendError'));
+              if (error) return setSendError(true);
               setComposer(false);
               load();
             }}
             catalog={catalog}
+            error={sendError ? t('coach.sendError') : undefined}
           />
         )}
         {assigned.length === 0 && !composer ? (
@@ -114,7 +121,7 @@ export default function AthleteDetail() {
                 <Txt bold style={{ flex: 1 }}>
                   {L(a.plan.name)}
                 </Txt>
-                <Pill label={a.completed_at ? t('coach.done') : t('coach.pending')} color={a.completed_at ? colors.success : colors.warning} />
+                <Pill label={a.completed_at ? t('coach.done') : t('coach.pending')} color={a.completed_at ? colors.success : colors.textDim} />
               </Row>
               <Txt v="caption" dim>
                 {shortDate(a.created_at, settings.locale)} · {t('common.minutes', { n: planMinutes(a.plan.items) })}
@@ -145,7 +152,7 @@ export default function AthleteDetail() {
                 </Row>
                 {s.notes?.improve ? (
                   <Row gap={6} style={{ marginTop: 4, alignItems: 'flex-start' }}>
-                    <Icon name="target" size={14} color={colors.accent} />
+                    <Icon name="target" size={14} color={colors.textDim} />
                     <Txt v="caption" dim style={{ flex: 1 }}>
                       {s.notes.improve}
                     </Txt>
@@ -170,7 +177,9 @@ function PlanComposer({
   onSend,
   onCancel,
   catalog,
+  error,
 }: {
+  error?: string;
   onSend: (plan: Plan, note: string) => void;
   onCancel: () => void;
   catalog: Map<string, import('@/domain/types').Drill>;
@@ -190,7 +199,7 @@ function PlanComposer({
     setItems(items.map((it, k) => (k === i && it.sec ? { ...it, sec: Math.min(900, Math.max(60, it.sec + deltaMin * 60)) } : it)));
 
   return (
-    <Card accent style={{ gap: space.md }}>
+    <Card style={{ gap: space.md, borderWidth: 1, borderColor: colors.border }}>
       <Input label={t('coach.planName')} value={title} onChangeText={setTitle} maxLength={60} />
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
         {CATEGORY_IDS.map((c) => (
@@ -243,12 +252,10 @@ function PlanComposer({
           }}
         />
       </Row>
-      <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center' }}>
-        <Icon name="info" size={16} color={colors.textDim} />
-        <Txt v="caption" dim style={{ flex: 1 }}>
-          {t('coach.composerNote')}
-        </Txt>
-      </View>
+      {error ? <Txt color={colors.danger}>{error}</Txt> : null}
+      <Txt v="caption" dim>
+        {t('coach.composerNote')}
+      </Txt>
     </Card>
   );
 }

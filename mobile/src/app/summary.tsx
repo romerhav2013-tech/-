@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Eyebrow, Gap, Input, Num, Pill, Row, Screen, Section, Stat, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Figures, Input, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
 import { Face, Medal, Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BADGES } from '@/domain/gamification';
@@ -15,7 +15,6 @@ import { markAssignedDone } from '@/lib/plans';
 import { radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
-
 
 export default function Summary() {
   const { id, badges, programDone } = useLocalSearchParams<{ id: string; badges?: string; programDone?: string }>();
@@ -66,42 +65,41 @@ export default function Summary() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']}>
+    <Screen edges={['top', 'bottom']} footer={<Button title={t('sum.save')} onPress={done} />}>
       <View style={{ alignItems: 'center', gap: space.md, marginTop: space.lg }}>
-        <Ring value={totals.pct !== null ? totals.pct / 100 : 1} size={168} stroke={12} color={colors.accent}>
+        <Ring value={totals.pct !== null ? totals.pct / 100 : 1} size={176} stroke={10} color={colors.live}>
           {totals.pct !== null ? (
             <>
-              <Num size={56}>{`${totals.pct}%`}</Num>
+              <Num size={60}>{`${totals.pct}%`}</Num>
               <Txt v="caption" dim>
                 {t('sum.success')}
               </Txt>
             </>
           ) : (
-            <Icon name="check" size={64} color={colors.accent} strokeWidth={2.6} />
+            <Icon name="check" size={64} color={colors.live} strokeWidth={2.4} />
           )}
         </Ring>
         <View style={{ alignItems: 'center', gap: 2 }}>
-          <Eyebrow color={colors.accent}>{L(session.planName)}</Eyebrow>
+          <Eyebrow>{L(session.planName)}</Eyebrow>
           <Txt v="h1" center>
             {t('sum.title')}
           </Txt>
+          <TableLine />
         </View>
       </View>
 
-      <Row gap={space.sm} style={{ marginTop: space.xl }}>
-        <Card style={{ flex: 1, paddingVertical: space.md }}>
-          <Stat value={mmss(session.durationSec)} label={t('sum.time')} />
-        </Card>
-        <Card style={{ flex: 1, paddingVertical: space.md }}>
-          <Stat value={session.results.filter((r) => r.completed).length} label={t('sum.drills')} />
-        </Card>
-        <Card style={{ flex: 1, paddingVertical: space.md }}>
-          <Stat value={totals.success + totals.miss || '—'} label={t('sum.attempts')} />
-        </Card>
-      </Row>
+      <View style={{ marginTop: space.xl }}>
+        <Figures
+          items={[
+            { value: mmss(session.durationSec), label: t('sum.time') },
+            { value: session.results.filter((r) => r.completed).length, label: t('sum.drills') },
+            { value: totals.success + totals.miss || '-', label: t('sum.attempts') },
+          ]}
+        />
+      </View>
 
       {programDone ? (
-        <Card accent style={{ marginTop: space.lg }}>
+        <Card style={{ marginTop: space.lg }}>
           <Row>
             <Medal icon="cap" earned size={48} />
             <Txt v="title" style={{ flex: 1 }}>
@@ -146,10 +144,12 @@ export default function Summary() {
       {preview.length > 0 && (
         <Section title={t('sum.nextTime')}>
           <Card>
-            <Pill label={t('sum.adaptive')} icon="sparkles" />
+            <Txt v="caption" dim>
+              {t('sum.adaptive')}
+            </Txt>
             {preview.map((a, i) => (
-              <Txt key={i} dim style={{ marginTop: 6 }}>
-                • {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
+              <Txt key={i} style={{ marginTop: 6 }}>
+                {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
               </Txt>
             ))}
           </Card>
@@ -165,7 +165,7 @@ export default function Summary() {
               accessibilityLabel={t(`sum.feel${i + 1}` as 'sum.feel1')}
               accessibilityState={{ selected: feeling === i + 1 }}
               onPress={() => setFeeling(i + 1)}
-              style={{ flex: 1, marginHorizontal: 3, height: 70, borderRadius: radius.md, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: feeling === lv ? colors.inverse : colors.surface }}
+              style={{ flex: 1, marginHorizontal: 3, height: 72, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center', gap: 4, backgroundColor: feeling === lv ? colors.inverse : colors.surface }}
             >
               <Face level={lv} size={26} color={feeling === lv ? colors.onInverse : colors.textDim} />
               <Txt v="caption" color={feeling === lv ? colors.onInverse : colors.textDim} style={{ fontSize: 11, lineHeight: 14 }} numberOfLines={1}>
@@ -183,8 +183,6 @@ export default function Summary() {
         </View>
       </Section>
 
-      <Gap h={space.xl} />
-      <Button title={t('sum.save')} icon="check" onPress={done} />
     </Screen>
   );
 }

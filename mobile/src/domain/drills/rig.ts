@@ -509,7 +509,7 @@ export const PALETTE_DARK: Palette = {
   lines: '#F8FAFC',
   leg: '#64748B',
   net: '#020617',
-  me: '#FF7A1A',
+  me: '#FF6A1A',
   opp: '#A3B3CC',
   skin: '#E9B48C',
   shorts: '#334155',

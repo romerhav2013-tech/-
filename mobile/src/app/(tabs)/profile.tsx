@@ -1,7 +1,8 @@
-import { Alert, View } from 'react-native';
+import { useState } from 'react';
+import { ActivityIndicator, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
-import { Button, Card, Header, ListGroup, ListItem, Pill, Row, Screen, Section, Stat, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, Header, ListGroup, ListItem, Notice, Num, Row, Screen, Section, ToggleRow, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { openManageSubscriptions } from '@/lib/purchases';
@@ -17,6 +18,8 @@ export default function Profile() {
   const { isPremium, isCoach, entitlements, managementURL, restore, requireFeature } = useSubscription();
 
   const accountLabel = !user ? t('prof.guest') : isAnonymous ? t('prof.anonymous') : user.email ?? '';
+  const [restoring, setRestoring] = useState(false);
+  const [restoreResult, setRestoreResult] = useState<'restored' | 'nothing' | 'error' | null>(null);
   const planLabel = isCoach ? t('prof.planCoach') : isPremium ? t('prof.planPremium') : t('prof.planFree');
 
   return (
@@ -24,22 +27,29 @@ export default function Profile() {
       <Header title={t('prof.title')} />
 
       <Card>
-        <Row>
-          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: isPremium ? colors.gold : colors.surface3, alignItems: 'center', justifyContent: 'center' }}>
-            <Icon name={isPremium ? 'star' : 'user'} color={isPremium ? '#4A2E05' : colors.text} size={26} />
-          </View>
-          <View style={{ flex: 1, gap: 4 }}>
-            <Txt bold numberOfLines={1}>
-              {accountLabel}
-            </Txt>
-            <Pill label={planLabel} color={isPremium ? colors.gold : colors.textDim} icon={isPremium ? 'star' : undefined} />
-          </View>
+        <Txt v="title" numberOfLines={1}>
+          {accountLabel}
+        </Txt>
+        <Txt v="caption" dim style={{ marginTop: 2 }}>
+          {planLabel}
+        </Txt>
+        {/* Career totals, as one quiet line of figures */}
+        <Row gap={6} style={{ marginTop: space.md, flexWrap: 'wrap' }}>
+          <Num size={20} style={{ lineHeight: 24 }}>
+            {data.sessions.length}
+          </Num>
+          <Txt dim>{t('prof.totalWorkouts')}</Txt>
+          <Txt faint>·</Txt>
+          <Num size={20} style={{ lineHeight: 24 }}>
+            {Math.round(data.sessions.reduce((m, x) => m + x.durationSec, 0) / 60)}
+          </Num>
+          <Txt dim>{t('prof.totalMinutes')}</Txt>
+          <Txt faint>·</Txt>
+          <Num size={20} style={{ lineHeight: 24 }}>
+            {data.badges.length}
+          </Num>
+          <Txt dim>{t('prof.totalBadges')}</Txt>
         </Row>
-        <View style={{ flexDirection: 'row', marginTop: space.lg, paddingTop: space.md, borderTopWidth: 1, borderTopColor: colors.surface2 }}>
-          <Stat value={data.sessions.length} label={t('prof.totalWorkouts')} />
-          <Stat value={Math.round(data.sessions.reduce((m, x) => m + x.durationSec, 0) / 60)} label={t('prof.totalMinutes')} />
-          <Stat value={data.badges.length} label={t('prof.totalBadges')} />
-        </View>
         {configured && (!user || isAnonymous) && (
           <>
             <Txt v="caption" dim style={{ marginTop: space.md }}>
@@ -59,14 +69,14 @@ export default function Profile() {
       {ageStatus === 'needsConsent' && consent === 'granted' && (
         <Card style={{ marginTop: space.md }} onPress={() => router.push('/consent')}>
           <Row>
-            <Icon name="shield" color={colors.success} />
+            <Icon name="shield" color={colors.success} strokeWidth={1.8} />
             <View style={{ flex: 1 }}>
               <Txt bold>{t('consent.title')}</Txt>
               <Txt v="caption" dim>
                 {t('prof.consentGranted')}
               </Txt>
             </View>
-            <Icon name="chevron" size={18} color={colors.textDim} />
+            <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
           </Row>
         </Card>
       )}
@@ -74,7 +84,7 @@ export default function Profile() {
       {ageStatus === 'needsConsent' && consent !== 'granted' && (
         <Card accent style={{ marginTop: space.md }} onPress={() => router.push('/consent')}>
           <Row>
-            <Icon name="shield" color={colors.accent} />
+            <Icon name="shield" color={colors.accent} strokeWidth={1.8} />
             <View style={{ flex: 1 }}>
               <Txt bold>{t('consent.title')}</Txt>
               <Txt v="caption" dim>
@@ -95,16 +105,30 @@ export default function Profile() {
           <ListItem
             title={t('pw.restore')}
             icon="refresh"
+            right={restoring ? <ActivityIndicator color={colors.textDim} /> : undefined}
             onPress={async () => {
+              if (restoring) return;
+              setRestoring(true);
+              setRestoreResult(null);
               try {
-                const ok = await restore();
-                Alert.alert(ok ? t('pw.restoredTitle') : t('pw.nothingTitle'), ok ? t('pw.restoredBody') : t('pw.nothingBody'));
+                setRestoreResult((await restore()) ? 'restored' : 'nothing');
               } catch {
-                Alert.alert(t('pw.errorTitle'), t('pw.errorBody'));
+                setRestoreResult('error');
+              } finally {
+                setRestoring(false);
               }
             }}
           />
         </ListGroup>
+        {restoreResult && (
+          <View style={{ marginTop: space.sm }}>
+            <Notice
+              tone={restoreResult === 'restored' ? 'success' : restoreResult === 'error' ? 'error' : 'info'}
+              title={restoreResult === 'restored' ? t('pw.restoredTitle') : restoreResult === 'error' ? t('pw.errorTitle') : t('pw.nothingTitle')}
+              body={restoreResult === 'restored' ? t('pw.restoredBody') : restoreResult === 'error' ? t('pw.errorBody') : t('pw.nothingBody')}
+            />
+          </View>
+        )}
       </Section>
 
       <Section title={t('prof.coaching')}>

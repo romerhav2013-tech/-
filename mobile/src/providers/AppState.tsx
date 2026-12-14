@@ -54,7 +54,7 @@ interface Persisted {
 
 const defaultSettings = (): Settings => ({
   locale: deviceLocale(),
-  themeMode: 'dark',
+  themeMode: 'system',
   voice: true,
   beeps: true,
   haptics: true,

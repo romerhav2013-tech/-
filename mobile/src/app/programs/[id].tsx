@@ -1,6 +1,6 @@
 import { Alert, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Eyebrow, Gap, ModalHeader, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, ModalHeader, ProgressBar, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
 import { ProgramFacts } from '@/components/ProgramFacts';
 import { expandSession, getProgram, nextSession, programCompletion, sessionKey } from '@/domain/programs';
 import { L, t, type TKey } from '@/lib/i18n';
@@ -33,13 +33,12 @@ export default function ProgramDetail() {
   }
 
   return (
-    <Screen>
+    <Screen footer={next ? <Button title={data.programs[program.id] ? t('progs.continue') : t('progs.start')} icon="play" onPress={go} /> : undefined}>
       <ModalHeader onClose={() => router.back()} />
-      <Eyebrow color={colors.accent}>{t(`goal.${program.goal}` as TKey)}</Eyebrow>
-      <Txt v="h1" style={{ marginTop: 2 }}>
-        {L(program.name)}
-      </Txt>
-      <Txt v="bodyLg" dim style={{ marginTop: 4 }}>
+      <Eyebrow>{t(`goal.${program.goal}` as TKey)}</Eyebrow>
+      <Txt v="h1">{L(program.name)}</Txt>
+      <TableLine />
+      <Txt dim style={{ marginTop: space.md }}>
         {L(program.tagline)}
       </Txt>
       <ProgramFacts weeks={program.weeks} perWeek={program.sessionsPerWeek} level={program.level} />
@@ -66,8 +65,6 @@ export default function ProgramDetail() {
             {t('common.minutes', { n: planMinutes(preview.items) })}
           </Txt>
         </Card>
-        <Gap h={space.md} />
-        {next && <Button title={data.programs[program.id] ? t('progs.continue') : t('progs.start')} icon="play" onPress={go} />}
         {active && (
           <Button
             title={t('progs.stop')}
@@ -103,15 +100,15 @@ export default function ProgramDetail() {
                         style={{
                           width: 28,
                           height: 28,
-                          borderRadius: radius.sm,
-                          backgroundColor: done ? colors.accent : colors.surface2,
+                          borderRadius: radius.xs,
+                          backgroundColor: done ? colors.text : colors.surface2,
                           borderWidth: isNext ? 2 : 0,
-                          borderColor: colors.accent,
+                          borderColor: colors.text,
                           alignItems: 'center',
                           justifyContent: 'center',
                         }}
                       >
-                        <Txt v="caption" bold color={done ? colors.onAccent : colors.textDim}>
+                        <Txt v="caption" bold color={done ? colors.bg : colors.textDim}>
                           {d + 1}
                         </Txt>
                       </View>

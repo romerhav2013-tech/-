@@ -1,5 +1,5 @@
 import { isRTL } from '@/lib/i18n';
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Path, Rect } from 'react-native-svg';
 
 /** Hand-drawn 24×24 stroke icons (no icon font needed). Direction-aware for RTL. */
 export type IconName =
@@ -7,7 +7,7 @@ export type IconName =
   | 'check' | 'chevron' | 'back' | 'flame' | 'trophy' | 'calendar' | 'settings' | 'bell' | 'video'
   | 'users' | 'target' | 'clock' | 'star' | 'plus' | 'minus' | 'trash' | 'info' | 'shield' | 'undo'
   | 'volume' | 'refresh' | 'mail' | 'paddle' | 'bolt' | 'medal' | 'sunrise' | 'spiral' | 'cpu' | 'cap'
-  | 'strength' | 'ball' | 'search';
+  | 'strength' | 'ball' | 'search' | 'alert';
 
 const P: Record<IconName, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -37,6 +37,7 @@ const P: Record<IconName, string> = {
   minus: 'M5 12h14',
   trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13',
   info: 'M12 11v6M12 7.5h.01',
+  alert: 'M12 7v6.5M12 16.8h.01',
   shield: 'M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6z',
   undo: 'M9 14L4 9l5-5M4 9h10a6 6 0 0 1 0 12h-3',
   volume: 'M4 9h4l5-4v14l-5-4H4zM16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12',
@@ -66,14 +67,15 @@ export function Icon({ name, size = 24, color = '#fff', strokeWidth = 2 }: { nam
       {name === 'users' && <Circle cx={9} cy={8} r={3.5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {name === 'users' && <Path d="M15.5 4.8a3.4 3.4 0 0 1 0 6.4" stroke={color} strokeWidth={strokeWidth} fill="none" strokeLinecap="round" />}
       {name === 'lock' && <Rect x={5} y={11} width={14} height={10} rx={2} stroke={color} strokeWidth={strokeWidth} fill="none" />}
-      {name === 'paddle' && <Circle cx={14} cy={10} r={6.6} stroke={color} strokeWidth={strokeWidth} fill={color} fillOpacity={0.28} />}
-      {name === 'paddle' && <Path d="M8.9 13.3l1.8 1.8-4.9 4.9a1.3 1.3 0 0 1-1.8-1.8z" fill={color} stroke={color} strokeWidth={1} strokeLinejoin="round" />}
-      {name === 'paddle' && <Circle cx={5.2} cy={5.2} r={2} fill={color} />}
+      {/* paddle: a solid blade (rubber), a short flared handle, the ball beside it */}
+      {name === 'paddle' && <Ellipse cx={14.2} cy={9.6} rx={6.9} ry={7.4} transform="rotate(45 14.2 9.6)" fill={color} />}
+      {name === 'paddle' && <Path d="M8.4 13.1l2.5 2.5-1.2 1.3-3.6 3.6a1.75 1.75 0 0 1-2.5-2.5l3.6-3.6z" fill={color} />}
+      {name === 'paddle' && <Circle cx={4.6} cy={5.4} r={2} fill={color} />}
       {name === 'search' && <Circle cx={10.5} cy={10.5} r={6.5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {name === 'ball' && <Circle cx={12} cy={12} r={8} fill={color} />}
       {name === 'target' && <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {name === 'target' && <Circle cx={12} cy={12} r={5} stroke={color} strokeWidth={strokeWidth} fill="none" />}
-      {(name === 'clock' || name === 'info') && <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} fill="none" />}
+      {(name === 'clock' || name === 'info' || name === 'alert') && <Circle cx={12} cy={12} r={9} stroke={color} strokeWidth={strokeWidth} fill="none" />}
       {P[name] ? (
         <Path d={P[name]} stroke={color} strokeWidth={strokeWidth} strokeLinecap="round" strokeLinejoin="round" fill={filled ? color : 'none'} />
       ) : null}

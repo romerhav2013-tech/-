@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react';
 import { FlatList, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Chip, Txt } from '@/components/ui';
+import { Chip, TableLine, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { CATEGORY_IDS, type CategoryId } from '@/domain/types';
 import { FREE_DRILLS } from '@/domain/drills/free';
@@ -32,14 +32,16 @@ export default function Library() {
     return filterDrills([...free, ...premium], { category, level: 0, query });
   }, [catalog, teasers, isPremium, category, query]);
 
-    const header = (
+  const header = (
     <View style={{ gap: space.md, paddingBottom: space.md }}>
-      <Txt v="h1" style={{ marginTop: space.sm }}>
-        {t('lib.title')}
-      </Txt>
+      <View style={{ marginTop: space.sm, marginBottom: space.sm }}>
+        <Txt v="eyebrow">{t('lib.count', { n: items.length })}</Txt>
+        <Txt v="h1">{t('lib.title')}</Txt>
+        <TableLine />
+      </View>
       {/* Search */}
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, borderRadius: radius.md, backgroundColor: colors.surface, paddingHorizontal: space.md }}>
-        <Icon name="search" size={19} color={colors.textDim} strokeWidth={2.2} />
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: space.sm, height: 48, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md }}>
+        <Icon name="search" size={19} color={colors.textDim} strokeWidth={1.8} />
         <TextInput
           placeholder={t('lib.search')}
           placeholderTextColor={colors.textFaint}
@@ -47,7 +49,7 @@ export default function Library() {
           onChangeText={setQuery}
           returnKeyType="search"
           accessibilityLabel={t('lib.search')}
-          style={{ flex: 1, color: colors.text, fontFamily: fonts.medium, fontSize: 16, textAlign: 'auto', height: 48 }}
+          style={{ flex: 1, color: colors.text, fontFamily: fonts.regular, fontSize: 16, textAlign: 'auto', height: 48 }}
         />
         {query ? (
           <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} onPress={() => setQuery('')} hitSlop={10}>
@@ -73,7 +75,7 @@ export default function Library() {
         ListHeaderComponent={header}
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={{ paddingHorizontal: space.lg, paddingTop: space.md, paddingBottom: 80, width: '100%', maxWidth: 760, alignSelf: 'center' }}
-        ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.surface2, marginStart: 0 }} />}
+        ItemSeparatorComponent={() => <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
         ListEmptyComponent={
           <Txt dim center style={{ marginTop: space.xl }}>
             {t('lib.empty')}
@@ -84,10 +86,10 @@ export default function Library() {
             <Pressable
               accessibilityRole="button"
               onPress={() => (item.locked ? requireFeature('fullLibrary') : router.push({ pathname: '/drill/[id]', params: { id: item.id } }))}
-              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, opacity: pressed ? 0.6 : 1 })}
+              style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 60, opacity: pressed ? 0.6 : 1 })}
             >
               <View style={{ flex: 1, gap: 2 }}>
-                <Txt bold numberOfLines={1} color={item.locked ? colors.textDim : colors.text}>
+                <Txt v="bodyLg" numberOfLines={1} color={item.locked ? colors.textDim : colors.text} style={{ fontSize: 16, lineHeight: 22 }}>
                   {L(item.name)}
                 </Txt>
                 <Txt v="caption" dim>
@@ -95,9 +97,9 @@ export default function Library() {
                 </Txt>
               </View>
               {item.locked ? (
-                <Icon name="lock" size={16} color={colors.textFaint} strokeWidth={2.2} />
+                <Icon name="lock" size={16} color={colors.textFaint} strokeWidth={1.8} />
               ) : (
-                <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2.4} />
+                <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
               )}
             </Pressable>
           );

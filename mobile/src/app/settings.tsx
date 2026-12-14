@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
-import { Alert, View } from 'react-native';
-import { Button, Chip, ListGroup, ModalHeader, Row, Screen, Section, Segmented, ToggleRow, Txt } from '@/components/ui';
+import { useState } from 'react';
+import { View } from 'react-native';
+import { Button, Chip, Header, ListGroup, ModalHeader, Notice, Row, Screen, Section, Segmented, ToggleRow, Txt } from '@/components/ui';
 import { DEFAULT_HOUR } from '@/domain/reminders';
 import { t } from '@/lib/i18n';
 import { ensurePermission } from '@/lib/notifications';
@@ -10,19 +11,22 @@ import { useApp, type ThemeMode } from '@/providers/AppState';
 export default function Settings() {
   const { settings, updateSettings, changeLocale } = useApp();
   const r = settings.reminders;
+  const [denied, setDenied] = useState(false);
 
   async function setReminders(patch: Partial<typeof r>) {
     const next = { ...r, ...patch };
     if ((patch.enabled || patch.weeklySummary) && !(await ensurePermission(true))) {
-      Alert.alert(t('set.notifDeniedTitle'), t('set.notifDeniedBody'));
+      setDenied(true);
       return;
     }
+    setDenied(false);
     updateSettings({ reminders: next });
   }
 
   return (
     <Screen>
-      <ModalHeader title={t('set.title')} onClose={() => router.back()} />
+      <ModalHeader onClose={() => router.back()} />
+      <Header title={t('set.title')} />
 
       <Section title={t('set.language')}>
         <Segmented
@@ -67,6 +71,11 @@ export default function Settings() {
           <ToggleRow title={t('set.reminders')} subtitle={t('set.remindersSub')} value={r.enabled} onChange={(v) => setReminders({ enabled: v })} />
           <ToggleRow title={t('set.weekly')} subtitle={t('set.weeklySub')} value={r.weeklySummary} onChange={(v) => setReminders({ weeklySummary: v })} />
         </ListGroup>
+        {denied && (
+          <View style={{ marginTop: space.md }}>
+            <Notice tone="error" title={t('set.notifDeniedTitle')} body={t('set.notifDeniedBody')} />
+          </View>
+        )}
         {r.enabled && (
           <>
             <Txt dim style={{ marginTop: space.md }}>

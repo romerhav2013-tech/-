@@ -168,7 +168,7 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
             pointerEvents="none"
             style={{ position: 'absolute', top: 8, alignSelf: 'center', paddingHorizontal: 10, paddingVertical: 3, borderRadius: radius.pill, backgroundColor: '#000000AA' }}
           >
-            <Txt v="caption" bold color="#FACC15">
+            <Txt v="caption" bold color="#FFFFFF">
               {t('anim.slowBadge')}
             </Txt>
           </View>

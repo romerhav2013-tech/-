@@ -28,7 +28,7 @@ import { L, t } from '@/lib/i18n';
 import { mmss, uuid } from '@/lib/format';
 import { say, stopSpeech } from '@/lib/speech';
 import { beep } from '@/lib/sounds';
-import { radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -171,7 +171,8 @@ export default function Workout() {
   const it = currentItem(state)!;
   const left = remainingSec(state, now);
   const paused = state.pausedAt !== null;
-  const phaseColor = state.phase === 'work' ? colors.accent : state.phase === 'rest' ? colors.rest : colors.warning;
+  // The ball's orange while playing, the table's blue while resting, neutral while getting ready.
+  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.accent : colors.text;
   const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
   const nextItem = state.phase === 'rest' ? state.plan.items[state.index + 1] : state.plan.items[state.index + 1];
   const attempts = state.success + state.miss;
@@ -200,7 +201,7 @@ export default function Workout() {
   const ringValue = dur ? 1 - elapsedMs(state, now) / 1000 / dur : it.reps ? attempts / it.reps : 0;
   const ring = Math.round(landscape ? Math.min(height * 0.62, 300) : Math.min(width - space.xl * 2, height * (state.phase === 'work' ? 0.34 : 0.44), 330));
   const timerText = left !== null ? mmss(left) : `${attempts}/${it.reps}`;
-  const timerSize = Math.round(ring * (timerText.length > 5 ? 0.24 : 0.3));
+  const timerSize = Math.max(88, Math.round(ring * (timerText.length > 5 ? 0.26 : 0.32)));
   const total = state.plan.items.length;
 
   return (
@@ -208,8 +209,8 @@ export default function Workout() {
 
       {/* Top bar */}
       <Row style={{ paddingHorizontal: space.lg, paddingTop: space.sm, justifyContent: 'space-between' }}>
-        <Pressable accessibilityRole="button" accessibilityLabel={t('wo.exitTitle')} onPress={confirmExit} hitSlop={12} style={{ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2 }}>
-          <Icon name="close" color={colors.text} size={20} strokeWidth={2.4} />
+        <Pressable accessibilityRole="button" accessibilityLabel={t('wo.exitTitle')} onPress={confirmExit} hitSlop={12} style={({ pressed }) => ({ width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.surface2, opacity: pressed ? 0.6 : 1 })}>
+          <Icon name="close" color={colors.text} size={20} strokeWidth={2.2} />
         </Pressable>
         <View accessible accessibilityLabel={t('wo.itemOf', { i: Math.min(state.index + 1, total), n: total })} style={{ alignItems: 'center' }}>
           <Num size={22}>{`${Math.min(state.index + 1, total)}/${total}`}</Num>
@@ -235,14 +236,14 @@ export default function Workout() {
       <View style={{ flex: 1, flexDirection: landscape ? 'row' : 'column', padding: space.lg, gap: space.lg }}>
         {/* Timer block */}
         <View style={{ flex: 1, minHeight: 0, alignItems: 'center', justifyContent: 'center' }}>
-          <Txt v="eyebrow" color={paused ? colors.textDim : phaseColor} style={{ fontSize: 14, lineHeight: 18, letterSpacing: 1 }}>
+          <Txt v="title" color={paused ? colors.textDim : phaseColor} style={{ fontSize: 16, lineHeight: 20 }}>
             {paused ? t('wo.paused') : phaseLabel}
           </Txt>
-          <Txt v="h1" center style={{ marginTop: 4, marginBottom: space.md, fontSize: 28, lineHeight: 34 }} numberOfLines={2}>
+          <Txt v="h1" center style={{ marginTop: 2, marginBottom: space.md, fontSize: 40, lineHeight: 46 }} numberOfLines={2}>
             {state.phase === 'rest' && nextItem ? t('wo.next', { drill: name(nextItem.drillId) }) : name(it.drillId)}
           </Txt>
           <Ring value={ringValue} size={ring} stroke={Math.max(8, ring * 0.035)} color={paused ? colors.textFaint : phaseColor} track={colors.surface2}>
-            <Num size={timerSize} color={paused ? colors.textDim : colors.text} style={{ letterSpacing: -1 }}>
+            <Num size={timerSize} color={paused ? colors.textDim : colors.text}>
               {timerText}
             </Num>
             {state.phase === 'work' && left === null && (
@@ -267,21 +268,21 @@ export default function Workout() {
         {state.phase === 'work' && (
           <View style={[{ justifyContent: 'center', gap: space.sm }, landscape ? { flex: 1 } : { flexShrink: 0 }]}>
             <Row gap={space.md}>
-              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} edge="#15803D" icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
-              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} edge="#A3121F" icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} edge={colors.successEdge} icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} edge={colors.dangerEdge} icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
             </Row>
             <Row style={{ justifyContent: 'center' }} gap={space.xl}>
-              <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'success'), events: [] })} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'success'), events: [] })} hitSlop={8} style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
                 <Row gap={4}>
-                  <Icon name="undo" size={13} color={colors.textDim} />
+                  <Icon name="undo" size={14} color={colors.textDim} />
                   <Txt v="caption" dim>
                     {t('wo.undoSuccess')}
                   </Txt>
                 </Row>
               </Pressable>
-              <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'miss'), events: [] })} hitSlop={8}>
+              <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'miss'), events: [] })} hitSlop={8} style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
                 <Row gap={4}>
-                  <Icon name="undo" size={13} color={colors.textDim} />
+                  <Icon name="undo" size={14} color={colors.textDim} />
                   <Txt v="caption" dim>
                     {t('wo.undoMiss')}
                   </Txt>
@@ -298,6 +299,7 @@ export default function Workout() {
           title={paused ? t('wo.resume') : t('wo.pause')}
           icon={paused ? 'play' : 'pause'}
           variant="secondary"
+          size="xl"
           style={{ flex: 1 }}
           onPress={() => {
             const n = Date.now();
@@ -312,6 +314,7 @@ export default function Workout() {
           title={state.phase === 'work' ? (it.sec ? t('wo.skip') : t('wo.done')) : t('wo.skip')}
           icon="skip"
           variant={state.phase === 'rest' ? 'court' : 'primary'}
+          size="xl"
           style={{ flex: 1 }}
           onPress={() => apply(skip(stateRef.current!, Date.now(), categoryOf))}
         />
@@ -321,18 +324,19 @@ export default function Workout() {
 }
 
 function CounterButton({ label, count, color, edge, icon, onPress }: { label: string; count: number; color: string; edge: string; icon: 'check' | 'close'; onPress: () => void }) {
+  const { colors } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${count}`} onPress={onPress} style={{ flex: 1 }}>
       {({ pressed }) => (
         <View style={{ borderRadius: radius.lg, backgroundColor: edge, paddingBottom: pressed ? 1 : 5, marginTop: pressed ? 4 : 0 }}>
           <View style={{ minHeight: 112, borderRadius: radius.lg, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
             <Row gap={8}>
-              <Icon name={icon} color="#fff" size={22} strokeWidth={3.2} />
-              <Num size={52} color="#fff">
+              <Icon name={icon} color={colors.white} size={24} strokeWidth={3} />
+              <Num size={56} color={colors.white}>
                 {count}
               </Num>
             </Row>
-            <Txt bold color="#fff">
+            <Txt v="bodyLg" color={colors.white} style={{ fontFamily: fonts.semibold }}>
               {label}
             </Txt>
           </View>

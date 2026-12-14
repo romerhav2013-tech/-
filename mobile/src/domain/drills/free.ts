@@ -15,8 +15,8 @@ export const FREE_DRILLS: Drill[] = [
       en: 'Continuous cross-court forehand rally at a medium pace. The goal is consistency and control, not speed.',
     },
     tips: {
-      he: ['סיבוב מותניים וכתפיים — הכוח מגיע מהגוף', 'פגיעה מול הגוף, בנקודה הגבוהה של הקפיצה', 'סיום התנועה עם המחבט מול המצח', 'חזרה מיידית לעמדת מוכנות'],
-      en: ['Rotate hips and shoulders — power comes from the body', 'Contact in front of the body at the top of the bounce', 'Finish with the bat in front of your forehead', 'Return to the ready position immediately'],
+      he: ['סיבוב מותניים וכתפיים: הכוח מגיע מהגוף', 'פגיעה מול הגוף, בנקודה הגבוהה של הקפיצה', 'סיום התנועה עם המחבט מול המצח', 'חזרה מיידית לעמדת מוכנות'],
+      en: ['Rotate hips and shoulders: power comes from the body', 'Contact in front of the body at the top of the bounce', 'Finish with the bat in front of your forehead', 'Return to the ready position immediately'],
     },
     mistakes: {
       he: ['מרפק צמוד מדי לגוף', 'משקל על העקבים', 'תנועה ארוכה מדי שגורמת לאיחור'],
@@ -43,7 +43,7 @@ export const FREE_DRILLS: Drill[] = [
   {
     id: 'fw_shadow', category: 'fw', level: 1, durationSec: 180, modes: ['solo'], rhythm: true, premium: false,
     harderId: 'fw_react',
-    name: { he: 'צל — צעדים צדדיים לצפצוף', en: 'Shadow side-steps to the beep' },
+    name: { he: 'צל: צעדים צדדיים לצפצוף', en: 'Shadow side-steps to the beep' },
     description: {
       he: 'בלי כדור: בכל צפצוף זוז צעד צדדי לכיוון החץ (צפצוף גבוה = ימינה, נמוך = שמאלה) ובצע תנועת מכה.',
       en: 'No ball: on every beep side-step toward the arrow (high beep = right, low beep = left) and shadow a stroke.',
@@ -83,8 +83,8 @@ export const FREE_DRILLS: Drill[] = [
       en: 'A short backspin serve that should bounce twice on the opponent’s side. Count it as a success only if it bounces twice.',
     },
     tips: {
-      he: ['קפיצה ראשונה קרוב לרשת בצד שלך', 'מגע עדין מתחת לכדור — "גירוד", לא מכה', 'זריקה של 16 ס״מ לפחות מכף יד פתוחה'],
-      en: ['First bounce close to the net on your side', 'Brush under the ball — don’t hit it', 'Toss at least 16 cm from an open palm'],
+      he: ['קפיצה ראשונה קרוב לרשת בצד שלך', 'מגע עדין מתחת לכדור: "גירוד", לא מכה', 'זריקה של 16 ס״מ לפחות מכף יד פתוחה'],
+      en: ['First bounce close to the net on your side', 'Brush under the ball: don’t hit it', 'Toss at least 16 cm from an open palm'],
     },
     mistakes: {
       he: ['קפיצה ראשונה רחוקה מדי', 'מכה חזקה שמבטלת את הסיבוב', 'זריקה לא חוקית'],
@@ -117,11 +117,11 @@ export const FREE_DRILLS: Drill[] = [
       en: 'Return a short serve with a short, low push so your opponent cannot open the attack.',
     },
     tips: {
-      he: ['רגל המכה נכנסת מתחת לשולחן', 'מחבט פתוח, פגיעה מוקדמת', 'תנועה קצרה — שליטה, לא כוח'],
-      en: ['Playing-side foot under the table', 'Open bat, take the ball early', 'Short motion — control, not power'],
+      he: ['רגל המכה נכנסת מתחת לשולחן', 'מחבט פתוח, פגיעה מוקדמת', 'תנועה קצרה: שליטה, לא כוח'],
+      en: ['Playing-side foot under the table', 'Open bat, take the ball early', 'Short motion: control, not power'],
     },
     mistakes: {
-      he: ['קבלה גבוהה מדי', 'פגיעה מאוחרת — הכדור יוצא ארוך', 'לא חוזרים לעמדה'],
+      he: ['קבלה גבוהה מדי', 'פגיעה מאוחרת: הכדור יוצא ארוך', 'לא חוזרים לעמדה'],
       en: ['Return too high', 'Late contact makes the ball go long', 'Not recovering to the ready position'],
     },
   },
@@ -151,11 +151,11 @@ export const FREE_DRILLS: Drill[] = [
       en: 'Close-to-table block against your partner’s or robot’s topspin. Stability and the right bat angle are everything.',
     },
     tips: {
-      he: ['זווית מחבט סגורה מעט', 'פגיעה מיד אחרי הקפיצה', 'ספוג את הכוח — תנועה קצרה מאוד'],
-      en: ['Slightly closed bat angle', 'Contact right after the bounce', 'Absorb the pace — tiny movement'],
+      he: ['זווית מחבט סגורה מעט', 'פגיעה מיד אחרי הקפיצה', 'ספוג את הכוח: תנועה קצרה מאוד'],
+      en: ['Slightly closed bat angle', 'Contact right after the bounce', 'Absorb the pace: tiny movement'],
     },
     mistakes: {
-      he: ['זווית פתוחה — הכדור עף', '"מכה" במקום חסימה'],
+      he: ['זווית פתוחה: הכדור עף', '"מכה" במקום חסימה'],
       en: ['Open angle sends the ball long', 'Hitting instead of blocking'],
     },
   },
@@ -172,7 +172,7 @@ export const FREE_DRILLS: Drill[] = [
       en: ['Drop the bat below the ball', 'Brush up and forward', 'Transfer weight from back foot to front foot'],
     },
     mistakes: {
-      he: ['תנועה קדימה בלבד — כדור לרשת', 'פגיעה מאוחרת מדי'],
+      he: ['תנועה קדימה בלבד: כדור לרשת', 'פגיעה מאוחרת מדי'],
       en: ['Only moving forward puts the ball in the net', 'Contact too late'],
     },
   },

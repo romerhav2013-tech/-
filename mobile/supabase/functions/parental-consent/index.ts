@@ -84,9 +84,9 @@ function page(loc: Loc, inner: string): Response {
   const t = TEXT[loc];
   const html = `<!doctype html><html lang="${loc}" dir="${t.dir}"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1"><title>${t.title}</title>
-<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;background:#0B1220;color:#E8EDF7;line-height:1.6}
-h1{color:#FF7A1A}button{font-size:18px;padding:14px 22px;border-radius:12px;border:0;margin:8px 4px;cursor:pointer}
-.ok{background:#FF7A1A;color:#fff}.no{background:#26324A;color:#E8EDF7}a{color:#FF9A4D}</style></head>
+<style>body{font-family:system-ui,sans-serif;max-width:560px;margin:40px auto;padding:0 20px;background:#F4F3EF;color:#111214;line-height:1.6}
+h1{color:#111214;font-weight:600}button{font-size:18px;padding:14px 22px;border-radius:12px;border:0;margin:8px 4px;cursor:pointer}
+.ok{background:#111214;color:#F4F3EF}.no{background:#DDDAD2;color:#111214}a{color:#1D4FB8}</style></head>
 <body><h1>${t.title}</h1>${inner}</body></html>`;
   return new Response(html, { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 }

@@ -1,8 +1,8 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Image, ScrollView, View } from 'react-native';
+import { Image, ScrollView, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
 import * as ImagePicker from 'expo-image-picker';
-import { Button, Card, Chip, Eyebrow, Gap, Header, ListGroup, ListItem, Num, Pill, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Gap, Header, ListGroup, ListItem, Notice, Num, Pill, Row, Screen, Section, Txt } from '@/components/ui';
 import { Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { L, t, type TKey } from '@/lib/i18n';
@@ -55,6 +55,8 @@ export default function AiCoach() {
   const [result, setResult] = useState<Feedback | null>(null);
   const [history, setHistory] = useState<HistoryItem[]>([]);
   const unlocked = has('aiCoach');
+  // Errors are shown under the control that failed, not in a pop-up.
+  const [error, setError] = useState<{ at: 'pick' | 'analyze'; title: string; body: string } | null>(null);
 
   const loadHistory = useCallback(async () => {
     if (!supabase || !user || !unlocked) return;
@@ -77,22 +79,23 @@ export default function AiCoach() {
   }, [clip]);
 
   async function pick(source: 'camera' | 'library') {
+    setError(null);
     if (!requireFeature('aiCoach')) return;
     if (!cloudOk) return router.push('/consent');
     const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
-    if (!perm.granted) return Alert.alert(t('ai.permTitle'), t('ai.permBody'));
+    if (!perm.granted) return setError({ at: 'pick', title: t('ai.permTitle'), body: t('ai.permBody') });
     const opts: ImagePicker.ImagePickerOptions = { mediaTypes: 'videos', videoMaxDuration: 10, quality: 0.7, allowsEditing: true };
     const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
     if (res.canceled || !res.assets[0]) return;
     const asset = res.assets[0];
-    if (asset.duration && asset.duration > 15000) return Alert.alert(t('ai.tooLongTitle'), t('ai.tooLongBody'));
+    if (asset.duration && asset.duration > 15000) return setError({ at: 'pick', title: t('ai.tooLongTitle'), body: t('ai.tooLongBody') });
     setClip({ uri: asset.uri, duration: asset.duration ?? null });
     setBusy('frames');
     try {
       const { previews: p } = await extractFrames(asset.uri, asset.duration);
       setPreviews(p);
     } catch {
-      Alert.alert(t('ai.errorTitle'), t('ai.framesError'));
+      setError({ at: 'pick', title: t('ai.errorTitle'), body: t('ai.framesError') });
       setClip(null);
     } finally {
       setBusy(null);
@@ -101,6 +104,7 @@ export default function AiCoach() {
 
   async function analyze() {
     if (!clip) return;
+    setError(null);
     setBusy('analyze');
     try {
       await ensureUser();
@@ -117,7 +121,7 @@ export default function AiCoach() {
     } catch (e) {
       const code = e instanceof Error ? e.message : 'network';
       const key = (['premium_required', 'consent_required', 'rate_limited', 'refused', 'not_configured'].includes(code) ? `ai.err.${code}` : 'ai.err.generic') as TKey;
-      Alert.alert(t('ai.errorTitle'), t(key));
+      setError({ at: 'analyze', title: t('ai.errorTitle'), body: t(key) });
     } finally {
       setBusy(null);
     }
@@ -157,6 +161,11 @@ export default function AiCoach() {
             <Button title={t('ai.record')} icon="video" style={{ flex: 1 }} onPress={() => pick('camera')} />
             <Button title={t('ai.choose')} variant="secondary" style={{ flex: 1 }} onPress={() => pick('library')} />
           </Row>
+          {error?.at === 'pick' && (
+            <View style={{ marginTop: space.md }}>
+              <Notice tone="error" title={error.title} body={error.body} />
+            </View>
+          )}
         </Card>
       </Section>
 
@@ -175,7 +184,12 @@ export default function AiCoach() {
             {t('ai.privacy')}
           </Txt>
           <Gap h={space.md} />
-          <Button title={busy === 'analyze' ? t('ai.analyzing') : t('ai.analyze')} icon="sparkles" onPress={analyze} loading={busy === 'analyze'} disabled={busy !== null} />
+          <Button title={busy === 'analyze' ? t('ai.analyzing') : t('ai.analyze')} onPress={analyze} loading={busy === 'analyze'} disabled={busy !== null} />
+          {error?.at === 'analyze' && (
+            <View style={{ marginTop: space.md }}>
+              <Notice tone="error" title={error.title} body={error.body} />
+            </View>
+          )}
         </Section>
       )}
 
@@ -190,7 +204,7 @@ export default function AiCoach() {
                 title={t(`stroke.${h.stroke}` as TKey)}
                 subtitle={shortDate(h.created_at, settings.locale)}
                 onPress={() => setResult(h.result)}
-                right={<Num size={24} color={colors.accent}>{`${h.result.overall}/10`}</Num>}
+                right={<Num size={24}>{`${h.result.overall}/10`}</Num>}
               />
             ))}
           </ListGroup>
@@ -209,9 +223,9 @@ function FeedbackCard({ f, onDrill, nameOf }: { f: Feedback; onDrill: (id: strin
   const ratingColor = (r: Area['rating']) => (r === 'good' ? colors.success : r === 'ok' ? colors.warning : colors.danger);
   return (
     <Section title={t('ai.result')}>
-      <Card accent>
-        <Row>
-          <Ring value={f.overall / 10} size={84} stroke={8}>
+      <Card>
+        <Row gap={space.lg}>
+          <Ring value={f.overall / 10} size={84} stroke={6}>
             <Num size={34}>{f.overall}</Num>
           </Ring>
           <Txt style={{ flex: 1 }}>{f.summary}</Txt>
@@ -230,7 +244,7 @@ function FeedbackCard({ f, onDrill, nameOf }: { f: Feedback; onDrill: (id: strin
           </Row>
           <Txt style={{ marginTop: space.sm }}>{f[k].observation}</Txt>
           <Row style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
-            <Icon name="target" size={18} color={colors.accent} />
+            <Icon name="target" size={18} color={colors.textDim} strokeWidth={1.8} />
             <Txt bold style={{ flex: 1 }}>
               {f[k].fix}
             </Txt>
@@ -238,7 +252,7 @@ function FeedbackCard({ f, onDrill, nameOf }: { f: Feedback; onDrill: (id: strin
         </Card>
       ))}
       <Card style={{ marginTop: space.md }}>
-        <Eyebrow color={colors.accent}>{t('ai.priority')}</Eyebrow>
+        <Eyebrow>{t('ai.priority')}</Eyebrow>
         <Txt v="bodyLg" bold style={{ marginTop: 4 }}>
           {f.priority}
         </Txt>

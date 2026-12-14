@@ -1,13 +1,13 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Eyebrow, Gap, Input, Num, Row, Screen, Txt } from '@/components/ui';
+import { Button, Eyebrow, Input, Notice, Row, Screen, Segmented, TableLine, Txt } from '@/components/ui';
 import { TableArt } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
 import { t } from '@/lib/i18n';
 import { ensurePermission } from '@/lib/notifications';
-import { radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 
 /**
@@ -47,73 +47,69 @@ export default function Onboarding() {
 
   const status = settings.birthDate ? ageStatus(settings.birthDate, new Date()) : null;
 
+  // The step's main action sits in the thumb zone.
+  const footer =
+    step === 0 ? (
+      <Button title={t('common.continue')} onPress={() => setStep(1)} />
+    ) : step === 1 ? (
+      <Button title={t('common.continue')} onPress={submitAge} disabled={!day || !month || year.length !== 4} />
+    ) : step === 2 ? (
+      <Button title={t('common.continue')} onPress={() => setStep(3)} />
+    ) : (
+      <View style={{ gap: space.sm }}>
+        <Button title={t('onb.remindYes')} onPress={() => finish(true)} />
+        <Button title={t('onb.remindNo')} variant="secondary" onPress={() => finish(false)} />
+      </View>
+    );
+
   return (
-    <Screen edges={['top', 'bottom']}>
-      <Row gap={6} style={{ marginBottom: space.lg }}>
+    <Screen edges={['top', 'bottom']} footer={footer}>
+      <Row gap={6} style={{ marginBottom: space.xl }}>
         {[0, 1, 2, 3].map((i) => (
-          <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i <= step ? colors.accent : colors.surface2 }} />
+          <View key={i} style={{ flex: 1, height: 2, backgroundColor: i <= step ? colors.line : colors.surface3 }} />
         ))}
       </Row>
 
       {step === 0 && (
         <View style={{ gap: space.lg }}>
-          <View style={{ alignItems: 'center', marginTop: space.sm }}>
-            <TableArt height={170} />
-            <Row gap={0} style={{ marginTop: space.md, direction: 'ltr' }}>
-              <Num size={46} style={{ letterSpacing: 1 }}>
-                TT COACH
-              </Num>
-              <View style={{ width: 10, height: 10, borderRadius: 5, backgroundColor: colors.accent, marginStart: 4, marginTop: 18 }} />
-            </Row>
-            <Txt v="title" center style={{ marginTop: space.xs }}>
+          <TableArt height={150} />
+          <View>
+            <Txt v="h1" style={{ fontSize: 64, lineHeight: 66 }}>
+              TT Coach
+            </Txt>
+            <TableLine width={56} />
+            <Txt v="bodyLg" style={{ marginTop: space.md, fontFamily: fonts.regular }}>
               {t('onb.tagline')}
             </Txt>
           </View>
-          <View style={{ gap: space.sm }}>
-            <Eyebrow>{t('onb.chooseLanguage')}</Eyebrow>
-            <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.md, padding: 4 }}>
-              {(
-                [
-                  ['he', 'עברית'],
-                  ['en', 'English'],
-                ] as const
-              ).map(([code, label]) => {
-                const on = settings.locale === code;
-                return (
-                  <Pressable
-                    key={code}
-                    accessibilityRole="button"
-                    accessibilityState={{ selected: on }}
-                    onPress={() => changeLocale(code)}
-                    style={{ flex: 1, height: 42, borderRadius: radius.md - 4, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.inverse : 'transparent' }}
-                  >
-                    <Txt bold color={on ? colors.onInverse : colors.textDim}>
-                      {label}
-                    </Txt>
-                  </Pressable>
-                );
-              })}
-            </View>
-          </View>
           <View style={{ gap: space.md }}>
             {[t('onb.point1'), t('onb.point2'), t('onb.point3')].map((text) => (
-              <Row key={text} gap={space.sm}>
-                <Icon name="check" size={18} color={colors.accent} strokeWidth={2.6} />
+              <Row key={text} gap={space.md} style={{ alignItems: 'flex-start' }}>
+                <Icon name="check" size={18} color={colors.text} strokeWidth={2} />
                 <Txt style={{ flex: 1 }}>{text}</Txt>
               </Row>
             ))}
           </View>
-          <Gap h={space.sm} />
-          <Button title={t('common.continue')} onPress={() => setStep(1)} />
+          <View style={{ gap: space.sm }}>
+            <Eyebrow>{t('onb.chooseLanguage')}</Eyebrow>
+            <Segmented
+              options={[
+                { value: 'he', label: 'עברית' },
+                { value: 'en', label: 'English' },
+              ]}
+              value={settings.locale}
+              onChange={(code) => changeLocale(code)}
+            />
+          </View>
         </View>
       )}
 
       {step === 1 && (
         <View style={{ gap: space.lg }}>
-          <Eyebrow>{t('onb.stepOf', { i: 1, n: 3 })}</Eyebrow>
-          <Txt v="h1" style={{ marginTop: -space.md }}>
-            {t('onb.ageTitle')}
-          </Txt>
+          <View>
+            <Eyebrow>{t('onb.stepOf', { i: 1, n: 3 })}</Eyebrow>
+            <Txt v="h1">{t('onb.ageTitle')}</Txt>
+          </View>
           <Txt dim>{t('onb.ageWhy')}</Txt>
           <Row>
             <View style={{ flex: 1 }}>
@@ -127,7 +123,6 @@ export default function Onboarding() {
             </View>
           </Row>
           {ageError && <Txt color={colors.danger}>{ageError}</Txt>}
-          <Button title={t('common.continue')} onPress={submitAge} disabled={!day || !month || year.length !== 4} />
           <Button title={t('common.back')} variant="ghost" onPress={() => setStep(0)} />
         </View>
       )}
@@ -135,17 +130,12 @@ export default function Onboarding() {
       {step === 2 && (
         <View style={{ gap: space.lg }}>
           {status === 'needsConsent' && (
-            <Card accent>
-              <Row style={{ alignItems: 'flex-start' }}>
-                <Icon name="shield" color={colors.accent} />
-                <Txt style={{ flex: 1 }}>{t('onb.minorNote')}</Txt>
-              </Row>
-            </Card>
+            <Notice body={t('onb.minorNote')} />
           )}
-          <Eyebrow>{t('onb.stepOf', { i: 2, n: 3 })}</Eyebrow>
-          <Txt v="h1" style={{ marginTop: -space.md }}>
-            {t('onb.handTitle')}
-          </Txt>
+          <View>
+            <Eyebrow>{t('onb.stepOf', { i: 2, n: 3 })}</Eyebrow>
+            <Txt v="h1">{t('onb.handTitle')}</Txt>
+          </View>
           <Row>
             {(['right', 'left'] as const).map((h) => (
               <Pressable
@@ -156,35 +146,34 @@ export default function Onboarding() {
                 style={{
                   flex: 1,
                   paddingVertical: space.xl,
-                  borderRadius: radius.lg,
+                  borderRadius: radius.md,
                   alignItems: 'center',
                   gap: space.md,
-                  backgroundColor: settings.handedness === h ? colors.inverse : colors.surface,
+                  backgroundColor: colors.surface,
+                  borderWidth: settings.handedness === h ? 2 : 1,
+                  borderColor: settings.handedness === h ? colors.accent : colors.border,
                 }}
               >
                 {/* the racket is drawn for a right-hander; mirrored for the left hand */}
                 <View style={{ transform: [{ scaleX: h === 'left' ? 1 : -1 }] }}>
-                  <Icon name="paddle" size={56} color={settings.handedness === h ? colors.accent : colors.textDim} strokeWidth={1.8} />
+                  <Icon name="paddle" size={56} color={settings.handedness === h ? colors.text : colors.textFaint} strokeWidth={1.8} />
                 </View>
-                <Txt bold color={settings.handedness === h ? colors.onInverse : undefined}>
+                <Txt bold>
                   {h === 'right' ? t('onb.right') : t('onb.left')}
                 </Txt>
               </Pressable>
             ))}
           </Row>
-          <Button title={t('common.continue')} onPress={() => setStep(3)} />
         </View>
       )}
 
       {step === 3 && (
         <View style={{ gap: space.lg }}>
-          <Eyebrow>{t('onb.stepOf', { i: 3, n: 3 })}</Eyebrow>
-          <Txt v="h1" style={{ marginTop: -space.md }}>
-            {t('onb.remindTitle')}
-          </Txt>
+          <View>
+            <Eyebrow>{t('onb.stepOf', { i: 3, n: 3 })}</Eyebrow>
+            <Txt v="h1">{t('onb.remindTitle')}</Txt>
+          </View>
           <Txt dim>{t('onb.remindBody')}</Txt>
-          <Button title={t('onb.remindYes')} icon="bell" onPress={() => finish(true)} />
-          <Button title={t('onb.remindNo')} variant="secondary" onPress={() => finish(false)} />
           <Txt v="caption" dim center>
             {t('onb.legal')}
           </Txt>

@@ -1,12 +1,11 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Input, ListGroup, ModalHeader, Row, Screen, ToggleRow, Txt } from '@/components/ui';
-import { Icon } from '@/components/Icon';
+import { Button, Card, Gap, Input, ListGroup, ModalHeader, Notice, Row, Screen, TableLine, ToggleRow, Txt } from '@/components/ui';
 import { isValidEmail } from '@/domain/age';
 import { t } from '@/lib/i18n';
 import { callFunction } from '@/lib/supabase';
-import { space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 
@@ -28,10 +27,7 @@ export default function Consent() {
     return (
       <Screen edges={['top', 'bottom']}>
         <ModalHeader title={t('consent.title')} onClose={() => router.back()} />
-        <Row>
-          <Icon name="check" color={colors.success} />
-          <Txt style={{ flex: 1 }}>{t('consent.ok')}</Txt>
-        </Row>
+        <Notice tone="success" body={t('consent.ok')} />
       </Screen>
     );
   }
@@ -41,10 +37,9 @@ export default function Consent() {
     return (
       <Screen edges={['top', 'bottom']}>
         <ModalHeader title={t('consent.title')} onClose={() => router.back()} />
-        <Icon name="shield" size={48} color={colors.success} />
-        <Gap h={space.md} />
         <Txt v="h1">{t('consent.grantedTitle')}</Txt>
-        <Gap h={space.sm} />
+        <TableLine />
+        <Gap h={space.lg} />
         <Txt dim>{t('consent.grantedBody')}</Txt>
         {local && (
           <Card style={{ marginTop: space.lg }}>
@@ -76,16 +71,21 @@ export default function Consent() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ModalHeader title={t('consent.title')} onClose={() => router.back()} />
-      <Icon name="shield" size={48} color={colors.accent} />
-      <Gap h={space.md} />
-      <Txt v="bodyLg">{t('consent.body')}</Txt>
+      <ModalHeader onClose={() => router.back()} />
+      <Txt v="h1">{t('consent.title')}</Txt>
+      <TableLine />
+      <Txt v="bodyLg" style={{ marginTop: space.lg }}>
+        {t('consent.body')}
+      </Txt>
       <Card style={{ marginTop: space.lg }}>
         <Txt bold>{t('consent.whatTitle')}</Txt>
         {[t('consent.what1'), t('consent.what2'), t('consent.what3'), t('consent.what4')].map((w) => (
-          <Txt key={w} dim style={{ marginTop: 6 }}>
-            • {w}
-          </Txt>
+          <Row key={w} gap={space.sm} style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
+            <View style={{ width: 12, height: 2, backgroundColor: colors.textFaint, marginTop: 11 }} />
+            <Txt dim style={{ flex: 1 }}>
+              {w}
+            </Txt>
+          </Row>
         ))}
       </Card>
       {consent === 'denied' && (
@@ -112,9 +112,11 @@ function EmailFlow() {
   const [busy, setBusy] = useState<'send' | 'verify' | 'check' | null>(null);
   const [sent, setSent] = useState(Boolean(profile?.parent_email));
   const [codeError, setCodeError] = useState<string | null>(null);
+  const [sendError, setSendError] = useState<string | null>(null);
 
   async function send() {
-    if (!isValidEmail(email)) return Alert.alert(t('auth.badEmail'));
+    setSendError(null);
+    if (!isValidEmail(email)) return setSendError(t('auth.badEmail'));
     setBusy('send');
     try {
       await ensureUser();
@@ -124,12 +126,12 @@ function EmailFlow() {
         parentEmail: email.trim(),
         locale: settings.locale,
       });
-      if (res && res.sent === false) Alert.alert(t('pw.errorTitle'), t('consent.notSent'));
+      if (res && res.sent === false) setSendError(t('consent.notSent'));
       setSent(true);
       setCodeError(null);
     } catch (e) {
       const c = e instanceof Error ? e.message : '';
-      Alert.alert(t('pw.errorTitle'), c === 'rate_limited' ? t('consent.rateLimited') : c === 'same_email' ? t('consent.sameEmail') : t('consent.error'));
+      setSendError(c === 'rate_limited' ? t('consent.rateLimited') : c === 'same_email' ? t('consent.sameEmail') : t('consent.error'));
     } finally {
       setBusy(null);
     }
@@ -176,6 +178,7 @@ function EmailFlow() {
         keyboardType="email-address"
         textContentType="emailAddress"
       />
+      {sendError && <Txt color={colors.danger}>{sendError}</Txt>}
       <Button
         title={sent ? t('consent.resend') : t('consent.cta')}
         icon="mail"
@@ -195,7 +198,7 @@ function EmailFlow() {
             textContentType="oneTimeCode"
             maxLength={6}
             placeholder="123456"
-            style={{ fontSize: 24, letterSpacing: 6, textAlign: 'center' }}
+            style={{ fontSize: 28, letterSpacing: 6, textAlign: 'center', fontFamily: fonts.num }}
           />
           {codeError && <Txt color={colors.danger}>{codeError}</Txt>}
           <Button title={t('consent.codeCta')} icon="check" onPress={verify} loading={busy === 'verify'} disabled={busy !== null || code.length !== 6} />
@@ -256,12 +259,7 @@ function ParentHereFlow() {
     return (
       <View style={{ gap: space.md }}>
         <Card style={{ gap: space.sm }}>
-          <Row>
-            <Icon name="user" color={colors.accent} />
-            <Txt bold style={{ flex: 1 }}>
-              {t('consent.hereTitle')}
-            </Txt>
-          </Row>
+          <Txt bold>{t('consent.hereTitle')}</Txt>
           <Txt dim>{t('consent.hereBody')}</Txt>
         </Card>
         <Button title={t('consent.hereCta')} onPress={() => setStep('gate')} />
@@ -309,10 +307,5 @@ function ParentHereFlow() {
     );
   }
 
-  return (
-    <Row>
-      <Icon name="check" color={colors.success} />
-      <Txt style={{ flex: 1 }}>{t('consent.grantedBody')}</Txt>
-    </Row>
-  );
+  return <Notice tone="success" body={t('consent.grantedBody')} />;
 }

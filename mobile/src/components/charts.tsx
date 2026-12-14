@@ -57,7 +57,7 @@ export function LineChart({ data, height = 180, max = 100, suffix = '%' }: { dat
               <Line key={f} x1={pad.side} x2={w - pad.side} y1={yAt(max * f)} y2={yAt(max * f)} stroke={colors.border} strokeWidth={1} strokeDasharray={f ? '3,4' : undefined} />
             ))}
             {[0, 0.5, 1].map((f) => (
-              <SvgText key={`t${f}`} x={rtl ? w - 4 : 4} y={yAt(max * f) + 4} fontSize={11} fontFamily={fonts.num} fill={colors.textDim} textAnchor={rtl ? 'end' : 'start'}>
+              <SvgText key={`t${f}`} x={rtl ? w - 13 : 13} y={yAt(max * f) + 4} fontSize={11} fontFamily={fonts.num} fill={colors.textDim} textAnchor="middle">
                 {Math.round(max * f)}
               </SvgText>
             ))}
@@ -107,7 +107,7 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
                 width={barW}
                 height={Math.max(h, d.value ? 2 : 0)}
                 rx={4}
-                fill={i === active ? colors.accent : colors.accent + '88'}
+                fill={i === active ? colors.accent : colors.surface3}
                 onPress={() => setSel(i)}
               />
             );
@@ -137,7 +137,7 @@ export function CategoryBars({ rows }: { rows: { label: string; pct: number; att
   const { colors } = useTheme();
   return (
     <View style={{ gap: 10 }}>
-      {rows.map((r) => (
+      {rows.map((r, i) => (
         <View key={r.label} style={{ gap: 4 }}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
             <Txt v="caption" bold>
@@ -153,7 +153,7 @@ export function CategoryBars({ rows }: { rows: { label: string; pct: number; att
                 width: `${r.pct}%`,
                 height: 10,
                 borderRadius: 5,
-                backgroundColor: r.pct >= 70 ? colors.success : r.pct >= 50 ? colors.warning : colors.danger,
+                backgroundColor: i === 0 ? colors.accent : colors.textFaint,
               }}
             />
           </View>

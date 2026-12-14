@@ -55,8 +55,8 @@ export const PROGRAMS: Program[] = [
     id: 'winning_serves', goal: 'serves', level: 2, weeks: 4, sessionsPerWeek: 3,
     name: { he: 'הגשות מנצחות', en: 'Winning Serves' },
     tagline: {
-      he: '4 שבועות של דיוק, סיבוב והסתרה — והגשה שמביאה נקודות.',
-      en: '4 weeks of placement, spin and disguise — serves that win points.',
+      he: '4 שבועות של דיוק, סיבוב והסתרה, והגשה שמביאה נקודות.',
+      en: '4 weeks of placement, spin and disguise, and serves that win points.',
     },
     phases: [
       {
@@ -81,8 +81,8 @@ export const PROGRAMS: Program[] = [
     id: 'competition_prep', goal: 'competition', level: 2, weeks: 6, sessionsPerWeek: 4,
     name: { he: 'הכנה לתחרות', en: 'Competition Prep' },
     tagline: {
-      he: '6 שבועות: בניית נפח, עצימות, חידוד — ושבוע הורדת עומס לפני התחרות.',
-      en: '6 weeks: volume, intensity, sharpening — and a taper week before the event.',
+      he: '6 שבועות: בניית נפח, עצימות, חידוד, ושבוע הורדת עומס לפני התחרות.',
+      en: '6 weeks: volume, intensity, sharpening, and a taper week before the event.',
     },
     phases: [
       {

@@ -59,12 +59,17 @@ bold move on this screen: <the one expressive element, or "none">
   (Barlow Condensed) for every number that matters. Two details, used the same way
   everywhere, nothing else decorative.
 
-**Palette warning (found during research).** The most popular design skill on GitHub
+**Palette (settled December 2026).** The most popular design skill on GitHub
 (ui-ux-pro-max) hands every "Fitness/Gym app" orange `#F97316` on dark navy with green
-for success. Our Arena palette (`#FF6A1A` on near-black) is one step from that template.
-Keep the ball orange only as the accent of the moments and the primary action; never as
-large fills, glows or tinted backgrounds. Use the table blue (`court`) for rest and
-secondary states. Any new color must name what in the hall it comes from.
+for success, and the old "Arena" palette was one step from it. The app now uses:
+graphite `#0F1012` or paper `#F4F3EF` surfaces (following the phone's setting); the
+primary button in ink or chalk (`cta`, the text color itself); table blue (`accent`) for
+selection, rest and the first chart series; ball orange (`live`) only for live moments
+(work phase, the ball, the session ring). Any new color must name what in the hall it
+comes from.
+
+**Type (settled December 2026).** Rubik for the interface, Karantina 700 for screen
+titles only, Barlow Condensed for numbers. No weights above 700 in Hebrew.
 
 ## 2. Dials
 
@@ -77,6 +82,8 @@ Each screen gets at most one bold move. If you add a second, remove one.
 ## 3. Rules specific to this codebase
 
 - Tokens live in `mobile/src/lib/theme.ts` (`colors`, `space`, `radius`, `fonts`, `type`).
+  Color roles: `cta`/`onCta` primary button, `accent` table blue, `live` ball orange,
+  `line` the table line, `success`/`danger` hit and miss, `gold` medals only.
   Zero hex literals in `src/app/**`. New token: add it to both themes.
 - Text goes through `Txt` / `Num` from `src/components/ui.tsx`. On Android set
   `fontFamily` (`fonts.bold`, ...), never `fontWeight`: the weight is in the file.
@@ -121,6 +128,16 @@ Audit of December 2026, from `scripts/audit.sh` and a read-through:
 8. **The fitness-template palette** (section 1).
 9. **7 hex literals in `src/app`** and **5 files with `ScrollView` + `.map(`** (triage:
    bounded lists like the 7-day strip are fine; the drill library and history must virtualize).
+
+**Status after the end-to-end pass (14 December 2026):** items 1 to 8 are fixed.
+Copy: 0 dashes, 0 `!` outside spoken cues, 0 slash forms, 0 masculine labels, 0 emoji
+(the 19 plural hits are long sentences, which the rules allow). `Alert.alert`: 5, all
+destructive confirmations. Type: Rubik, Karantina, Barlow. Palette as in section 1.
+Hex in `src/app`: 0. `letterSpacing`: 3, all on invite and consent codes (allowed).
+Still open: the drill content in `src/domain/drills` uses masculine singular in some tips
+(`ספוג את הכוח`), the legal texts keep em dashes (they wait for a lawyer's review), and
+the progress history renders with `.map` (fine for the free 7 days, should virtualize if
+premium users build long histories).
 
 Re-run the audit after every pass. Update this list when an item is fixed or a new one
 is found, with the date.
@@ -217,7 +234,7 @@ finished session, warning for a destructive confirm. Never on plain navigation.
 
 - [ ] `audit.sh` shows no new hits in the files you touched
 - [ ] One job and at most one bold move per screen; nothing decorative left without a job
-- [ ] One accent (ball orange) on actions and moments only; table blue for rest/secondary
+- [ ] Primary action in `cta` (ink or chalk); ball orange only for live moments; table blue for selection and rest
 - [ ] Hebrew copy: one gender system, no `!`, no em dash, no hype, prefixes with hyphen
 - [ ] No new `Alert.alert` except destructive confirmations
 - [ ] Touch targets at least 44 pt; workout controls at least 64 pt; thumb zone respected

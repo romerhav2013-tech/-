@@ -11,7 +11,8 @@ import { initSounds } from '@/lib/sounds';
 import { useBackgroundServices } from '@/lib/sync';
 import { Notifications } from '@/lib/notifications';
 import { useFonts } from 'expo-font';
-import { Heebo_400Regular, Heebo_500Medium, Heebo_700Bold, Heebo_800ExtraBold, Heebo_900Black } from '@expo-google-fonts/heebo';
+import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold } from '@expo-google-fonts/rubik';
+import { Karantina_700Bold } from '@expo-google-fonts/karantina';
 import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -36,11 +37,11 @@ function WhenReady() {
   const { ready: stateReady } = useApp();
   // The app's own typefaces (bundled, so they load offline). A font error never blocks the app.
   const [fontsLoaded, fontError] = useFonts({
-    Heebo_400Regular,
-    Heebo_500Medium,
-    Heebo_700Bold,
-    Heebo_800ExtraBold,
-    Heebo_900Black,
+    Rubik_400Regular,
+    Rubik_500Medium,
+    Rubik_600SemiBold,
+    Rubik_700Bold,
+    Karantina_700Bold,
     BarlowCondensed_700Bold,
     BarlowCondensed_800ExtraBold,
   });

@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Defs, Ellipse, G, Line, Path, Polygon, RadialGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Line, Path, Polygon } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
 
 /**
- * Brand graphics ("Arena"): a table seen from the player's end, the ball's flight in orange.
- * Used as hero art (home, onboarding, paywall) so the app looks like table tennis, not a template.
+ * Brand graphics: a table seen from the player's end and the ball's flight. Flat colour only
+ * (no gloss), drawn from the real object. Used once, on the first onboarding step.
  */
 export function TableArt({ height = 170, width = 360, flight = true }: { height?: number; width?: number; flight?: boolean }) {
   const { colors, isDark } = useTheme();
@@ -24,13 +24,6 @@ export function TableArt({ height = 170, width = 360, flight = true }: { height?
   const tableEdge = isDark ? '#132C60' : '#1B438F';
   return (
     <Svg width="100%" height={height} viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid meet" style={{ maxWidth: width * 2, alignSelf: 'center' }}>
-      <Defs>
-        <RadialGradient id="ball" cx="38%" cy="35%" r="70%">
-          <Stop offset="0" stopColor="#FFD2B0" />
-          <Stop offset="0.45" stopColor={colors.accent} />
-          <Stop offset="1" stopColor="#C2410C" />
-        </RadialGradient>
-      </Defs>
       {/* floor shadow */}
       <Ellipse cx={180} cy={190} rx={150} ry={9} fill="#000" opacity={isDark ? 0.5 : 0.12} />
       {/* table body edge */}
@@ -52,36 +45,29 @@ export function TableArt({ height = 170, width = 360, flight = true }: { height?
       {flight && (
         <>
           {/* the ball's path: from the far side, a bounce on our half, up towards the racket */}
-          <Path d="M150 70 Q 190 20 214 138 Q 228 92 268 48" stroke={colors.accent} strokeWidth={2.4} fill="none" strokeDasharray="1 7" strokeLinecap="round" opacity={0.9} />
-          <Ellipse cx={214} cy={140} rx={9} ry={2.4} fill={colors.accent} opacity={0.35} />
-          <Circle cx={268} cy={48} r={8} fill="url(#ball)" />
+          <Path d="M150 70 Q 190 20 214 138 Q 228 92 268 48" stroke={colors.live} strokeWidth={2.4} fill="none" strokeDasharray="1 7" strokeLinecap="round" opacity={0.9} />
+          <Ellipse cx={214} cy={140} rx={9} ry={2.4} fill={colors.live} opacity={0.35} />
+          <Circle cx={268} cy={48} r={8} fill={colors.live} />
         </>
       )}
     </Svg>
   );
 }
 
-/** Achievement medal. Earned: a gold disc; not yet: a quiet outline (no padlocks). */
+/** Achievement medal. Earned: a flat gold disc with a struck rim; not yet: a quiet outline. */
 export function Medal({ icon, earned, size = 64 }: { icon: IconName; earned: boolean; size?: number }) {
   const { colors } = useTheme();
   const r = size / 2;
   return (
     <View style={{ width: size, height: size }}>
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
-        <Defs>
-          <RadialGradient id="gold" cx="35%" cy="30%" r="80%">
-            <Stop offset="0" stopColor="#FFE7A8" />
-            <Stop offset="0.5" stopColor={colors.gold} />
-            <Stop offset="1" stopColor="#B7791F" />
-          </RadialGradient>
-        </Defs>
         {earned ? (
           <>
-            <Circle cx={r} cy={r} r={r - 1} fill="url(#gold)" />
-            <Circle cx={r} cy={r} r={r - 6} fill="none" stroke="#7A4E0E" strokeOpacity={0.35} strokeWidth={1.5} />
+            <Circle cx={r} cy={r} r={r - 1} fill={colors.gold} />
+            <Circle cx={r} cy={r} r={r - 6} fill="none" stroke="#7A4E0E" strokeOpacity={0.3} strokeWidth={1.5} />
           </>
         ) : (
-          <Circle cx={r} cy={r} r={r - 2} fill={colors.surface2} stroke={colors.surface3} strokeWidth={2} strokeDasharray="3 4" />
+          <Circle cx={r} cy={r} r={r - 2} fill="none" stroke={colors.surface3} strokeWidth={2} />
         )}
       </Svg>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>

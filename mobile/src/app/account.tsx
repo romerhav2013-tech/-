@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Input, ModalHeader, Screen, Txt } from '@/components/ui';
+import { Button, Card, Gap, Header, Input, ModalHeader, Screen, Txt } from '@/components/ui';
 import { t } from '@/lib/i18n';
 import { callFunction } from '@/lib/supabase';
 import { openManageSubscriptions, Purchases, purchasesReady } from '@/lib/purchases';
@@ -21,10 +21,12 @@ export default function Account() {
   const { isPremium, managementURL } = useSubscription();
   const [confirm, setConfirm] = useState('');
   const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const word = t('acct.confirmWord');
 
   async function del() {
     setBusy(true);
+    setFailed(false);
     try {
       if (user) {
         await callFunction('delete-account', { confirm: 'DELETE' });
@@ -32,10 +34,10 @@ export default function Account() {
         await signOut().catch(() => {});
       }
       await resetAll();
-      Alert.alert(t('acct.doneTitle'), t('acct.doneBody'));
+      // The fresh onboarding screen is the confirmation that everything is gone.
       router.replace('/onboarding');
     } catch {
-      Alert.alert(t('pw.errorTitle'), t('acct.error'));
+      setFailed(true);
     } finally {
       setBusy(false);
     }
@@ -43,19 +45,20 @@ export default function Account() {
 
   return (
     <Screen edges={['top', 'bottom']}>
-      <ModalHeader title={user ? t('acct.title') : t('acct.titleLocal')} onClose={() => router.back()} />
+      <ModalHeader onClose={() => router.back()} />
+      <Header title={user ? t('acct.title') : t('acct.titleLocal')} />
       <Txt v="bodyLg">{user ? t('acct.body') : t('acct.bodyLocal')}</Txt>
       {user && (
         <Card style={{ marginTop: space.lg }}>
-          {[t('acct.item1'), t('acct.item2'), t('acct.item3'), t('acct.item4')].map((i) => (
-            <Txt key={i} dim style={{ marginTop: 4 }}>
-              • {i}
+          {[t('acct.item1'), t('acct.item2'), t('acct.item3'), t('acct.item4')].map((i, k) => (
+            <Txt key={i} dim style={{ marginTop: k ? space.sm : 0 }}>
+              {i}
             </Txt>
           ))}
         </Card>
       )}
       {isPremium && (
-        <Card accent style={{ marginTop: space.lg }}>
+        <Card style={{ marginTop: space.lg }}>
           <Txt bold>{t('acct.subTitle')}</Txt>
           <Txt dim style={{ marginTop: 4 }}>
             {t('acct.subBody')}
@@ -67,6 +70,7 @@ export default function Account() {
       <View style={{ gap: space.md }}>
         <Input label={t('acct.typeToConfirm', { word })} value={confirm} onChangeText={setConfirm} autoCapitalize="characters" />
         <Button title={user ? t('acct.delete') : t('acct.deleteLocal')} variant="danger" icon="trash" onPress={del} loading={busy} disabled={confirm.trim().toUpperCase() !== word.toUpperCase()} />
+        {failed && <Txt color={colors.danger}>{t('acct.error')}</Txt>}
         <Txt v="caption" color={colors.textDim}>
           {t('acct.irreversible')}
         </Txt>

@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { Alert, Share, View } from 'react-native';
+import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Button, Card, Empty, ModalHeader, Pill, Row, Screen, Section, Txt, Gap } from '@/components/ui';
+import { Button, Card, Empty, Gap, ModalHeader, Notice, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { COACH_MAX_ATHLETES } from '@/domain/entitlements';
 import type { DrillResult } from '@/domain/types';
@@ -31,6 +31,7 @@ export default function CoachMode() {
   const [athletes, setAthletes] = useState<AthleteRow[]>([]);
   const [codes, setCodes] = useState<{ code: string; expires_at: string }[]>([]);
   const [loading, setLoading] = useState(true);
+  const [codeError, setCodeError] = useState(false);
 
   const load = useCallback(async () => {
     if (!supabase || !user) return setLoading(false);
@@ -81,8 +82,9 @@ export default function CoachMode() {
 
   async function createCode() {
     if (!supabase) return;
+    setCodeError(false);
     const { data, error } = await supabase.rpc('create_coach_invite');
-    if (error) return Alert.alert(t('pw.errorTitle'), t('coach.codeError'));
+    if (error) return setCodeError(true);
     load();
     Share.share({ message: t('coach.shareMsg', { code: data as string }) }).catch(() => {});
   }
@@ -91,8 +93,9 @@ export default function CoachMode() {
     return (
       <Screen>
         <ModalHeader title={t('prof.coachMode')} onClose={() => router.back()} />
-        <Icon name="users" size={48} color={colors.accent} />
-        <Gap h={space.md} />
+        <Txt v="h1">{t('prof.coachMode')}</Txt>
+        <TableLine />
+        <Gap h={space.lg} />
         <Txt v="bodyLg">{t('prof.coachModeLocked')}</Txt>
         <Txt dim style={{ marginTop: space.sm }}>
           {t('pw.coachSub')}
@@ -106,19 +109,17 @@ export default function CoachMode() {
   return (
     <Screen>
       <ModalHeader title={t('prof.coachMode')} onClose={() => router.back()} />
-      <Row style={{ justifyContent: 'space-between' }}>
-        <Txt dim>{t('coach.count', { n: athletes.length, max: COACH_MAX_ATHLETES })}</Txt>
-        <Pill label={t('pw.coach')} icon="star" />
+      <Row gap={space.sm} style={{ alignItems: 'flex-end' }}>
+        <Num size={64}>{athletes.length}</Num>
+        <Txt dim style={{ marginBottom: 10 }}>
+          {t('coach.count', { n: athletes.length, max: COACH_MAX_ATHLETES })}
+        </Txt>
       </Row>
+      <TableLine />
       {!supabase && (
-        <Card style={{ marginTop: space.md }}>
-          <Row>
-            <Icon name="info" color={colors.textDim} />
-            <Txt dim style={{ flex: 1 }}>
-              {t('ai.err.not_configured')}
-            </Txt>
-          </Row>
-        </Card>
+        <View style={{ marginTop: space.lg }}>
+          <Notice body={t('ai.err.not_configured')} />
+        </View>
       )}
 
       <Section title={t('coach.invite')}>
@@ -126,13 +127,18 @@ export default function CoachMode() {
           <Txt dim>{t('coach.inviteSub')}</Txt>
           {codes.slice(0, 3).map((c) => (
             <Row key={c.code} style={{ justifyContent: 'space-between', marginTop: space.md }}>
-              <Txt v="h1" style={{ letterSpacing: 4 }}>
+              <Num size={36} style={{ letterSpacing: 3 }}>
                 {c.code}
-              </Txt>
+              </Num>
               <Button title={t('coach.share')} variant="secondary" size="md" onPress={() => Share.share({ message: t('coach.shareMsg', { code: c.code }) })} />
             </Row>
           ))}
-          <Button title={t('coach.newCode')} icon="plus" size="md" style={{ marginTop: space.md }} onPress={createCode} disabled={!supabase || athletes.length >= COACH_MAX_ATHLETES} />
+          <Button title={t('coach.newCode')} icon="plus" size="md" variant="secondary" style={{ marginTop: space.md }} onPress={createCode} disabled={!supabase || athletes.length >= COACH_MAX_ATHLETES} />
+          {codeError && (
+            <Txt v="caption" color={colors.danger} style={{ marginTop: space.sm }}>
+              {t('coach.codeError')}
+            </Txt>
+          )}
         </Card>
       </Section>
 
@@ -142,20 +148,38 @@ export default function CoachMode() {
         ) : athletes.length === 0 ? (
           <Empty icon="users" text={t('coach.none')} />
         ) : (
-          <View style={{ gap: space.sm }}>
+          <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
             {athletes.map((a) => (
-              <Card key={a.id} onPress={() => router.push({ pathname: '/coach-mode/[athleteId]', params: { athleteId: a.id, name: a.name } })}>
-                <Row>
-                  <View style={{ flex: 1 }}>
-                    <Txt bold>{a.name}</Txt>
-                    <Txt v="caption" dim>
-                      {a.lastAt ? t('coach.last', { date: shortDate(a.lastAt, settings.locale) }) : t('coach.noActivity')} · {t('coach.thisWeek', { n: a.week })}
-                    </Txt>
-                  </View>
-                  {a.pct !== null && <Pill label={`${a.pct}%`} />}
-                  <Icon name="chevron" size={18} color={colors.textDim} />
-                </Row>
-              </Card>
+              <Pressable
+                key={a.id}
+                accessibilityRole="button"
+                onPress={() => router.push({ pathname: '/coach-mode/[athleteId]', params: { athleteId: a.id, name: a.name } })}
+                style={({ pressed }) => ({ minHeight: 64, paddingVertical: space.md, flexDirection: 'row', alignItems: 'center', gap: space.md, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, opacity: pressed ? 0.6 : 1 })}
+              >
+                <View style={{ flex: 1 }}>
+                  <Txt bold numberOfLines={1}>
+                    {a.name}
+                  </Txt>
+                  <Txt v="caption" dim numberOfLines={1}>
+                    {a.lastAt ? t('coach.last', { date: shortDate(a.lastAt, settings.locale) }) : t('coach.noActivity')}
+                  </Txt>
+                </View>
+                <View style={{ alignItems: 'center', minWidth: 44 }}>
+                  <Num size={24}>{a.week}</Num>
+                  <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 14 }}>
+                    {t('coach.weekShort')}
+                  </Txt>
+                </View>
+                <View style={{ alignItems: 'center', minWidth: 52 }}>
+                  <Num size={24} color={a.pct === null ? colors.textFaint : undefined}>
+                    {a.pct === null ? '–' : `${a.pct}%`}
+                  </Num>
+                  <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 14 }}>
+                    {t('prog.success')}
+                  </Txt>
+                </View>
+                <Icon name="chevron" size={18} color={colors.textFaint} />
+              </Pressable>
             ))}
           </View>
         )}
