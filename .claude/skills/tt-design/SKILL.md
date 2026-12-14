@@ -1,0 +1,243 @@
+---
+name: tt-design
+description: Design skill for TT Coach, the Hebrew-first table-tennis training app in mobile/ (Expo, React Native, Expo Router). Use before building or changing any screen, component, color, font, icon, animation or user-facing string in the app, and whenever the user says a screen looks crowded, generic, cheap or "made by AI" (עמוס, נראה כמו AI, לא מקצועי). Sets the product read and design direction for this specific app, lists the AI tells already found in it, gives per-screen rules for the workout, home, library, progress, paywall, coach and onboarding screens, Hebrew/RTL copy and type rules, and a runnable audit script plus pre-flight checklist.
+---
+
+# TT Coach design
+
+This skill is for one app, so it is concrete. Generic advice ("clean, modern, minimal")
+is what made the app look generated in the first place. Every rule here is tied to what
+the app does, who holds the phone and where they are standing.
+
+Read `mobile/docs/DESIGN-HE.md` first: it is the design history (research, the "Arena"
+redesign, the reduction pass after "זה עמוס ונראה כמו AI") and the current tokens.
+This skill wins where they disagree, and any decision you settle goes back into that file.
+
+## 0. The product read (do not skip)
+
+**What it is.** A training app for table-tennis players. It plans a session (warm-up,
+drills, cool-down), runs it with a timer, rep counter and spoken cues, then adapts the
+next session from the success rate of each drill. 150+ drills, each with an animated
+demo; multi-week programs; streaks and medals; a weekly summary; an AI stroke check from a
+short video; a coach mode where a coach assigns plans to up to 30 athletes. Free tier,
+Premium, Coach. Hebrew first (RTL), English second. Kids 13+ use it with parental consent.
+
+**Who and where.** Club players aged 13 to 50, and their coaches. The phone sits on the
+table edge, a bench or a stand one to three meters away, or is held between drills with a
+sweaty hand and a paddle in the other. Halls are bright and loud. A session is 15 to 45
+minutes. Coaches look at it standing up in a busy club.
+
+**What follows from that.**
+- The workout screen is read from across the table: one huge number, one label, one
+  action. Spoken cues and haptics carry the rest.
+- Every action that matters is reachable with one thumb, in the bottom half.
+- The app is a tool between rallies, not a feed. Fewer screens, fewer words, faster.
+- Coaches and parents must trust it: honest numbers, honest paywall, no dark patterns,
+  no guilt (minors use it).
+
+Emit this before designing anything:
+
+```
+APP READ: table-tennis training tool for club players and coaches, used at the table.
+screen: <name>  job: <the one thing this screen is for>  read distance: <hand | 1-3 m>
+bold move on this screen: <the one expressive element, or "none">
+```
+
+## 1. Direction
+
+- **Character:** fast, exact, a little fierce. Like a coach's whistle, not a gym ad.
+  Banned as character words: clean, modern, sleek, minimal, premium, energetic.
+- **World:** the playing hall. The table's deep blue or green top and its 2 mm white
+  lines, the orange or white 40 mm celluloid ball, red and black rubber, the net post
+  clamp, a flip scoreboard, the floor's dark rubber mat. Colors, shapes and the
+  signature come from here, never from fitness-app templates.
+- **Moments (where richness is allowed):** the live workout timer, the post-session
+  result, and the drill animation. Everything else is quiet.
+- **Signature:** the table's white line. A 2 px white (or ink) rule used as the one
+  divider and progress language: the center line under a title, the progress bar as a
+  side line filling from the right, the segment ticks on the timer. Scoreboard numerals
+  (Barlow Condensed) for every number that matters. Two details, used the same way
+  everywhere, nothing else decorative.
+
+**Palette warning (found during research).** The most popular design skill on GitHub
+(ui-ux-pro-max) hands every "Fitness/Gym app" orange `#F97316` on dark navy with green
+for success. Our Arena palette (`#FF6A1A` on near-black) is one step from that template.
+Keep the ball orange only as the accent of the moments and the primary action; never as
+large fills, glows or tinted backgrounds. Use the table blue (`court`) for rest and
+secondary states. Any new color must name what in the hall it comes from.
+
+## 2. Dials
+
+`EXPRESSION 6 · MOTION 4 · DENSITY 3`. Branded content on quiet chrome. The custom tab
+bar is already past "chrome lags content": it must keep 44 pt targets, safe-area insets,
+press feedback and accessibility roles, and it must not get any more decoration.
+
+Each screen gets at most one bold move. If you add a second, remove one.
+
+## 3. Rules specific to this codebase
+
+- Tokens live in `mobile/src/lib/theme.ts` (`colors`, `space`, `radius`, `fonts`, `type`).
+  Zero hex literals in `src/app/**`. New token: add it to both themes.
+- Text goes through `Txt` / `Num` from `src/components/ui.tsx`. On Android set
+  `fontFamily` (`fonts.bold`, ...), never `fontWeight`: the weight is in the file.
+- Icons come only from `src/components/Icon.tsx`: one stroke, one size per role
+  (20 in rows, 24 in the tab bar). Icon color = its text role. No tinted icon chips.
+- Strings: `t()` only. `src/lib/i18n/he.ts` is the source of truth; `en.ts` must define
+  every key. Change both files in the same edit.
+- RTL: rows mirror by structure, not by `left/right`. `Txt` sets `writingDirection` from
+  `isRTL()`. Progress fills from the start side (right in Hebrew). Mirror only directional
+  icons (chevrons, back, next); never the paddle, ball, clock, play or check.
+- Premium/coach gating copy must stay true to `src/domain/entitlements.ts`. The paywall
+  shows a trial line only when the store product really has a free intro price.
+
+## 4. The tells already found in this app (baseline, fix before adding new UI)
+
+Audit of December 2026, from `scripts/audit.sh` and a read-through:
+
+1. **Em and en dashes in Hebrew copy.** 31 strings in `he.ts` (`adapt.*`, `pw.feature.*`,
+   `week.msgSame`, `ai.step2` and more). Use a colon, a period or two sentences; ranges
+   as `3 עד 10`.
+2. **Gender in Hebrew copy is mixed three ways.** 12 masculine imperative labels
+   (`התחל אימון`, `שמור`, `בחר סרטון`, `הירשם`), 27 strings with slash forms
+   (`את/ה מחזיק/ה`, `צלם/י`, `אל תשבור/י`) and 21 plural (`בחרו`, `נסו שוב`). Pick one system (section 6) and apply it to every string.
+3. **Exclamation marks** in UI strings (`pw.thanksBody`, `prog.noHistory`,
+   `week.msgUp`, `week.msgSame`). Spoken cues (`wo.say*`) may keep one: they are a coach's
+   voice, not interface text.
+4. **Guilt and emoji in notifications.** `notif.streakBody` "אל תשבור/י את הרצף" is
+   streak guilt aimed partly at minors. `🏓` and `🔥` in notification titles.
+5. **`Alert.alert` for everything.** 29 calls, most of them success or error messages
+   (paywall, auth, join-coach, account, AI coach). Native alerts are for destructive
+   confirmations only (stop program, leave coach, remove athlete, withdraw consent, exit
+   workout). Success = state change on the screen plus a success haptic. Errors = inline
+   text under the control that failed, with a retry.
+6. **Heebo everywhere at 800/900.** Heebo is to Hebrew what Inter is to Latin: the font
+   nobody chose. Headings at 800/900 are a template tell. Hebrew headings max 700;
+   hierarchy from size and color. Heavy weights only for scoreboard numerals.
+   A typeface change is a brand decision: propose it with two rendered options
+   (for example Rubik for the interface, or Karantina for short display titles, after
+   checking an `@expo-google-fonts/*` package exists), never swap silently.
+7. **Letter spacing on Hebrew labels** (`workout.tsx` phase label, button titles). Hebrew
+   has no capitals; tracking adds nothing. Set 0 on Hebrew text. Codes and digits may keep it.
+8. **The fitness-template palette** (section 1).
+9. **7 hex literals in `src/app`** and **5 files with `ScrollView` + `.map(`** (triage:
+   bounded lists like the 7-day strip are fine; the drill library and history must virtualize).
+
+Re-run the audit after every pass. Update this list when an item is fixed or a new one
+is found, with the date.
+
+## 5. Screen by screen
+
+**Workout (`app/workout.tsx`): the most important screen.** Read at 1 to 3 m.
+- One ring timer, numerals at least 88 pt (Barlow Condensed), drill name at most two
+  lines, the phase as a color change (work = ball orange, rest = table blue), not as
+  more text.
+- One primary action (pause/resume) and the rep counter in the thumb zone, both at least
+  64 pt tall. Skip and exit are secondary and away from the primary.
+- Keep-awake stays on. No decorative motion: the only moving things are the timer and
+  the drill animation. Haptic on phase change and on rep target reached, nothing else.
+- Must work in bright light: contrast at least 7:1 for the numerals in both themes.
+
+**Home (`app/(tabs)/index.tsx`).** Its one job: start today's session. A title that names
+the day or the session (no greeting with the user's name and an emoji), the 7-day line,
+one session card with one Start button, then short workouts as a plain list. No upsell
+block, no tools grid, no stat triplet.
+
+**Library.** Search, category chips, a list. Rows: name, then `category · level` in
+muted text, a lock or a chevron. No icon chip at the start of rows, no badges.
+Chevron only on rows that push a screen.
+
+**Drill detail.** The animation is the moment: give it the width. Then the facts strip
+(time or reps, level), then tips and common mistakes as plain lists. One Start button at
+the bottom.
+
+**Progress and weekly.** One hero number per screen (sessions this week, or minutes), with
+what it compares to ("3 more than last week"). One chart, one accent, muted grid, the
+current week highlighted. Medals as a quiet grid. No guilt, no red as a progress color.
+
+**Paywall.** Honest: four plain benefit lines, plan options with the real store price
+and period, a trial line only when real, restore and terms as quiet links. No countdowns,
+no fake discounts, no crossed-out prices, no "most popular" unless measured.
+
+**Coach mode and AI coach.** Coaches scan many athletes: dense list, one line per athlete,
+last session date and adherence as numbers. AI coach: show the result (score ring and
+three concrete tips), never a robot, sparkle or "AI-powered" label.
+
+**Onboarding.** At most three steps, each asks one question that changes the plan (level,
+hand, goal). No illustrated slides, no "בוא נתחיל!" voice.
+
+**Settings, profile, legal.** Grouped lists, destructive actions last and in the danger
+color, every control wired to a real setting (search for its read site before adding one).
+
+## 6. Hebrew copy and type
+
+- Gender: buttons and labels use a noun or infinitive (`התחלת אימון` or `להתחלה`,
+  `שמירה`, `בחירת סרטון`, `הרשמה`). Longer sentences use the plural (`בחרו קטע של עד 10
+  שניות`) or are phrased without addressing the reader. No slash forms.
+- No exclamation marks, no em dashes, no trailing period on labels and buttons.
+- No hype: מהפכני, חוויה חלקה, בלחיצת כפתור, משנה את כללי המשחק, מבוסס בינה מלאכותית.
+  Say what happens: "המערכת מעלה את הקושי כשמצליחים ב-80% מהחזרות".
+- One-letter prefix before a number or Latin word takes a hyphen: `ב-20 דקות`, `ה-AI`.
+- Numbers: Western digits, one format per screen, units after the number with a space
+  (`12 דק׳` or `12 דקות`, chosen once). Signed changes in an LTR span so the sign stays put.
+- Hebrew headings line height 1.15 to 1.25 (final letters drop below the line); body 1.5.
+- Table-tennis words players actually use: פורהנד, בקהנד, טופספין, צ׳יפ (or דחיפה),
+  הגשה, קבלה, מולטיבול, עבודת רגליים. Keep them consistent across drills; do not translate
+  them into textbook Hebrew.
+- English strings follow the same rules in sentence case.
+
+## 7. Motion and feedback
+
+Press feedback on every touchable (the tactile Button's 4 px press is the house style; do
+not add a second style). Native screen transitions. No entrance animation on lists, no
+pulsing, no glow, no parallax. Reduced motion: drill animations show a still key frame
+with a play button. Haptics: selection for chips and segmented controls, success for a
+finished session, warning for a destructive confirm. Never on plain navigation.
+
+## 8. How to run a design task with this skill
+
+1. Product read (section 0) for the screen or screens in scope.
+2. Run `bash .claude/skills/tt-design/scripts/audit.sh` from the repo root and read the
+   section 4 baseline. List what applies to the screens in scope.
+3. Screenshot before: the web build (`npx expo export -p web` or the dev server) in
+   Playwright at 390x844, Hebrew dark and English light, `deviceScaleFactor: 1`.
+4. Decide size. Many tells: fix spacing, then color, icons, copy, type, layout, details,
+   motion, in that order across the whole screen. Few tells: fix only those. None: say so
+   and suggest at most three refinements with exact values.
+5. Brand-level changes (palette, typeface, navigation structure, tab order) are proposed
+   with before and after screenshots and wait for the user's answer. Everything else is
+   just done.
+6. Verify: `npx tsc --noEmit`, `npx eslint src`, `npx jest`, the web flow
+   (onboarding to workout to summary) with zero console errors, screenshots after.
+   Say plainly which checks need a real Android device (font scale 1.3, keyboard,
+   edge-to-edge insets, bright-light contrast) and were not verified.
+7. Write what changed and any new decision into `mobile/docs/DESIGN-HE.md` (Hebrew), and
+   update section 4 here.
+
+## 9. Pre-flight (every box, before calling a design change done)
+
+- [ ] `audit.sh` shows no new hits in the files you touched
+- [ ] One job and at most one bold move per screen; nothing decorative left without a job
+- [ ] One accent (ball orange) on actions and moments only; table blue for rest/secondary
+- [ ] Hebrew copy: one gender system, no `!`, no em dash, no hype, prefixes with hyphen
+- [ ] No new `Alert.alert` except destructive confirmations
+- [ ] Touch targets at least 44 pt; workout controls at least 64 pt; thumb zone respected
+- [ ] RTL checked in Hebrew and LTR in English; progress fills from the start side
+- [ ] Both themes reviewed; contrast at least 4.5:1 text, 7:1 workout numerals
+- [ ] Every number says what it compares to, in one format
+- [ ] Paywall and marketing text true to entitlements and store data
+- [ ] tsc, eslint, jest, web flow clean; device-only checks listed as not verified
+
+## Sources and credits
+
+Built in December 2026 from a GitHub search of design skills, adapted to this app:
+- `draftbit/mobile-taste-skill` (MIT, Draftbit, Inc.): App Read, three dials, "chrome lags
+  content", one bold move per screen, the mobile tell catalog, `Alert.alert` and
+  permission rules.
+- `heydamir/unslop` by Damir Sokolovsky (CC BY 4.0): the direction lines (character,
+  world, moments, signature), the pass order, and the Hebrew rules (Heebo as the
+  default nobody chose, gender-neutral labels, prefix hyphen, line heights).
+- `janschaer-art/antislop-design` (MIT): thumb reach, pressed states, system settings.
+- `blopa/musclog-app`'s deslop skill: the idea of a skill written for one fitness app,
+  with fitness-specific information architecture (ideas only, no text copied).
+- `nextlevelbuilder/ui-ux-pro-max-skill` (MIT): used as the counter-example; its fitness
+  palette is the template this app must move away from.
