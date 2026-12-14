@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { boldFamily, fonts, radius, space, type, useTheme } from '@/lib/theme';
+import { boldFamily, catColors, fonts, radius, space, type, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { isRTL, t } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
@@ -166,7 +166,7 @@ export function Button({
   title: string;
   onPress?: () => void;
   /** primary = ink/chalk, court = table blue, live = the ball (workout only). */
-  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'court' | 'live';
+  variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'court' | 'live' | 'white';
   /** xl: the workout controls (64 pt, read and hit from a step away). */
   size?: 'md' | 'lg' | 'xl';
   icon?: IconName;
@@ -179,6 +179,7 @@ export function Button({
   const haptic = useHaptic();
   const look = {
     primary: { bg: colors.cta, edge: colors.ctaEdge, fg: colors.onCta },
+    white: { bg: '#FFFFFF', edge: 'rgba(255,255,255,0.55)', fg: colors.table },
     court: { bg: colors.accent, edge: colors.accentEdge, fg: colors.onAccent },
     live: { bg: colors.live, edge: colors.liveEdge, fg: colors.onLive },
     danger: { bg: colors.danger, edge: colors.dangerEdge, fg: colors.white },
@@ -326,8 +327,9 @@ export function LinkAction({ label, onPress }: { label: string; onPress: () => v
 }
 
 /** Filter chip. Selected = inverted, so colour stays reserved for meaning. */
-export function Chip({ label, active, onPress, icon }: { label: string; active?: boolean; onPress?: () => void; icon?: IconName }) {
+export function Chip({ label, active, onPress, icon, color }: { label: string; active?: boolean; onPress?: () => void; icon?: IconName; color?: { bg: string; fg: string } }) {
   const { colors } = useTheme();
+  const on = color ?? { bg: colors.inverse, fg: colors.onInverse };
   return (
     <Pressable
       accessibilityRole="button"
@@ -340,14 +342,15 @@ export function Chip({ label, active, onPress, icon }: { label: string; active?:
         paddingHorizontal: 14,
         minHeight: 38,
         borderRadius: radius.sm,
-        backgroundColor: active ? colors.inverse : 'transparent',
+        backgroundColor: active ? on.bg : 'transparent',
         borderWidth: 1,
-        borderColor: active ? colors.inverse : colors.surface3,
+        borderColor: active ? on.bg : colors.surface3,
         opacity: pressed ? 0.7 : 1,
       })}
     >
-      {icon && <Icon name={icon} size={15} color={active ? colors.onInverse : colors.textDim} strokeWidth={2} />}
-      <Text style={{ color: active ? colors.onInverse : colors.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
+      {color && !active ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg }} /> : null}
+      {icon && <Icon name={icon} size={15} color={active ? on.fg : colors.textDim} strokeWidth={2} />}
+      <Text style={{ color: active ? on.fg : colors.text, fontFamily: fonts.medium, fontSize: 14 }}>{label}</Text>
     </Pressable>
   );
 }
@@ -427,6 +430,7 @@ export function ListItem({
   subtitle,
   icon,
   iconColor,
+  tint,
   right,
   onPress,
   danger,
@@ -435,14 +439,22 @@ export function ListItem({
   subtitle?: string;
   icon?: IconName;
   iconColor?: string;
+  /** A solid colour tile behind the icon, white icon on top. */
+  tint?: string;
   right?: ReactNode;
   onPress?: () => void;
   danger?: boolean;
 }) {
   const { colors } = useTheme();
   const content = (
-    <Row style={{ paddingVertical: space.md, minHeight: 56 }} gap={space.lg}>
-      {icon && <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={1.8} />}
+    <Row style={{ paddingVertical: space.md, minHeight: 56 }} gap={tint ? space.md : space.lg}>
+      {icon && tint ? (
+        <View style={{ width: 34, height: 34, borderRadius: 9, backgroundColor: tint, alignItems: 'center', justifyContent: 'center' }}>
+          <Icon name={icon} size={18} color="#FFFFFF" strokeWidth={2} />
+        </View>
+      ) : icon ? (
+        <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={1.8} />
+      ) : null}
       <View style={{ flex: 1 }}>
         <Txt color={danger ? colors.danger : undefined} v="bodyLg" style={{ fontSize: 16, lineHeight: 22 }}>
           {title}
@@ -553,7 +565,7 @@ export function Stat({ value, label, color, align = 'center' }: { value: string 
 }
 
 /** A strip of supporting figures between two hairlines (drill facts, session totals). */
-export function Figures({ items }: { items: { value: string | number; label: string }[] }) {
+export function Figures({ items }: { items: { value: string | number; label: string; color?: string }[] }) {
   const { colors } = useTheme();
   return (
     <View style={{ flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingVertical: space.md }}>
@@ -562,7 +574,7 @@ export function Figures({ items }: { items: { value: string | number; label: str
           {/* a divider element, not borderEnd: it lands between the figures in RTL and LTR alike */}
           {i > 0 ? <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} /> : null}
           <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 2 }}>
-            <Num size={28}>{it.value}</Num>
+            <Num size={28} color={it.color}>{it.value}</Num>
             <Txt v="caption" dim center numberOfLines={2} style={{ fontSize: 12, lineHeight: 15 }}>
               {it.label}
             </Txt>
@@ -647,3 +659,13 @@ const styles = StyleSheet.create({
     borderRadius: radius.md,
   },
 });
+
+/** A drill category as a small solid tag in its own colour. */
+export function CatTag({ cat, label }: { cat: keyof typeof catColors; label: string }) {
+  const c = catColors[cat];
+  return (
+    <View style={{ alignSelf: 'flex-start', backgroundColor: c.bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
+      <Text style={{ color: c.fg, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 }}>{label}</Text>
+    </View>
+  );
+}

@@ -107,7 +107,8 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
                 width={barW}
                 height={Math.max(h, d.value ? 2 : 0)}
                 rx={4}
-                fill={i === active ? colors.accent : colors.surface3}
+                fill={i === active ? colors.live : colors.accent}
+                fillOpacity={i === active ? 1 : 0.55}
                 onPress={() => setSel(i)}
               />
             );

@@ -54,8 +54,8 @@ export function TableArt({ height = 170, width = 360, flight = true }: { height?
   );
 }
 
-/** Achievement medal. Earned: a flat gold disc with a struck rim; not yet: a quiet outline. */
-export function Medal({ icon, earned, size = 64 }: { icon: IconName; earned: boolean; size?: number }) {
+/** Achievement medal. Earned: a flat disc in its own colour with a struck rim; not yet: a quiet outline. */
+export function Medal({ icon, earned, size = 64, color }: { icon: IconName; earned: boolean; size?: number; color?: string }) {
   const { colors } = useTheme();
   const r = size / 2;
   return (
@@ -63,15 +63,15 @@ export function Medal({ icon, earned, size = 64 }: { icon: IconName; earned: boo
       <Svg width={size} height={size} viewBox={`0 0 ${size} ${size}`}>
         {earned ? (
           <>
-            <Circle cx={r} cy={r} r={r - 1} fill={colors.gold} />
-            <Circle cx={r} cy={r} r={r - 6} fill="none" stroke="#7A4E0E" strokeOpacity={0.3} strokeWidth={1.5} />
+            <Circle cx={r} cy={r} r={r - 1} fill={color ?? colors.gold} />
+            <Circle cx={r} cy={r} r={r - 6} fill="none" stroke="#FFFFFF" strokeOpacity={0.45} strokeWidth={1.5} />
           </>
         ) : (
           <Circle cx={r} cy={r} r={r - 2} fill="none" stroke={colors.surface3} strokeWidth={2} />
         )}
       </Svg>
       <View style={{ position: 'absolute', inset: 0, alignItems: 'center', justifyContent: 'center' }}>
-        <Icon name={icon} size={size * 0.42} color={earned ? '#4A2E05' : colors.textFaint} strokeWidth={2.2} />
+        <Icon name={icon} size={size * 0.42} color={earned ? (color && color !== '#FFC21A' ? '#FFFFFF' : '#4A2E05') : colors.textFaint} strokeWidth={2.2} />
       </View>
     </View>
   );

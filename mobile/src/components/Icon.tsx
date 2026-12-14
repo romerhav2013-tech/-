@@ -56,7 +56,7 @@ const P: Record<IconName, string> = {
 };
 
 const FILLED: IconName[] = ['play', 'pause', 'skip'];
-const MIRROR: IconName[] = ['chevron', 'back', 'skip', 'play', 'undo'];
+const MIRROR: IconName[] = ['chevron', 'back', 'skip', 'undo'];
 
 export function Icon({ name, size = 24, color = '#fff', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {
   const filled = FILLED.includes(name);

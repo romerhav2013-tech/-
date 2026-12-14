@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, Chip, Eyebrow, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, CatTag, Chip, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
 import { DrillAnimation } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
@@ -56,7 +56,7 @@ export default function DrillDetail() {
   return (
     <Screen footer={<Button title={t('drill.start')} icon="play" onPress={startDrill} />}>
       <ModalHeader onClose={() => router.back()} />
-      <Eyebrow>{t(`cat.${drill.category}` as 'cat.fh')}</Eyebrow>
+      <CatTag cat={drill.category} label={t(`cat.${drill.category}` as 'cat.fh')} />
       <Txt v="h1">{L(drill.name)}</Txt>
       <TableLine />
 

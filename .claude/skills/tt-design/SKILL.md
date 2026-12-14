@@ -68,6 +68,14 @@ selection, rest and the first chart series; ball orange (`live`) only for live m
 (work phase, the ball, the session ring). Any new color must name what in the hall it
 comes from.
 
+**Colour update (14 December 2026).** The user found the charcoal version "too AI" and
+asked for more colour. Surfaces are now night navy `#111829` / `#F1F4FA`. Each drill
+category has its own solid colour (`catColors` in theme.ts) on chips, row tiles and tags;
+figures and medals take `hues` in fixed order; the session card is the table itself
+(solid `table` blue, white edge and centre line, an orange ball); Premium is a violet
+card with a yellow ball. Decorations sit in the layout flow, never absolutely positioned
+over Hebrew text. See DESIGN-HE.md section 9.
+
 **Type (settled December 2026).** Rubik for the interface, Karantina 700 for screen
 titles only, Barlow Condensed for numbers. No weights above 700 in Hebrew.
 

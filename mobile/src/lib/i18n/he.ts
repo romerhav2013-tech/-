@@ -116,6 +116,7 @@ export const he = {
   'home.whatsInside': 'מה באימון',
   'home.whatsInsideAdapted': 'מה באימון · הותאם לך ({{n}})',
   'home.streakDays': 'ימים ברצף',
+  'home.drillsCount': '{{n}} תרגילים',
 
   // adaptive explanations
   'adapt.progress': '{{drill}}: {{pct}}% הצלחה. עוברים ל{{to}}',

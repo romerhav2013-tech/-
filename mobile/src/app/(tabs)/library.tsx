@@ -8,7 +8,7 @@ import { CATEGORY_IDS, type CategoryId } from '@/domain/types';
 import { FREE_DRILLS } from '@/domain/drills/free';
 import { filterDrills, type DrillTeaser } from '@/domain/drills/catalog';
 import { L, t } from '@/lib/i18n';
-import { fonts, radius, space, useTheme } from '@/lib/theme';
+import { catColors, fonts, radius, space, useTheme } from '@/lib/theme';
 import { useLocale } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -61,7 +61,7 @@ export default function Library() {
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 8, paddingEnd: space.lg }} style={{ marginHorizontal: -space.lg, paddingStart: space.lg }}>
         <Chip label={t('lib.all')} active={category === 'all'} onPress={() => setCategory('all')} />
         {CATEGORY_IDS.map((c) => (
-          <Chip key={c} label={t(`cat.${c}` as 'cat.fh')} active={category === c} onPress={() => setCategory(c)} />
+          <Chip key={c} label={t(`cat.${c}` as 'cat.fh')} color={catColors[c]} active={category === c} onPress={() => setCategory(c)} />
         ))}
       </ScrollView>
     </View>
@@ -82,12 +82,19 @@ export default function Library() {
           </Txt>
         }
         renderItem={({ item }) => {
+          const c = catColors[item.category];
           return (
             <Pressable
               accessibilityRole="button"
               onPress={() => (item.locked ? requireFeature('fullLibrary') : router.push({ pathname: '/drill/[id]', params: { id: item.id } }))}
               style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 60, opacity: pressed ? 0.6 : 1 })}
             >
+              {/* The category's colour, with the level as one to three bars */}
+              <View style={{ width: 44, height: 44, borderRadius: 12, backgroundColor: c.bg, opacity: item.locked ? 0.45 : 1, flexDirection: 'row', alignItems: 'flex-end', justifyContent: 'center', gap: 3, paddingBottom: 11 }}>
+                {[1, 2, 3].map((l) => (
+                  <View key={l} style={{ width: 5, height: 8 + l * 5, borderRadius: 2, backgroundColor: c.fg, opacity: l <= item.level ? 1 : 0.3 }} />
+                ))}
+              </View>
               <View style={{ flex: 1, gap: 2 }}>
                 <Txt v="bodyLg" numberOfLines={1} color={item.locked ? colors.textDim : colors.text} style={{ fontSize: 16, lineHeight: 22 }}>
                   {L(item.name)}

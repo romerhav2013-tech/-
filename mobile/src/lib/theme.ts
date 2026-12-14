@@ -12,6 +12,13 @@ import { useApp } from '@/providers/AppState';
  * spent on every button.
  */
 export const palette = {
+  /** The table top, for the session card: the same blue in both themes. */
+  table: '#1F5BD6',
+  tableEdge: '#163F96',
+  /** Premium: a violet card with a yellow ball badge. */
+  pro: '#6A3DE8',
+  proEdge: '#4A25B0',
+  ball: '#FFC21A',
   success: '#2E9E63',
   successEdge: '#1F7448',
   danger: '#D93A3A', // red rubber
@@ -22,17 +29,17 @@ export const palette = {
 };
 
 const dark = {
-  bg: '#1A1C21',
-  surface: '#24272E',
-  surface2: '#2E3139',
-  surface3: '#3B3F48',
-  border: '#363942',
-  text: '#F2F1EC',
-  textDim: '#9C9BA3',
-  textFaint: '#6B6A72',
+  bg: '#111829',
+  surface: '#1A2238',
+  surface2: '#232D47',
+  surface3: '#313D5C',
+  border: '#2A3552',
+  text: '#F4F6FB',
+  textDim: '#A3ADC4',
+  textFaint: '#6F7A96',
   /** Selected chip / segment. */
   inverse: '#F2F1EC',
-  onInverse: '#1A1C21',
+  onInverse: '#111829',
   /** Primary button: the table's blue. */
   cta: '#3D7BEA',
   ctaEdge: '#2A5BB5',
@@ -46,25 +53,25 @@ const dark = {
   liveEdge: '#B8460A',
   onLive: '#FFFFFF',
   line: '#F2F1EC',
-  overlay: 'rgba(12,13,16,0.72)',
+  overlay: 'rgba(8,12,24,0.72)',
 };
 
 const light: typeof dark = {
-  bg: '#F4F3EF',
+  bg: '#F1F4FA',
   surface: '#FFFFFF',
-  surface2: '#ECEAE4',
-  surface3: '#DDDAD2',
-  border: '#DDDAD2',
-  text: '#111214',
-  textDim: '#5E5D64',
-  textFaint: '#8C8B92',
+  surface2: '#E6EBF4',
+  surface3: '#D3DBE9',
+  border: '#DCE2EE',
+  text: '#0F1526',
+  textDim: '#556079',
+  textFaint: '#8892A8',
   inverse: '#111214',
-  onInverse: '#F4F3EF',
-  cta: '#1D4FB8',
-  ctaEdge: '#143A8A',
+  onInverse: '#F1F4FA',
+  cta: '#2563EB',
+  ctaEdge: '#1A47B0',
   onCta: '#FFFFFF',
-  accent: '#1D4FB8',
-  accentEdge: '#143A8A',
+  accent: '#2563EB',
+  accentEdge: '#1A47B0',
   onAccent: '#FFFFFF',
   live: '#E2540A',
   liveEdge: '#A63D06',
@@ -74,6 +81,23 @@ const light: typeof dark = {
 };
 
 export type Colors = typeof dark & typeof palette;
+
+/**
+ * One colour per drill category, used for chips, row markers and plan tags, so a glance at a
+ * list shows what kind of training it is. All read with white text except the yellow.
+ */
+export const catColors: Record<'fh' | 'bh' | 'sv' | 'rc' | 'fw' | 'ts' | 'ch' | 'bl', { bg: string; fg: string }> = {
+  fh: { bg: '#FF6A1A', fg: '#FFFFFF' }, // forehand: the ball
+  bh: { bg: '#2F6FE8', fg: '#FFFFFF' }, // backhand: the table
+  sv: { bg: '#8B4DF0', fg: '#FFFFFF' }, // serve
+  rc: { bg: '#0EA5A0', fg: '#FFFFFF' }, // receive
+  fw: { bg: '#22A653', fg: '#FFFFFF' }, // footwork: the green table
+  ts: { bg: '#E5363D', fg: '#FFFFFF' }, // topspin: red rubber
+  ch: { bg: '#E0458E', fg: '#FFFFFF' }, // short game
+  bl: { bg: '#FFC21A', fg: '#1A1405' }, // block: the yellow ball
+};
+/** Accent hues for figures and medals, in a fixed order. */
+export const hues = ['#FF6A1A', '#2F6FE8', '#22A653', '#8B4DF0', '#E0458E', '#0EA5A0', '#E5363D', '#FFC21A'];
 
 /** 4 pt grid. Screen edges use lg (16) everywhere. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };

@@ -109,6 +109,7 @@ export const en: Record<TKey, string> = {
   'home.whatsInside': 'What\'s inside',
   'home.whatsInsideAdapted': 'What\'s inside · adapted ({{n}})',
   'home.streakDays': 'days in a row',
+  'home.drillsCount': '{{n}} drills',
 
   'adapt.progress': '{{drill}}: {{pct}}% success. Moving up to {{to}}',
   'adapt.volumeUp': '{{drill}}: {{pct}}% success. A bit more time',

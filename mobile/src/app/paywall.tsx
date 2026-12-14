@@ -10,7 +10,7 @@ import type { PremiumFeature } from '@/domain/types';
 import { t, type TKey } from '@/lib/i18n';
 import { isCancelled } from '@/lib/purchases';
 import { hasPurchases } from '@/lib/config';
-import { fonts, radius, space, useTheme } from '@/lib/theme';
+import { fonts, hues, radius, space, useTheme } from '@/lib/theme';
 import { FRIENDS, isFriendCode, normalizeCode } from '@/lib/friendCodes';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
@@ -168,9 +168,11 @@ export default function Paywall() {
 
       {/* What you get: four lines, not a feature matrix */}
       <View style={{ marginTop: space.xl, gap: space.md }}>
-        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k) => (
+        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k, i) => (
           <Row key={k} style={{ alignItems: 'flex-start' }} gap={space.md}>
-            <Icon name="check" size={20} color={colors.text} strokeWidth={2} />
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: hues[i], alignItems: 'center', justifyContent: 'center' }}>
+              <Icon name="check" size={16} color={colors.white} strokeWidth={2.6} />
+            </View>
             <Txt style={{ flex: 1 }}>{t(`pw.benefit.${k}` as TKey)}</Txt>
           </Row>
         ))}
