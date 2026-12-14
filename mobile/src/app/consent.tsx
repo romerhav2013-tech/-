@@ -209,103 +209,62 @@ function EmailFlow() {
   );
 }
 
-const WORDS: Record<'he' | 'en', string[]> = {
-  he: ['אפס', 'אחת', 'שתיים', 'שלוש', 'ארבע', 'חמש', 'שש', 'שבע', 'שמונה', 'תשע'],
-  en: ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'],
-};
-
-function newQuestion() {
-  return { a: 6 + Math.floor(Math.random() * 4), b: 6 + Math.floor(Math.random() * 4) };
-}
-
-/** No server: the parent approves on this device, after a short check that an adult is holding it. */
+/**
+ * No server: the parent approves on this device, on one screen: their name, their birth year
+ * (must be an adult) and the two confirmations. Nothing else is asked.
+ */
 function ParentHereFlow() {
   const { colors } = useTheme();
-  const { settings, updateSettings } = useApp();
-  const [step, setStep] = useState<'intro' | 'gate' | 'confirm' | 'done'>('intro');
-  const [q, setQ] = useState(newQuestion);
-  const [answer, setAnswer] = useState('');
-  const [year, setYear] = useState('');
-  const [gateError, setGateError] = useState<string | null>(null);
+  const { updateSettings } = useApp();
+  const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
+  const [year, setYear] = useState('');
+  const [error, setError] = useState<string | null>(null);
   const [guardian, setGuardian] = useState(false);
   const [readPolicy, setReadPolicy] = useState(false);
-
-  const words = WORDS[settings.locale === 'he' ? 'he' : 'en'];
+  const [done, setDone] = useState(false);
   const nowYear = new Date().getFullYear();
 
-  function checkGate() {
-    const y = Number(year);
-    if (Number(answer) !== q.a * q.b) {
-      setGateError(t('consent.gateWrong'));
-      setAnswer('');
-      setQ(newQuestion());
-      return;
-    }
-    if (!Number.isInteger(y) || y > nowYear - 18 || y < nowYear - 100) {
-      setGateError(t('consent.gateAdult'));
-      return;
-    }
-    setGateError(null);
-    setStep('confirm');
-  }
-
   function approve() {
+    const y = Number(year);
+    if (!Number.isInteger(y) || y > nowYear - 18 || y < nowYear - 100) return setError(t('consent.gateAdult'));
+    setError(null);
     updateSettings({ parentConsent: { name: name.trim(), at: new Date().toISOString() } });
-    setStep('done');
+    setDone(true);
   }
 
-  if (step === 'intro') {
+  if (done) return <Notice tone="success" body={t('consent.grantedBody')} />;
+
+  if (!open) {
     return (
       <View style={{ gap: space.md }}>
         <Card style={{ gap: space.sm }}>
           <Txt bold>{t('consent.hereTitle')}</Txt>
           <Txt dim>{t('consent.hereBody')}</Txt>
         </Card>
-        <Button title={t('consent.hereCta')} onPress={() => setStep('gate')} />
+        <Button title={t('consent.hereCta')} onPress={() => setOpen(true)} />
       </View>
     );
   }
 
-  if (step === 'gate') {
-    return (
-      <View style={{ gap: space.md }}>
-        <Txt v="title">{t('consent.gateTitle')}</Txt>
-        <Input
-          label={t('consent.gateQ', { a: words[q.a], b: words[q.b] })}
-          value={answer}
-          onChangeText={(v) => setAnswer(v.replace(/\D/g, '').slice(0, 3))}
-          keyboardType="number-pad"
-        />
-        <Input
-          label={t('consent.gateYear')}
-          value={year}
-          onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
-          keyboardType="number-pad"
-          placeholder="1985"
-        />
-        {gateError && <Txt color={colors.danger}>{gateError}</Txt>}
-        <Button title={t('common.continue')} onPress={checkGate} disabled={!answer || year.length !== 4} />
-        <Button title={t('common.back')} variant="ghost" size="md" onPress={() => setStep('intro')} />
-      </View>
-    );
-  }
-
-  if (step === 'confirm') {
-    return (
-      <View style={{ gap: space.md }}>
-        <Txt v="title">{t('consent.confirmTitle')}</Txt>
-        <Input label={t('consent.parentName')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />
-        <ListGroup>
-          <ToggleRow title={t('consent.iAmGuardian')} value={guardian} onChange={setGuardian} />
-          <ToggleRow title={t('consent.iReadPolicy')} value={readPolicy} onChange={setReadPolicy} />
-        </ListGroup>
-        <Button title={t('legal.privacy')} variant="ghost" size="md" onPress={() => router.push('/legal/privacy')} />
-        <Button title={t('consent.approve')} icon="check" onPress={approve} disabled={name.trim().length < 2 || !guardian || !readPolicy} />
-        <Button title={t('common.back')} variant="ghost" size="md" onPress={() => setStep('gate')} />
-      </View>
-    );
-  }
-
-  return <Notice tone="success" body={t('consent.grantedBody')} />;
+  return (
+    <View style={{ gap: space.md }}>
+      <Txt v="title">{t('consent.confirmTitle')}</Txt>
+      <Input label={t('consent.parentName')} value={name} onChangeText={setName} autoCapitalize="words" textContentType="name" />
+      <Input
+        label={t('consent.gateYear')}
+        value={year}
+        onChangeText={(v) => setYear(v.replace(/\D/g, '').slice(0, 4))}
+        keyboardType="number-pad"
+        placeholder="1985"
+      />
+      <ListGroup>
+        <ToggleRow title={t('consent.iAmGuardian')} value={guardian} onChange={setGuardian} />
+        <ToggleRow title={t('consent.iReadPolicy')} value={readPolicy} onChange={setReadPolicy} />
+      </ListGroup>
+      {error && <Txt color={colors.danger}>{error}</Txt>}
+      <Button title={t('legal.privacy')} variant="ghost" size="md" onPress={() => router.push('/legal/privacy')} />
+      <Button title={t('consent.approve')} icon="check" onPress={approve} disabled={name.trim().length < 2 || year.length !== 4 || !guardian || !readPolicy} />
+    </View>
+  );
 }

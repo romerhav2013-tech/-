@@ -10,6 +10,7 @@ import { space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
+import { ProCard } from '@/components/ProCard';
 
 export default function Profile() {
   const { colors } = useTheme();
@@ -66,6 +67,10 @@ export default function Profile() {
         )}
       </Card>
 
+      <View style={{ marginTop: space.md }}>
+        <ProCard />
+      </View>
+
       {ageStatus === 'needsConsent' && consent === 'granted' && (
         <Card style={{ marginTop: space.md }} onPress={() => router.push('/consent')}>
           <Row>
@@ -97,9 +102,7 @@ export default function Profile() {
 
       <Section title={t('prof.subscription')}>
         <ListGroup>
-          {!isPremium ? (
-            <ListItem title={t('prof.upgrade')} icon="star" onPress={() => router.push('/paywall')} />
-          ) : (
+          {isPremium && (
             <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
           )}
           <ListItem

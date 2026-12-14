@@ -14,6 +14,7 @@ import { useAdaptive, useAssignedPlans, useNextProgramPlan, useStartWorkout } fr
 import { radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
+import { ProCard } from '@/components/ProCard';
 
 /**
  * Home: one thing to do (today's workout), the week at a glance, and a short list of
@@ -22,7 +23,7 @@ import { useSubscription } from '@/providers/Subscription';
 export default function Home() {
   const { colors } = useTheme();
   const { data, settings } = useApp();
-  const { nameOf } = useSubscription();
+  const { nameOf, isPremium } = useSubscription();
   const start = useStartWorkout();
   const adapt = useAdaptive();
   const programPlan = useNextProgramPlan();
@@ -131,6 +132,13 @@ export default function Home() {
             ))}
           </ListGroup>
         </Section>
+      )}
+
+      {/* Premium stays findable from the first screen; subscribers only see it in the demo build */}
+      {(!isPremium || DEMO) && (
+        <View style={{ marginTop: space.xxl }}>
+          <ProCard />
+        </View>
       )}
 
       {DEMO ? (

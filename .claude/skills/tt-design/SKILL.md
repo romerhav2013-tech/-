@@ -62,8 +62,8 @@ bold move on this screen: <the one expressive element, or "none">
 **Palette (settled December 2026).** The most popular design skill on GitHub
 (ui-ux-pro-max) hands every "Fitness/Gym app" orange `#F97316` on dark navy with green
 for success, and the old "Arena" palette was one step from it. The app now uses:
-graphite `#0F1012` or paper `#F4F3EF` surfaces (following the phone's setting); the
-primary button in ink or chalk (`cta`, the text color itself); table blue (`accent`) for
+charcoal `#1A1C21` or paper `#F4F3EF` surfaces (following the phone's setting; the user
+found `#0F1012` too black); the primary button in table blue (`cta`); table blue (`accent`) for
 selection, rest and the first chart series; ball orange (`live`) only for live moments
 (work phase, the ball, the session ring). Any new color must name what in the hall it
 comes from.
@@ -234,7 +234,7 @@ finished session, warning for a destructive confirm. Never on plain navigation.
 
 - [ ] `audit.sh` shows no new hits in the files you touched
 - [ ] One job and at most one bold move per screen; nothing decorative left without a job
-- [ ] Primary action in `cta` (ink or chalk); ball orange only for live moments; table blue for selection and rest
+- [ ] Primary action in `cta` (table blue); ball orange only for live moments; table blue for selection and rest
 - [ ] Hebrew copy: one gender system, no `!`, no em dash, no hype, prefixes with hyphen
 - [ ] No new `Alert.alert` except destructive confirmations
 - [ ] Touch targets at least 44 pt; workout controls at least 64 pt; thumb zone respected

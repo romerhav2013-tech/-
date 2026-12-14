@@ -22,21 +22,21 @@ export const palette = {
 };
 
 const dark = {
-  bg: '#0F1012',
-  surface: '#18191C',
-  surface2: '#222327',
-  surface3: '#2E2F34',
-  border: '#2A2B30',
+  bg: '#1A1C21',
+  surface: '#24272E',
+  surface2: '#2E3139',
+  surface3: '#3B3F48',
+  border: '#363942',
   text: '#F2F1EC',
   textDim: '#9C9BA3',
   textFaint: '#6B6A72',
   /** Selected chip / segment. */
   inverse: '#F2F1EC',
-  onInverse: '#0F1012',
-  /** Primary button: chalk on the dark floor. */
-  cta: '#F2F1EC',
-  ctaEdge: '#B9B7B0',
-  onCta: '#0F1012',
+  onInverse: '#1A1C21',
+  /** Primary button: the table's blue. */
+  cta: '#3D7BEA',
+  ctaEdge: '#2A5BB5',
+  onCta: '#FFFFFF',
   /** The table's blue, lifted to read on dark. */
   accent: '#4C86F0',
   accentEdge: '#2F5FB8',
@@ -46,7 +46,7 @@ const dark = {
   liveEdge: '#B8460A',
   onLive: '#FFFFFF',
   line: '#F2F1EC',
-  overlay: 'rgba(8,8,10,0.78)',
+  overlay: 'rgba(12,13,16,0.72)',
 };
 
 const light: typeof dark = {
@@ -60,9 +60,9 @@ const light: typeof dark = {
   textFaint: '#8C8B92',
   inverse: '#111214',
   onInverse: '#F4F3EF',
-  cta: '#111214',
-  ctaEdge: '#000000',
-  onCta: '#F4F3EF',
+  cta: '#1D4FB8',
+  ctaEdge: '#143A8A',
+  onCta: '#FFFFFF',
   accent: '#1D4FB8',
   accentEdge: '#143A8A',
   onAccent: '#FFFFFF',
