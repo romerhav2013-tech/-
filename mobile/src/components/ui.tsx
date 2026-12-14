@@ -17,7 +17,7 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { boldFamily, catColors, fonts, radius, space, type, useTheme } from '@/lib/theme';
+import { boldFamily, fonts, radius, space, type, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { isRTL, t } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
@@ -275,11 +275,6 @@ export function Eyebrow({ children }: { children: ReactNode; color?: string }) {
 }
 
 /** The table's white line: the app's one signature mark, under screen titles. */
-export function TableLine({ width = 40 }: { width?: number }) {
-  const { colors } = useTheme();
-  return <View style={{ width, height: 2, backgroundColor: colors.line, marginTop: space.sm }} />;
-}
-
 /** Screen title block: optional context line, the poster title, then the table line. */
 export function Header({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
   return (
@@ -289,7 +284,6 @@ export function Header({ eyebrow, title, right }: { eyebrow?: string; title: str
         <Txt v="h1" numberOfLines={2}>
           {title}
         </Txt>
-        <TableLine />
       </View>
       {right}
     </Row>
@@ -660,12 +654,8 @@ const styles = StyleSheet.create({
   },
 });
 
-/** A drill category as a small solid tag in its own colour. */
-export function CatTag({ cat, label }: { cat: keyof typeof catColors; label: string }) {
-  const c = catColors[cat];
-  return (
-    <View style={{ alignSelf: 'flex-start', backgroundColor: c.bg, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
-      <Text style={{ color: c.fg, fontFamily: fonts.semibold, fontSize: 12, lineHeight: 17 }}>{label}</Text>
-    </View>
-  );
+/** A drill category, named in the table's blue above the title. */
+export function CatTag({ label }: { label: string }) {
+  const { colors } = useTheme();
+  return <Text style={{ color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 }}>{label}</Text>;
 }

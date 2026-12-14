@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Pressable, Share, StyleSheet, View } from 'react-native';
 import { router, useFocusEffect } from 'expo-router';
-import { Button, Card, Empty, Gap, ModalHeader, Notice, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, Empty, Gap, ModalHeader, Notice, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { COACH_MAX_ATHLETES } from '@/domain/entitlements';
 import type { DrillResult } from '@/domain/types';
@@ -94,7 +94,6 @@ export default function CoachMode() {
       <Screen>
         <ModalHeader title={t('prof.coachMode')} onClose={() => router.back()} />
         <Txt v="h1">{t('prof.coachMode')}</Txt>
-        <TableLine />
         <Gap h={space.lg} />
         <Txt v="bodyLg">{t('prof.coachModeLocked')}</Txt>
         <Txt dim style={{ marginTop: space.sm }}>
@@ -115,7 +114,6 @@ export default function CoachMode() {
           {t('coach.count', { n: athletes.length, max: COACH_MAX_ATHLETES })}
         </Txt>
       </Row>
-      <TableLine />
       {!supabase && (
         <View style={{ marginTop: space.lg }}>
           <Notice body={t('ai.err.not_configured')} />

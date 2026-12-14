@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, CatTag, Chip, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, CatTag, Chip, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillAnimation } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
@@ -56,9 +56,8 @@ export default function DrillDetail() {
   return (
     <Screen footer={<Button title={t('drill.start')} icon="play" onPress={startDrill} />}>
       <ModalHeader onClose={() => router.back()} />
-      <CatTag cat={drill.category} label={t(`cat.${drill.category}` as 'cat.fh')} />
+      <CatTag label={t(`cat.${drill.category}` as 'cat.fh')} />
       <Txt v="h1">{L(drill.name)}</Txt>
-      <TableLine />
 
       {/* The moment of this screen: the animated demo, full width. A filmed video can replace it. */}
       <View style={{ marginTop: space.xl, gap: space.sm }}>

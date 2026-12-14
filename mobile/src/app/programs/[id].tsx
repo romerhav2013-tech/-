@@ -1,6 +1,6 @@
 import { Alert, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Eyebrow, ModalHeader, ProgressBar, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, ModalHeader, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
 import { ProgramFacts } from '@/components/ProgramFacts';
 import { expandSession, getProgram, nextSession, programCompletion, sessionKey } from '@/domain/programs';
 import { L, t, type TKey } from '@/lib/i18n';
@@ -37,7 +37,6 @@ export default function ProgramDetail() {
       <ModalHeader onClose={() => router.back()} />
       <Eyebrow>{t(`goal.${program.goal}` as TKey)}</Eyebrow>
       <Txt v="h1">{L(program.name)}</Txt>
-      <TableLine />
       <Txt dim style={{ marginTop: space.md }}>
         {L(program.tagline)}
       </Txt>

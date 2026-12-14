@@ -18,7 +18,7 @@ import {
 } from '@/domain/stats';
 import { L, t, type TKey } from '@/lib/i18n';
 import { shortDate, mmss } from '@/lib/format';
-import { hues, radius, space, useTheme } from '@/lib/theme';
+import { hues, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -46,13 +46,12 @@ export default function Progress() {
       <View
         accessible
         accessibilityLabel={`${week.sessions} ${t('prog.workoutsThisWeek')}`}
-        style={{ backgroundColor: colors.live, borderRadius: radius.lg, padding: space.xl, overflow: 'hidden' }}
       >
-        <Num size={104} color={colors.white} style={{ lineHeight: 104 }}>
+        <Num size={104} color={colors.accent} style={{ lineHeight: 104 }}>
           {week.sessions}
         </Num>
-        <Txt v="bodyLg" color={colors.white}>{t('prog.workoutsThisWeek')}</Txt>
-        <Txt color="rgba(255,255,255,0.85)" style={{ marginTop: 2 }}>
+        <Txt v="bodyLg">{t('prog.workoutsThisWeek')}</Txt>
+        <Txt dim style={{ marginTop: 2 }}>
           {vsLast === 0 ? t('prog.sameAsLastWeek') : t(vsLast > 0 ? 'prog.moreThanLastWeek' : 'prog.fewerThanLastWeek', { n: Math.abs(vsLast) })}
         </Txt>
       </View>
@@ -61,10 +60,10 @@ export default function Progress() {
       <View style={{ marginTop: space.xl }}>
         <Figures
           items={[
-            { value: week.minutes, label: t('prog.minutesThisWeek'), color: hues[1] },
-            { value: week.pct !== null ? `${week.pct}%` : '–', label: t('prog.success'), color: hues[2] },
-            { value: streak, label: t('prog.streak'), color: hues[0] },
-            { value: longest, label: t('prog.longest'), color: hues[3] },
+            { value: week.minutes, label: t('prog.minutesThisWeek') },
+            { value: week.pct !== null ? `${week.pct}%` : '–', label: t('prog.success') },
+            { value: streak, label: t('prog.streak') },
+            { value: longest, label: t('prog.longest') },
           ]}
         />
       </View>
@@ -83,7 +82,7 @@ export default function Progress() {
             const got = data.badges.includes(b.id);
             return (
               <View key={b.id} style={{ width: '33.33%', alignItems: 'center', gap: 6, paddingHorizontal: 4 }} accessible accessibilityLabel={`${t(`badge.${b.id}` as TKey)}${got ? '' : ` (${t('prog.locked')})`}`}>
-                <Medal icon={b.icon} earned={got} size={60} color={hues[bi % hues.length]} />
+                <Medal icon={b.icon} earned={got} size={60} color={hues[bi % 2]} />
                 <Txt v="caption" center numberOfLines={2} color={got ? colors.text : colors.textFaint}>
                   {t(`badge.${b.id}` as TKey)}
                 </Txt>
@@ -105,7 +104,7 @@ export default function Progress() {
                 <Pressable key={s.id} accessibilityRole="button" onPress={() => router.push({ pathname: '/session/[id]', params: { id: s.id } })} style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}>
                   <Row style={{ paddingVertical: space.md, minHeight: 60 }} gap={space.lg}>
                     <View style={{ width: 36, alignItems: 'center' }}>
-                      <Num size={24} color={colors.accent}>{d.getDate()}</Num>
+                      <Num size={24}>{d.getDate()}</Num>
                       <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 13 }}>
                         {t(`day.short.${d.getDay()}` as 'day.short.0')}
                       </Txt>
@@ -119,7 +118,7 @@ export default function Progress() {
                       </Txt>
                     </View>
                     {tot.pct !== null ? (
-                      <Num size={22} color={tot.pct >= 80 ? colors.success : tot.pct >= 60 ? colors.accent : colors.live}>{`${tot.pct}%`}</Num>
+                      <Num size={22} color={colors.text}>{`${tot.pct}%`}</Num>
                     ) : (
                       <Icon name="chevron" size={16} color={colors.textFaint} />
                     )}

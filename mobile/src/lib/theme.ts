@@ -15,10 +15,8 @@ export const palette = {
   /** The table top, for the session card: the same blue in both themes. */
   table: '#1F5BD6',
   tableEdge: '#163F96',
-  /** Premium: a violet card with a yellow ball badge. */
-  pro: '#6A3DE8',
-  proEdge: '#4A25B0',
-  ball: '#FFC21A',
+  /** The ball: white, as on a blue table. */
+  ball: '#FFFFFF',
   success: '#2E9E63',
   successEdge: '#1F7448',
   danger: '#D93A3A', // red rubber
@@ -49,8 +47,8 @@ const dark = {
   accentEdge: '#2F5FB8',
   onAccent: '#FFFFFF',
   /** The ball. */
-  live: '#FF6A1A',
-  liveEdge: '#B8460A',
+  live: '#E5383B',
+  liveEdge: '#A82225',
   onLive: '#FFFFFF',
   line: '#F2F1EC',
   overlay: 'rgba(8,12,24,0.72)',
@@ -73,8 +71,8 @@ const light: typeof dark = {
   accent: '#2563EB',
   accentEdge: '#1A47B0',
   onAccent: '#FFFFFF',
-  live: '#E2540A',
-  liveEdge: '#A63D06',
+  live: '#D32F2F',
+  liveEdge: '#9A1F1F',
   onLive: '#FFFFFF',
   line: '#111214',
   overlay: 'rgba(17,18,20,0.45)',
@@ -82,22 +80,8 @@ const light: typeof dark = {
 
 export type Colors = typeof dark & typeof palette;
 
-/**
- * One colour per drill category, used for chips, row markers and plan tags, so a glance at a
- * list shows what kind of training it is. All read with white text except the yellow.
- */
-export const catColors: Record<'fh' | 'bh' | 'sv' | 'rc' | 'fw' | 'ts' | 'ch' | 'bl', { bg: string; fg: string }> = {
-  fh: { bg: '#FF6A1A', fg: '#FFFFFF' }, // forehand: the ball
-  bh: { bg: '#2F6FE8', fg: '#FFFFFF' }, // backhand: the table
-  sv: { bg: '#8B4DF0', fg: '#FFFFFF' }, // serve
-  rc: { bg: '#0EA5A0', fg: '#FFFFFF' }, // receive
-  fw: { bg: '#22A653', fg: '#FFFFFF' }, // footwork: the green table
-  ts: { bg: '#E5363D', fg: '#FFFFFF' }, // topspin: red rubber
-  ch: { bg: '#E0458E', fg: '#FFFFFF' }, // short game
-  bl: { bg: '#FFC21A', fg: '#1A1405' }, // block: the yellow ball
-};
-/** Accent hues for figures and medals, in a fixed order. */
-export const hues = ['#FF6A1A', '#2F6FE8', '#22A653', '#8B4DF0', '#E0458E', '#0EA5A0', '#E5363D', '#FFC21A'];
+/** Two colours only: the table's blue and the red rubber. Used in this order for figures and medals. */
+export const hues = ['#2F6FE8', '#E5383B'];
 
 /** 4 pt grid. Screen edges use lg (16) everywhere. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
@@ -108,7 +92,7 @@ export const radius = { xs: 6, sm: 10, md: 12, lg: 16, pill: 999 };
  * Font families (loaded in app/_layout). On Android a custom font's weight comes from its
  * family, so never set fontWeight.
  *  - Rubik: the interface (Hebrew and Latin from one design).
- *  - Karantina: screen titles only, short, like a sports poster.
+ *  - Titles are Rubik 700 at 30: plain, no poster face (the user found the condensed titles artificial).
  *  - Barlow Condensed: every number that matters, like a scoreboard.
  */
 export const fonts = {
@@ -116,7 +100,6 @@ export const fonts = {
   medium: 'Rubik_500Medium',
   semibold: 'Rubik_600SemiBold',
   bold: 'Rubik_700Bold',
-  display: 'Karantina_700Bold',
   num: 'BarlowCondensed_700Bold',
   numHeavy: 'BarlowCondensed_800ExtraBold',
 };
@@ -127,7 +110,7 @@ export const font = {
   body: 16,
   bodyLg: 18,
   title: 20,
-  h1: 46,
+  h1: 30,
   hero: 44,
   display: 132, // workout timer
 };
@@ -139,7 +122,7 @@ export const type: Record<'eyebrow' | 'caption' | 'body' | 'bodyLg' | 'title' | 
   body: { fontFamily: fonts.regular, fontSize: font.body, lineHeight: 24 },
   bodyLg: { fontFamily: fonts.medium, fontSize: font.bodyLg, lineHeight: 26 },
   title: { fontFamily: fonts.semibold, fontSize: font.title, lineHeight: 26 },
-  h1: { fontFamily: fonts.display, fontSize: font.h1, lineHeight: 52 },
+  h1: { fontFamily: fonts.bold, fontSize: font.h1, lineHeight: 38 },
   hero: { fontFamily: fonts.numHeavy, fontSize: font.hero, lineHeight: 48 },
   display: { fontFamily: fonts.numHeavy, fontSize: font.display, lineHeight: font.display * 1.02 },
 };

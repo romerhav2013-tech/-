@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Eyebrow, Figures, Input, Num, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Figures, Input, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { Face, Medal, Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BADGES } from '@/domain/gamification';
@@ -84,7 +84,6 @@ export default function Summary() {
           <Txt v="h1" center>
             {t('sum.title')}
           </Txt>
-          <TableLine />
         </View>
       </View>
 

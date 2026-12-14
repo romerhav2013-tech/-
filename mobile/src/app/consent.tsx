@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Alert, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Card, Gap, Input, ListGroup, ModalHeader, Notice, Row, Screen, TableLine, ToggleRow, Txt } from '@/components/ui';
+import { Button, Card, Gap, Input, ListGroup, ModalHeader, Notice, Row, Screen, ToggleRow, Txt } from '@/components/ui';
 import { isValidEmail } from '@/domain/age';
 import { t } from '@/lib/i18n';
 import { callFunction } from '@/lib/supabase';
@@ -38,7 +38,6 @@ export default function Consent() {
       <Screen edges={['top', 'bottom']}>
         <ModalHeader title={t('consent.title')} onClose={() => router.back()} />
         <Txt v="h1">{t('consent.grantedTitle')}</Txt>
-        <TableLine />
         <Gap h={space.lg} />
         <Txt dim>{t('consent.grantedBody')}</Txt>
         {local && (
@@ -73,7 +72,6 @@ export default function Consent() {
     <Screen edges={['top', 'bottom']}>
       <ModalHeader onClose={() => router.back()} />
       <Txt v="h1">{t('consent.title')}</Txt>
-      <TableLine />
       <Txt v="bodyLg" style={{ marginTop: space.lg }}>
         {t('consent.body')}
       </Txt>

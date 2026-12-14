@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Chip, Eyebrow, Figures, Gap, Input, ModalHeader, Pill, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, Chip, Eyebrow, Figures, Gap, Input, ModalHeader, Pill, Row, Screen, Section, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { CategoryBars } from '@/components/charts';
 import type { CategoryId, Plan, PlanItem, Session } from '@/domain/types';
@@ -78,7 +78,6 @@ export default function AthleteDetail() {
       <Txt v="h1" numberOfLines={2}>
         {name ?? ''}
       </Txt>
-      <TableLine />
       <View style={{ marginTop: space.xl }}>
         <Figures
           items={[

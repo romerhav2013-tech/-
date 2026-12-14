@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Eyebrow, Input, Notice, Row, Screen, Segmented, TableLine, Txt } from '@/components/ui';
+import { Button, Eyebrow, Input, Notice, Row, Screen, Segmented, Txt } from '@/components/ui';
 import { TableArt } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
@@ -77,7 +77,6 @@ export default function Onboarding() {
             <Txt v="h1" style={{ fontSize: 64, lineHeight: 66 }}>
               TT Coach
             </Txt>
-            <TableLine width={56} />
             <Txt v="bodyLg" style={{ marginTop: space.md, fontFamily: fonts.regular }}>
               {t('onb.tagline')}
             </Txt>

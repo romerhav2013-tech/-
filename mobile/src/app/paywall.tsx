@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Platform, Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
 import type { PurchasesPackage } from 'react-native-purchases';
-import { Button, Card, Gap, Input, ModalHeader, Notice, Row, Screen, TableLine, Txt, useHaptic } from '@/components/ui';
+import { Button, Card, Gap, Input, ModalHeader, Notice, Row, Screen, Txt, useHaptic } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Medal } from '@/components/brand';
 import { annualSavingsPct, COMPARISON, PRICING } from '@/domain/paywall';
@@ -10,7 +10,7 @@ import type { PremiumFeature } from '@/domain/types';
 import { t, type TKey } from '@/lib/i18n';
 import { isCancelled } from '@/lib/purchases';
 import { hasPurchases } from '@/lib/config';
-import { fonts, hues, radius, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { FRIENDS, isFriendCode, normalizeCode } from '@/lib/friendCodes';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
@@ -96,7 +96,6 @@ export default function Paywall() {
         <Medal icon="star" earned size={64} />
         <Gap h={space.md} />
         <Txt v="h1">{justBought ? t('pw.thanksTitle') : hasCoach ? t('pw.alreadyCoach') : t('pw.alreadyTitle')}</Txt>
-        <TableLine />
         <Txt v="bodyLg" dim style={{ marginTop: space.md }}>
           {justBought ? t('pw.thanksBody') : t('pw.alreadyBody')}
         </Txt>
@@ -158,7 +157,6 @@ export default function Paywall() {
     >
       <ModalHeader onClose={close} />
       <Txt v="h1">{t('pw.headline')}</Txt>
-      <TableLine />
       <Txt v="bodyLg" dim style={{ marginTop: space.md, fontFamily: fonts.regular }}>
         {featureLine ? t(featureLine) : t('pw.sub')}
       </Txt>
@@ -168,9 +166,9 @@ export default function Paywall() {
 
       {/* What you get: four lines, not a feature matrix */}
       <View style={{ marginTop: space.xl, gap: space.md }}>
-        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k, i) => (
+        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k) => (
           <Row key={k} style={{ alignItems: 'flex-start' }} gap={space.md}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: hues[i], alignItems: 'center', justifyContent: 'center' }}>
+            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
               <Icon name="check" size={16} color={colors.white} strokeWidth={2.6} />
             </View>
             <Txt style={{ flex: 1 }}>{t(`pw.benefit.${k}` as TKey)}</Txt>

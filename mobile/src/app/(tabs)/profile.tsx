@@ -6,7 +6,7 @@ import { Button, Card, Header, ListGroup, ListItem, Notice, Num, Row, Screen, Se
 import { Icon } from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { openManageSubscriptions } from '@/lib/purchases';
-import { hues, space, useTheme } from '@/lib/theme';
+import { space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
@@ -103,11 +103,11 @@ export default function Profile() {
       <Section title={t('prof.subscription')}>
         <ListGroup>
           {isPremium && (
-            <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} tint={hues[3]} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
+            <ListItem title={t('prof.manage')} subtitle={entitlements.includes('coach') ? t('pw.coach') : t('pw.premium')} icon="settings" onPress={() => openManageSubscriptions(managementURL)} />
           )}
           <ListItem
             title={t('pw.restore')}
-            tint={hues[5]} icon="refresh"
+            icon="refresh"
             right={restoring ? <ActivityIndicator color={colors.textDim} /> : undefined}
             onPress={async () => {
               if (restoring) return;
@@ -139,26 +139,26 @@ export default function Profile() {
           <ListItem
             title={t('prof.coachMode')}
             subtitle={isCoach ? undefined : t('prof.coachModeLocked')}
-            tint={hues[0]} icon="users"
+            icon="users"
             onPress={() => requireFeature('coachMode') && router.push('/coach-mode')}
           />
-          <ListItem title={t('prof.joinCoach')} tint={hues[2]} icon="plus" onPress={() => router.push('/join-coach')} />
-          <ListItem title={t('prof.programs')} tint={hues[1]} icon="calendar" onPress={() => router.push('/programs')} />
+          <ListItem title={t('prof.joinCoach')} icon="plus" onPress={() => router.push('/join-coach')} />
+          <ListItem title={t('prof.programs')} icon="calendar" onPress={() => router.push('/programs')} />
         </ListGroup>
       </Section>
 
       <Section title={t('prof.app')}>
         <ListGroup>
-          <ListItem title={t('set.title')} tint={colors.textDim} icon="settings" onPress={() => router.push('/settings')} />
-          <ListItem title={t('week.title')} tint={hues[4]} icon="chart" onPress={() => router.push('/weekly')} />
-          <ListItem title={t('legal.terms')} tint={hues[5]} icon="info" onPress={() => router.push('/legal/terms')} />
-          <ListItem title={t('legal.privacy')} tint={hues[2]} icon="shield" onPress={() => router.push('/legal/privacy')} />
+          <ListItem title={t('set.title')} icon="settings" onPress={() => router.push('/settings')} />
+          <ListItem title={t('week.title')} icon="chart" onPress={() => router.push('/weekly')} />
+          <ListItem title={t('legal.terms')} icon="info" onPress={() => router.push('/legal/terms')} />
+          <ListItem title={t('legal.privacy')} icon="shield" onPress={() => router.push('/legal/privacy')} />
         </ListGroup>
       </Section>
 
       <Section title={t('prof.account')}>
         <ListGroup>
-          {user && !isAnonymous ? <ListItem title={t('prof.signOut')} tint={colors.textDim} icon="back" onPress={() => signOut()} /> : null}
+          {user && !isAnonymous ? <ListItem title={t('prof.signOut')} icon="back" onPress={() => signOut()} /> : null}
           <ListItem title={user ? t('acct.title') : t('acct.titleLocal')} icon="trash" danger onPress={() => router.push('/account')} />
         </ListGroup>
       </Section>

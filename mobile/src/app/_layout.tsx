@@ -12,7 +12,6 @@ import { useBackgroundServices } from '@/lib/sync';
 import { Notifications } from '@/lib/notifications';
 import { useFonts } from 'expo-font';
 import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold } from '@expo-google-fonts/rubik';
-import { Karantina_700Bold } from '@expo-google-fonts/karantina';
 import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
@@ -41,7 +40,6 @@ function WhenReady() {
     Rubik_500Medium,
     Rubik_600SemiBold,
     Rubik_700Bold,
-    Karantina_700Bold,
     BarlowCondensed_700Bold,
     BarlowCondensed_800ExtraBold,
   });

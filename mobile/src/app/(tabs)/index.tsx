@@ -1,7 +1,7 @@
 import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
-import { Button, Card, Gap, ListGroup, Num, ProgressBar, Row, Screen, Section, TableLine, Txt } from '@/components/ui';
+import { Button, Card, Gap, ListGroup, ListItem, Num, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import type { CategoryId, Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
@@ -12,7 +12,7 @@ import { startOfWeek } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { longDate, planMinutes } from '@/lib/format';
 import { useAdaptive, useAssignedPlans, useNextProgramPlan, useStartWorkout } from '@/lib/plans';
-import { catColors, radius, space, useTheme } from '@/lib/theme';
+import { radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 import { ProCard } from '@/components/ProCard';
@@ -68,7 +68,6 @@ export default function Home() {
           </Txt>
         </View>
       </Row>
-      <TableLine />
 
       {/* The week: a filled mark for each day trained, a ring for today */}
       <Row style={{ justifyContent: 'space-between', marginTop: space.xl }}>
@@ -85,7 +84,7 @@ export default function Home() {
                   width: 16,
                   height: 16,
                   borderRadius: 8,
-                  backgroundColor: done ? colors.live : today ? 'transparent' : colors.surface2,
+                  backgroundColor: done ? colors.accent : today ? 'transparent' : colors.surface2,
                   borderWidth: today && !done ? 2 : 0,
                   borderColor: colors.accent,
                 }}
@@ -127,35 +126,9 @@ export default function Home() {
       {quick.length > 0 && (
         <Section title={t('home.quickPlans')}>
           <ListGroup>
-            {quick.map((p) => {
-              const c = catColors[mainCategory(p, categoryOf)];
-              return (
-                <Pressable
-                  key={p.id}
-                  accessibilityRole="button"
-                  onPress={() => start(adapt(p).plan)}
-                  style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, paddingVertical: space.md, minHeight: 64, opacity: pressed ? 0.6 : 1 })}
-                >
-                  <View style={{ width: 46, height: 46, borderRadius: 12, backgroundColor: c.bg, alignItems: 'center', justifyContent: 'center' }}>
-                    <Num size={20} color={c.fg} style={{ lineHeight: 22 }}>
-                      {planMinutes(p.items)}
-                    </Num>
-                    <Txt color={c.fg} style={{ fontSize: 10, lineHeight: 12 }}>
-                      {t('home.minUnit')}
-                    </Txt>
-                  </View>
-                  <View style={{ flex: 1, gap: 2 }}>
-                    <Txt v="bodyLg" style={{ fontSize: 16, lineHeight: 22 }} numberOfLines={1}>
-                      {L(p.name)}
-                    </Txt>
-                    <Txt v="caption" dim numberOfLines={1}>
-                      {t('home.drillsCount', { n: p.items.length })}
-                    </Txt>
-                  </View>
-                  <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
-                </Pressable>
-              );
-            })}
+            {quick.map((p) => (
+              <ListItem key={p.id} title={L(p.name)} subtitle={t('home.drillsCount', { n: p.items.length })} onPress={() => start(adapt(p).plan)} right={<Minutes n={planMinutes(p.items)} />} />
+            ))}
           </ListGroup>
         </Section>
       )}
@@ -217,13 +190,12 @@ function FeaturedCard({
             </Txt>
           </View>
           {/* the ball, waiting on the table */}
-          <View style={{ width: 30, height: 30, borderRadius: 15, backgroundColor: colors.live, marginTop: 4 }} />
+          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ball, marginTop: 6 }} />
         </Row>
         <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} color={W} />
         <Row gap={6} style={{ flexWrap: 'wrap', marginTop: space.md }}>
           {cats.map((c) => (
             <Row key={c} gap={6} style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: catColors[c].bg, borderWidth: 1, borderColor: 'rgba(255,255,255,0.7)' }} />
               <Txt color={W} style={{ fontSize: 12, lineHeight: 17 }}>
                 {t(`cat.${c}` as 'cat.fh')}
               </Txt>
@@ -233,7 +205,7 @@ function FeaturedCard({
 
         {programPct !== null && (
           <View style={{ marginTop: space.lg }}>
-            <ProgressBar value={programPct} color={colors.ball} />
+            <ProgressBar value={programPct} color={colors.white} />
           </View>
         )}
 
@@ -241,7 +213,6 @@ function FeaturedCard({
           <View style={{ marginTop: space.lg, gap: 8 }}>
             {plan.items.map((it, i) => (
               <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between' }}>
-                <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: catColors[categoryOf(it.drillId)].bg }} />
                 <Txt color={W} style={{ flex: 1 }} numberOfLines={1}>
                   {L(nameOf(it.drillId))}
                 </Txt>
@@ -288,12 +259,15 @@ function PlanMeta({ minutes, drills, color }: { minutes: number; drills: number;
   );
 }
 
-/** The category most of a plan's drills belong to, for its colour. */
-function mainCategory(p: Plan, categoryOf: (id: string) => CategoryId): CategoryId {
-  const n = new Map<CategoryId, number>();
-  for (const it of p.items) {
-    const c = categoryOf(it.drillId);
-    if (c !== 'fw' || p.items.length === 1) n.set(c, (n.get(c) ?? 0) + 1);
-  }
-  return [...n.entries()].sort((a, b) => b[1] - a[1])[0]?.[0] ?? 'fh';
+function Minutes({ n }: { n: number }) {
+  return (
+    <Row gap={4}>
+      <Num size={20} style={{ lineHeight: 24 }}>
+        {n}
+      </Num>
+      <Txt v="caption" dim>
+        {t('home.minUnit')}
+      </Txt>
+    </Row>
+  );
 }

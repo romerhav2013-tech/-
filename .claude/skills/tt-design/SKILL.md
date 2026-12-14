@@ -54,7 +54,7 @@ bold move on this screen: <the one expressive element, or "none">
 - **Moments (where richness is allowed):** the live workout timer, the post-session
   result, and the drill animation. Everything else is quiet.
 - **Signature:** the table's white line. A 2 px white (or ink) rule used as the one
-  divider and progress language: the center line under a title, the progress bar as a
+  divider and progress language: the lines of the blue session card, the progress bar as a
   side line filling from the right, the segment ticks on the timer. Scoreboard numerals
   (Barlow Condensed) for every number that matters. Two details, used the same way
   everywhere, nothing else decorative.
@@ -68,16 +68,16 @@ selection, rest and the first chart series; ball orange (`live`) only for live m
 (work phase, the ball, the session ring). Any new color must name what in the hall it
 comes from.
 
-**Colour update (14 December 2026).** The user found the charcoal version "too AI" and
-asked for more colour. Surfaces are now night navy `#111829` / `#F1F4FA`. Each drill
-category has its own solid colour (`catColors` in theme.ts) on chips, row tiles and tags;
-figures and medals take `hues` in fixed order; the session card is the table itself
-(solid `table` blue, white edge and centre line, an orange ball); Premium is a violet
-card with a yellow ball. Decorations sit in the layout flow, never absolutely positioned
-over Hebrew text. See DESIGN-HE.md section 9.
+**Two colours (14 December 2026, supersedes the palette above).** After a multi-colour
+pass the user said it looked even more like AI, and named what bothered them: coloured
+icon tiles in rows, the condensed poster titles, the violet card. They chose two colours:
+table blue (`accent`, `table`) and red rubber (`live`) on navy or pale surfaces. No
+per-category colours, no coloured tiles behind icons, no third accent. Titles are Rubik
+700 at 30 with no underline rule (Karantina and the white title line are gone). The
+session card stays the blue table with white lines and a white ball. DESIGN-HE.md section 10.
 
-**Type (settled December 2026).** Rubik for the interface, Karantina 700 for screen
-titles only, Barlow Condensed for numbers. No weights above 700 in Hebrew.
+**Type (settled December 2026).** Rubik for the interface and titles (700, 30), Barlow
+Condensed for numbers. No weights above 700 in Hebrew.
 
 ## 2. Dials
 
@@ -140,7 +140,7 @@ Audit of December 2026, from `scripts/audit.sh` and a read-through:
 **Status after the end-to-end pass (14 December 2026):** items 1 to 8 are fixed.
 Copy: 0 dashes, 0 `!` outside spoken cues, 0 slash forms, 0 masculine labels, 0 emoji
 (the 19 plural hits are long sentences, which the rules allow). `Alert.alert`: 5, all
-destructive confirmations. Type: Rubik, Karantina, Barlow. Palette as in section 1.
+destructive confirmations. Type: Rubik, Barlow. Palette as in section 1.
 Hex in `src/app`: 0. `letterSpacing`: 3, all on invite and consent codes (allowed).
 Still open: the drill content in `src/domain/drills` uses masculine singular in some tips
 (`ספוג את הכוח`), the legal texts keep em dashes (they wait for a lawyer's review), and

@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Figures, ModalHeader, Num, Row, Screen, TableLine, Txt } from '@/components/ui';
+import { Button, Figures, ModalHeader, Num, Row, Screen, Txt } from '@/components/ui';
 import { currentStreak } from '@/domain/gamification';
 import { weeklySummary } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
@@ -23,7 +23,6 @@ export default function Weekly() {
     <Screen footer={<Button title={t('week.cta')} onPress={() => router.replace('/')} />}>
       <ModalHeader onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <Txt v="h1">{t('week.title')}</Txt>
-      <TableLine />
 
       {/* One hero figure: sessions this week, and how it compares */}
       <View style={{ marginTop: space.xl }} accessible accessibilityLabel={`${w.sessions} ${t('prog.workoutsThisWeek')}`}>
