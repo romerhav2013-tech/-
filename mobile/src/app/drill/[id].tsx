@@ -9,6 +9,7 @@ import { DrillAnimation, DrillStills } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
 import { animFor } from '@/domain/drills/animSpecs';
+import { drillVideoFor } from '@/content/drillVideos';
 import { successSeries } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { shortDate } from '@/lib/format';
@@ -26,6 +27,9 @@ export default function DrillDetail() {
   const start = useStartWorkout();
   const drill = getDrill(id);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  // A filmed video from the server wins; otherwise the rendered animation video shipped with the app.
+  const builtIn = drill ? drillVideoFor(drill.id) : null;
+  const video = videoUrl ?? builtIn;
   const [tab, setTab] = useState<'anim' | 'stills' | 'video' | 'mine'>('anim');
   const [mineError, setMineError] = useState<string | null>(null);
   useEffect(() => {
@@ -70,7 +74,7 @@ export default function DrillDetail() {
         <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
           <Chip label={t('anim.title')} icon="play" active={tab === 'anim'} onPress={() => setTab('anim')} />
           <Chip label={t('drill.stills')} active={tab === 'stills'} onPress={() => setTab('stills')} />
-          {videoUrl ? <Chip label={t('anim.video')} icon="video" active={tab === 'video'} onPress={() => setTab('video')} /> : null}
+          {video != null ? <Chip label={t('anim.video')} icon="video" active={tab === 'video'} onPress={() => setTab('video')} /> : null}
           <Chip label={t('drill.myVideo')} icon="video" active={tab === 'mine'} onPress={() => setTab('mine')} />
         </Row>
         {tab === 'anim' && (
@@ -89,7 +93,18 @@ export default function DrillDetail() {
             </Txt>
           </>
         )}
-        {tab === 'video' && videoUrl ? <DrillVideo url={videoUrl} /> : null}
+        {tab === 'video' && video != null ? (
+          videoUrl ? (
+            <DrillVideo source={videoUrl} />
+          ) : (
+            <>
+              <DrillVideo source={video} portrait />
+              <Txt v="caption" dim>
+                {t('drill.videoHint')}
+              </Txt>
+            </>
+          )
+        ) : null}
         {tab === 'mine' && (
           <MyVideo
             uri={settings.drillVideos[drill.id] ?? null}
@@ -198,15 +213,25 @@ export default function DrillDetail() {
   );
 }
 
-function DrillVideo({ url, sound }: { url: string; sound?: boolean }) {
-  const player = useVideoPlayer(url, (p) => {
+/** Rendered drill videos are 720 x 1420 (top view over side view). */
+const PORTRAIT_H = 560;
+const PORTRAIT_W = Math.round((PORTRAIT_H * 720) / 1420);
+
+function DrillVideo({ source, sound, portrait }: { source: string | number; sound?: boolean; portrait?: boolean }) {
+  const { colors } = useTheme();
+  const player = useVideoPlayer(source, (p) => {
     p.loop = true;
     p.muted = !sound;
+    if (portrait) p.play();
   });
   return (
     <VideoView
       player={player}
-      style={{ width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: 'black' }}
+      style={
+        portrait
+          ? { width: PORTRAIT_W, height: PORTRAIT_H, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.bg }
+          : { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: 'black' }
+      }
       nativeControls
       contentFit="contain"
     />
@@ -236,7 +261,7 @@ function MyVideo({ uri, error, onPick, onRemove }: { uri: string | null; error: 
     <View style={{ gap: space.sm }}>
       {uri ? (
         <>
-          <DrillVideo url={uri} sound />
+          <DrillVideo source={uri} sound />
           <Row gap={space.sm}>
             <Button title={t('drill.myVideoReplace')} variant="secondary" size="md" style={{ flex: 1 }} onPress={() => onPick('library')} />
             <Button title={t('drill.myVideoRemove')} variant="ghost" size="md" onPress={onRemove} />

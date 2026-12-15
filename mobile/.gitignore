@@ -46,3 +46,4 @@ example
 .env
 .env.local
 supabase/.env
+scripts/drill-videos/tt.js
