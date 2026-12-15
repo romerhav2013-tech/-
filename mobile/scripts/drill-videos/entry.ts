@@ -28,6 +28,15 @@ export const HALL = {
 };
 const PAL: Palette = {
   ...PALETTE_DARK,
+  // the hall's own table and marks, kept apart from the app's paper palette
+  table: '#1D5FB4',
+  tableSide: '#103E78',
+  lines: '#F8FAFC',
+  ball: '#FFFFFF',
+  ballEdge: '#0F172A',
+  path: '#FDE68A',
+  hit: '#FACC15',
+  zone: '#FACC15',
   floor: HALL.floor,
   leg: '#2A2D33',
   net: '#0E0F12',

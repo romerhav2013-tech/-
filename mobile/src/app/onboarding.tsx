@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import { Button, Eyebrow, Input, Notice, Row, Screen, Segmented, Txt } from '@/components/ui';
-import { TableArt } from '@/components/brand';
+import Svg, { Circle, Path } from 'react-native-svg';
+import { Button, Eyebrow, Input, Notice, Row, Rule, Screen, Segmented, Txt } from '@/components/ui';
+import { hasSupabase } from '@/lib/config';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
 import { t } from '@/lib/i18n';
@@ -67,7 +68,10 @@ export default function Onboarding() {
   const next = () => setStep(step + 1);
   const footer =
     step === 0 ? (
-      <Button title={t('onb.signUp')} onPress={next} />
+      <View style={{ gap: space.xs }}>
+        <Button title={t('onb.start')} onPress={next} />
+        {hasSupabase() ? <Button title={t('onb.haveAccount')} variant="ghost" onPress={() => router.push('/auth')} /> : null}
+      </View>
     ) : step === 1 ? (
       <Button title={t('common.continue')} onPress={submitAccount} disabled={!p.name.trim() || !p.email.trim()} />
     ) : step === 2 ? (
@@ -92,41 +96,46 @@ export default function Onboarding() {
 
   return (
     <Screen edges={['top', 'bottom']} footer={footer}>
-      <Row gap={6} style={{ marginBottom: space.xl }}>
-        {Array.from({ length: N }, (_, i) => (
-          <View key={i} style={{ flex: 1, height: 3, borderRadius: 2, backgroundColor: i < step ? colors.accent : colors.surface3 }} />
-        ))}
-      </Row>
+      {step > 0 && (
+        <Row gap={4} style={{ marginBottom: space.xl }}>
+          {Array.from({ length: N }, (_, i) => (
+            <View key={i} style={{ flex: 1, height: 2, backgroundColor: i < step ? colors.text : colors.border }} />
+          ))}
+        </Row>
+      )}
 
       {step === 0 && (
-        <View style={{ gap: space.lg }}>
-          <TableArt height={150} />
-          <View>
-            <Txt v="h1" style={{ fontSize: 64, lineHeight: 66 }}>
+        <View style={{ flex: 1, minHeight: 560 }}>
+          <Row style={{ justifyContent: 'space-between' }}>
+            <Txt v="caption" faint style={{ fontFamily: fonts.semibold, letterSpacing: 0.4 }}>
               TT Coach
             </Txt>
-            <Txt v="bodyLg" style={{ marginTop: space.md, fontFamily: fonts.regular }}>
-              {t('onb.tagline')}
+            <Row gap={6}>
+              {(['he', 'en'] as const).map((code, i) => (
+                <Row key={code} gap={6}>
+                  {i > 0 ? <Txt v="caption" faint>·</Txt> : null}
+                  <Pressable accessibilityRole="button" accessibilityState={{ selected: settings.locale === code }} hitSlop={10} onPress={() => changeLocale(code)}>
+                    <Txt v="caption" color={settings.locale === code ? colors.text : colors.textFaint} style={{ fontFamily: settings.locale === code ? fonts.semibold : fonts.regular }}>
+                      {code === 'he' ? 'עברית' : 'English'}
+                    </Txt>
+                  </Pressable>
+                </Row>
+              ))}
+            </Row>
+          </Row>
+          <BallArc />
+          <View style={{ gap: space.lg }}>
+            <Txt style={{ fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.text }}>
+              {t('onb.w1')}
+              {'\n'}
+              {t('onb.w2')}
+              {'\n'}
+              <Txt style={{ fontFamily: fonts.displayLight, fontSize: 52, lineHeight: 56, color: colors.textDim }}>{t('onb.w3')}</Txt>
             </Txt>
-          </View>
-          <View style={{ gap: space.md }}>
-            {[t('onb.point1'), t('onb.point2'), t('onb.point3')].map((text) => (
-              <Row key={text} gap={space.md} style={{ alignItems: 'flex-start' }}>
-                <Icon name="check" size={18} color={colors.text} strokeWidth={2} />
-                <Txt style={{ flex: 1 }}>{text}</Txt>
-              </Row>
-            ))}
-          </View>
-          <View style={{ gap: space.sm }}>
-            <Eyebrow>{t('onb.chooseLanguage')}</Eyebrow>
-            <Segmented
-              options={[
-                { value: 'he', label: 'עברית' },
-                { value: 'en', label: 'English' },
-              ]}
-              value={settings.locale}
-              onChange={(code) => changeLocale(code)}
-            />
+            <Rule />
+            <Txt v="bodyLg" dim style={{ fontFamily: fonts.regular, fontSize: 18, lineHeight: 28, maxWidth: 320 }}>
+              {t('onb.lede')}
+            </Txt>
           </View>
         </View>
       )}
@@ -368,6 +377,19 @@ function Options<T extends string>({
           </Pressable>
         );
       })}
+    </View>
+  );
+}
+
+/** The ball's flight: one thin arc and the orange ball at its top, the opening screen's only picture. */
+function BallArc() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ height: 190, marginVertical: space.lg }}>
+      <Svg width="100%" height="100%" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid meet">
+        <Path d="M 20 178 Q 170 -30 320 150" stroke={colors.text} strokeOpacity={0.35} strokeWidth={1.2} fill="none" />
+        <Circle cx={196} cy={72} r={11} fill={colors.ball} />
+      </Svg>
     </View>
   );
 }

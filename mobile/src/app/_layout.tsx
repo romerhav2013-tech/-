@@ -11,8 +11,8 @@ import { initSounds } from '@/lib/sounds';
 import { useBackgroundServices } from '@/lib/sync';
 import { Notifications } from '@/lib/notifications';
 import { useFonts } from 'expo-font';
-import { Rubik_400Regular, Rubik_500Medium, Rubik_600SemiBold, Rubik_700Bold } from '@expo-google-fonts/rubik';
-import { BarlowCondensed_700Bold, BarlowCondensed_800ExtraBold } from '@expo-google-fonts/barlow-condensed';
+import { Assistant_400Regular, Assistant_500Medium, Assistant_600SemiBold, Assistant_700Bold } from '@expo-google-fonts/assistant';
+import { FrankRuhlLibre_300Light, FrankRuhlLibre_500Medium, FrankRuhlLibre_700Bold } from '@expo-google-fonts/frank-ruhl-libre';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -36,12 +36,13 @@ function WhenReady() {
   const { ready: stateReady } = useApp();
   // The app's own typefaces (bundled, so they load offline). A font error never blocks the app.
   const [fontsLoaded, fontError] = useFonts({
-    Rubik_400Regular,
-    Rubik_500Medium,
-    Rubik_600SemiBold,
-    Rubik_700Bold,
-    BarlowCondensed_700Bold,
-    BarlowCondensed_800ExtraBold,
+    Assistant_400Regular,
+    Assistant_500Medium,
+    Assistant_600SemiBold,
+    Assistant_700Bold,
+    FrankRuhlLibre_300Light,
+    FrankRuhlLibre_500Medium,
+    FrankRuhlLibre_700Bold,
   });
   const ready = stateReady && (fontsLoaded || !!fontError);
   useEffect(() => {

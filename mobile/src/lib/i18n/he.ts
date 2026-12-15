@@ -126,6 +126,12 @@ export const he = {
   'onb.weekTitle': 'כמה מתאמנים?',
   'onb.perWeek': 'אימונים בשבוע',
   'onb.minutes': 'אורך אימון',
+  'onb.w1': 'רבע שעה',
+  'onb.w2': 'ליד השולחן.',
+  'onb.w3': 'כל יום.',
+  'onb.lede': 'תוכנית אימון שמתאימה את עצמה אליך, תרגיל אחרי תרגיל.',
+  'onb.start': 'להתחלה',
+  'onb.haveAccount': 'כבר יש לי חשבון',
 
   // home
   'home.morning': 'בוקר טוב',

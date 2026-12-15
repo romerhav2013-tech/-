@@ -2,106 +2,111 @@ import { useColorScheme, type TextStyle } from 'react-native';
 import { useApp } from '@/providers/AppState';
 
 /**
- * Design tokens: "the playing hall" (see docs/DESIGN-HE.md and .claude/skills/tt-design).
- * Every colour names what in the hall it comes from:
- *  - surfaces: the hall's neutral floor and walls (graphite at night, light by day), no tint;
- *  - brand: the table's blue top, used for selection, progress and links;
- *  - live: the orange ball, only on live moments (a running drill, the session result);
- *  - line: the table's white line, the one divider/progress language.
- * The primary button is ink on light and chalk-white on dark, so the brand colour is not
- * spent on every button.
+ * Design tokens: "paper and magazine" (see docs/DESIGN-HE.md and .claude/skills/tt-design).
+ * The app reads like a well-set sports page: warm paper, ink type, a serif for headlines,
+ * thin rules and generous white space. One colour carries meaning: the orange ball, for
+ * the live moment (a running drill, the session result) and the one action that matters.
+ * Rest and quiet states use a calm slate blue (the table, seen in shadow).
+ * Dark mode is the same page at night: warm ink, not navy.
  */
 export const palette = {
-  /** The table top, for the session card: the same blue in both themes. */
-  table: '#1F5BD6',
-  tableEdge: '#163F96',
-  /** The ball: white, as on a blue table. */
-  ball: '#FFFFFF',
-  success: '#2E9E63',
-  successEdge: '#1F7448',
-  danger: '#D93A3A', // red rubber
-  dangerEdge: '#9E2626',
-  warning: '#E3A21A',
-  gold: '#D9A53A', // medals only
+  /** The table, for the session card: deep slate, the same in both themes. */
+  table: '#24384F',
+  tableEdge: '#172638',
+  /** The ball. */
+  ball: '#E8611A',
+  success: '#3F7D58',
+  successEdge: '#2C5C40',
+  danger: '#B3412E', // red rubber, muted
+  dangerEdge: '#842D1F',
+  warning: '#C08A2A',
+  gold: '#B8913E', // medals only
   white: '#FFFFFF',
 };
 
 const dark = {
-  bg: '#111829',
-  surface: '#1A2238',
-  surface2: '#232D47',
-  surface3: '#313D5C',
-  border: '#2A3552',
-  text: '#F4F6FB',
-  textDim: '#A3ADC4',
-  textFaint: '#6F7A96',
+  bg: '#1A1815',
+  surface: '#23201C',
+  surface2: '#2C2924',
+  surface3: '#3A362F',
+  border: '#36322B',
+  text: '#F2EDE4',
+  textDim: '#B5AC9F',
+  textFaint: '#7F776B',
   /** Selected chip / segment. */
-  inverse: '#F2F1EC',
-  onInverse: '#111829',
-  /** Primary button: the table's blue. */
-  cta: '#3D7BEA',
-  ctaEdge: '#2A5BB5',
-  onCta: '#FFFFFF',
-  /** The table's blue, lifted to read on dark. */
-  accent: '#4C86F0',
-  accentEdge: '#2F5FB8',
-  onAccent: '#FFFFFF',
-  /** The ball. */
-  live: '#E5383B',
-  liveEdge: '#A82225',
-  onLive: '#FFFFFF',
-  line: '#F2F1EC',
-  overlay: 'rgba(8,12,24,0.72)',
+  inverse: '#F2EDE4',
+  onInverse: '#1A1815',
+  /** Primary button: paper on ink. */
+  cta: '#F2EDE4',
+  ctaEdge: '#C9C1B4',
+  onCta: '#1A1815',
+  /** Links, selection, progress: the ball, softened for night. */
+  accent: '#F07A3A',
+  accentEdge: '#B9541F',
+  onAccent: '#1A1815',
+  /** The ball: the live moment. */
+  live: '#F07A3A',
+  liveEdge: '#B9541F',
+  onLive: '#1A1815',
+  /** Rest between drills: the table in shadow, calm slate. */
+  rest: '#8FA9C6',
+  onRest: '#1A1815',
+  line: '#F2EDE4',
+  overlay: 'rgba(14,12,10,0.72)',
 };
 
 const light: typeof dark = {
-  bg: '#F1F4FA',
-  surface: '#FFFFFF',
-  surface2: '#E6EBF4',
-  surface3: '#D3DBE9',
-  border: '#DCE2EE',
-  text: '#0F1526',
-  textDim: '#556079',
-  textFaint: '#8892A8',
-  inverse: '#111214',
-  onInverse: '#F1F4FA',
-  cta: '#2563EB',
-  ctaEdge: '#1A47B0',
-  onCta: '#FFFFFF',
-  accent: '#2563EB',
-  accentEdge: '#1A47B0',
+  bg: '#F2EDE4',
+  surface: '#FAF7F1',
+  surface2: '#E9E2D6',
+  surface3: '#DCD3C4',
+  border: '#DDD5C7',
+  text: '#1C1A17',
+  textDim: '#5E574E',
+  textFaint: '#8E857A',
+  inverse: '#1C1A17',
+  onInverse: '#F2EDE4',
+  /** Primary button: ink on paper. */
+  cta: '#1C1A17',
+  ctaEdge: '#000000',
+  onCta: '#F2EDE4',
+  accent: '#C4501A',
+  accentEdge: '#933A11',
   onAccent: '#FFFFFF',
-  live: '#D32F2F',
-  liveEdge: '#9A1F1F',
+  live: '#E8611A',
+  liveEdge: '#A9450F',
   onLive: '#FFFFFF',
-  line: '#111214',
-  overlay: 'rgba(17,18,20,0.45)',
+  rest: '#3E5A78',
+  onRest: '#FFFFFF',
+  line: '#1C1A17',
+  overlay: 'rgba(28,26,23,0.45)',
 };
 
 export type Colors = typeof dark & typeof palette;
 
-/** Two colours only: the table's blue and the red rubber. Used in this order for figures and medals. */
-export const hues = ['#2F6FE8', '#E5383B'];
+/** Two colours only: the ball and the table. Used in this order for figures and medals. */
+export const hues = ['#E8611A', '#24384F'];
 
 /** 4 pt grid. Screen edges use lg (16) everywhere. */
 export const space = { xs: 4, sm: 8, md: 12, lg: 16, xl: 24, xxl: 32 };
-/** Radius by role: controls 10, cards 16; pills only for tiny status marks. */
-export const radius = { xs: 6, sm: 10, md: 12, lg: 16, pill: 999 };
+/** Radius by role: controls 8, cards 14; pills only for tiny status marks. */
+export const radius = { xs: 4, sm: 8, md: 10, lg: 14, pill: 999 };
 
 /**
  * Font families (loaded in app/_layout). On Android a custom font's weight comes from its
  * family, so never set fontWeight.
- *  - Rubik: the interface (Hebrew and Latin from one design).
- *  - Titles are Rubik 700 at 30: plain, no poster face (the user found the condensed titles artificial).
- *  - Barlow Condensed: every number that matters, like a scoreboard.
+ *  - Assistant: the interface text (Hebrew and Latin, quiet and open).
+ *  - Frank Ruhl Libre: headlines and the numbers that matter, like a newspaper's.
  */
 export const fonts = {
-  regular: 'Rubik_400Regular',
-  medium: 'Rubik_500Medium',
-  semibold: 'Rubik_600SemiBold',
-  bold: 'Rubik_700Bold',
-  num: 'BarlowCondensed_700Bold',
-  numHeavy: 'BarlowCondensed_800ExtraBold',
+  regular: 'Assistant_400Regular',
+  medium: 'Assistant_500Medium',
+  semibold: 'Assistant_600SemiBold',
+  bold: 'Assistant_700Bold',
+  display: 'FrankRuhlLibre_500Medium',
+  displayLight: 'FrankRuhlLibre_300Light',
+  num: 'FrankRuhlLibre_500Medium',
+  numHeavy: 'FrankRuhlLibre_700Bold',
 };
 
 export const font = {
@@ -121,10 +126,10 @@ export const type: Record<'eyebrow' | 'caption' | 'body' | 'bodyLg' | 'title' | 
   caption: { fontFamily: fonts.regular, fontSize: font.caption, lineHeight: 18 },
   body: { fontFamily: fonts.regular, fontSize: font.body, lineHeight: 24 },
   bodyLg: { fontFamily: fonts.medium, fontSize: font.bodyLg, lineHeight: 26 },
-  title: { fontFamily: fonts.semibold, fontSize: font.title, lineHeight: 26 },
-  h1: { fontFamily: fonts.bold, fontSize: font.h1, lineHeight: 38 },
-  hero: { fontFamily: fonts.numHeavy, fontSize: font.hero, lineHeight: 48 },
-  display: { fontFamily: fonts.numHeavy, fontSize: font.display, lineHeight: font.display * 1.02 },
+  title: { fontFamily: fonts.display, fontSize: font.title + 2, lineHeight: 28 },
+  h1: { fontFamily: fonts.display, fontSize: font.h1 + 4, lineHeight: 40 },
+  hero: { fontFamily: fonts.num, fontSize: font.hero, lineHeight: 52 },
+  display: { fontFamily: fonts.num, fontSize: font.display, lineHeight: font.display * 1.02 },
 };
 
 /** Map a bold flag onto the matching family (weights must not be faked on Android). */

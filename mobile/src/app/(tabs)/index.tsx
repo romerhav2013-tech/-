@@ -1,8 +1,7 @@
 import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
-import { Pressable, View } from 'react-native';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { Button, Card, Gap, ListGroup, ListItem, Num, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
-import { Icon } from '@/components/Icon';
 import type { CategoryId, Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
 import { FREE_PLANS } from '@/domain/drills/free';
@@ -12,7 +11,7 @@ import { startOfWeek } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { longDate, planMinutes } from '@/lib/format';
 import { useAdaptive, useAssignedPlans, useNextProgramPlan, useStartWorkout } from '@/lib/plans';
-import { radius, space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 import { ProCard } from '@/components/ProCard';
@@ -59,12 +58,9 @@ export default function Home() {
           </Txt>
         </View>
         <View style={{ alignItems: 'center', minWidth: 56 }} accessible accessibilityLabel={t('home.streak', { n: streak })}>
-          <Row gap={2}>
-            <Icon name="flame" size={22} color={streak ? colors.live : colors.textFaint} strokeWidth={2.2} />
-            <Num size={36} color={streak ? colors.live : colors.textFaint}>
-              {streak}
-            </Num>
-          </Row>
+          <Num size={38} color={streak ? colors.text : colors.textFaint}>
+            {streak}
+          </Num>
           <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 14 }}>
             {t('home.streakDays')}
           </Txt>
@@ -83,12 +79,12 @@ export default function Home() {
               </Txt>
               <View
                 style={{
-                  width: 16,
-                  height: 16,
-                  borderRadius: 8,
-                  backgroundColor: done ? colors.accent : today ? 'transparent' : colors.surface2,
-                  borderWidth: today && !done ? 2 : 0,
-                  borderColor: colors.accent,
+                  width: 10,
+                  height: 10,
+                  borderRadius: 5,
+                  backgroundColor: done ? colors.text : today ? colors.ball : 'transparent',
+                  borderWidth: done || today ? 0 : 1,
+                  borderColor: colors.textFaint,
                 }}
               />
             </View>
@@ -174,78 +170,60 @@ function FeaturedCard({
 }) {
   const { colors } = useTheme();
   const cats = [...new Set(plan.items.map((it) => categoryOf(it.drillId)))].slice(0, 4);
-  const W = colors.white;
   const [open, setOpen] = useState(false);
   const changes = adjustments.filter((a) => a.kind !== 'keep');
   return (
-    // The card is the table top: blue, with its white edge line and centre line.
-    <View style={{ marginTop: space.xl, backgroundColor: colors.table, borderRadius: radius.lg, padding: 6, overflow: 'hidden' }}>
-      <View style={{ borderWidth: 2, borderColor: 'rgba(255,255,255,0.85)', borderRadius: radius.lg - 4, padding: space.xl - 6, paddingTop: space.xl }}>
-        <View pointerEvents="none" style={{ position: 'absolute', top: 0, bottom: 0, start: '50%', width: 1, backgroundColor: 'rgba(255,255,255,0.22)' }} />
-        <Row style={{ alignItems: 'flex-start' }}>
-          <View style={{ flex: 1 }}>
-            <Txt v="caption" color="rgba(255,255,255,0.8)">
-              {label}
-            </Txt>
-            <Txt v="title" color={W} style={{ fontSize: 26, lineHeight: 32, marginTop: 4 }}>
-              {L(plan.name)}
-            </Txt>
-          </View>
-          {/* the ball, waiting on the table */}
-          <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.ball, marginTop: 6 }} />
-        </Row>
-        <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} color={W} />
-        <Row gap={6} style={{ flexWrap: 'wrap', marginTop: space.md }}>
-          {cats.map((c) => (
-            <Row key={c} gap={6} style={{ backgroundColor: 'rgba(255,255,255,0.14)', borderRadius: 8, paddingHorizontal: 8, paddingVertical: 3 }}>
-              <Txt color={W} style={{ fontSize: 12, lineHeight: 17 }}>
-                {t(`cat.${c}` as 'cat.fh')}
+    // An editorial block on the page: kicker, headline, the facts, one ink button.
+    <View style={{ marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.text }}>
+      <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.semibold }}>
+        {label}
+      </Txt>
+      <Txt style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.text, marginTop: space.xs }}>{L(plan.name)}</Txt>
+      <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} />
+      <Txt dim style={{ marginTop: space.sm }}>
+        {cats.map((c) => t(`cat.${c}` as 'cat.fh')).join(' · ')}
+      </Txt>
+
+      {programPct !== null && (
+        <View style={{ marginTop: space.lg }}>
+          <ProgressBar value={programPct} color={colors.text} />
+        </View>
+      )}
+
+      {open && (
+        <View style={{ marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+          {plan.items.map((it, i) => (
+            <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+              <Txt style={{ flex: 1 }} numberOfLines={1}>
+                {L(nameOf(it.drillId))}
+              </Txt>
+              <Txt v="caption" dim style={{ writingDirection: 'ltr' }}>
+                {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
               </Txt>
             </Row>
           ))}
-        </Row>
+          {changes.map((a, i) => (
+            <Txt key={`c${i}`} v="caption" dim style={{ marginTop: space.sm }}>
+              {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
+            </Txt>
+          ))}
+        </View>
+      )}
 
-        {programPct !== null && (
-          <View style={{ marginTop: space.lg }}>
-            <ProgressBar value={programPct} color={colors.white} />
-          </View>
-        )}
-
-        {open && (
-          <View style={{ marginTop: space.lg, gap: 8 }}>
-            {plan.items.map((it, i) => (
-              <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between' }}>
-                <Txt color={W} style={{ flex: 1 }} numberOfLines={1}>
-                  {L(nameOf(it.drillId))}
-                </Txt>
-                <Txt v="caption" color="rgba(255,255,255,0.8)" style={{ writingDirection: 'ltr' }}>
-                  {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
-                </Txt>
-              </Row>
-            ))}
-            {changes.map((a, i) => (
-              <Txt key={`c${i}`} v="caption" color="rgba(255,255,255,0.8)">
-                {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
-              </Txt>
-            ))}
-          </View>
-        )}
-
-        <Gap h={space.xl} />
-        <Button title={t('home.start')} variant="white" icon="play" onPress={onStart} />
-        <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', marginTop: space.md, minHeight: 32, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-          <Txt v="eyebrow" color={W}>
-            {open ? t('common.hide') : changes.length ? t('home.whatsInsideAdapted', { n: changes.length }) : t('home.whatsInside')}
-          </Txt>
-        </Pressable>
-      </View>
+      <Gap h={space.xl} />
+      <Button title={t('home.start')} onPress={onStart} />
+      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', marginTop: space.sm, minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+        <Txt v="caption" dim style={{ textDecorationLine: 'underline' }}>
+          {open ? t('common.hide') : changes.length ? t('home.whatsInsideAdapted', { n: changes.length }) : t('home.whatsInside')}
+        </Txt>
+      </Pressable>
     </View>
   );
 }
 
 /** "32 דק׳ · 6 תרגילים" with the numbers set as scoreboard figures. */
 function PlanMeta({ minutes, drills, color }: { minutes: number; drills: number; color?: string }) {
-  const dim = color ? 'rgba(255,255,255,0.8)' : undefined;
+  const dim = color;
   return (
     <Row gap={6} style={{ marginTop: 6 }}>
       <Num size={20} color={color} style={{ lineHeight: 24 }}>

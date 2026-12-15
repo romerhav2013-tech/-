@@ -1,10 +1,10 @@
 import { FRIENDS } from '@/lib/friendCodes';
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Num, Row, Txt } from './ui';
+import { Card, Row, Txt } from './ui';
 import { Icon } from './Icon';
 import { t } from '@/lib/i18n';
-import { space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import { useSubscription } from '@/providers/Subscription';
 
 /**
@@ -18,17 +18,13 @@ export function ProCard() {
     <Card onPress={() => router.push('/paywall')}>
       <Row style={{ alignItems: 'flex-start' }}>
         <View style={{ flex: 1, gap: 4 }}>
-          <Row gap={space.sm}>
-            <View style={{ backgroundColor: colors.live, borderRadius: 6, paddingHorizontal: 8, paddingVertical: 2 }}>
-              <Num size={16} color={colors.white} style={{ lineHeight: 20, letterSpacing: 1 }}>
-                PRO
-              </Num>
-            </View>
-            <Txt v="title">{isPremium ? t('pw.pro_activeTitle') : t('pw.pro_title')}</Txt>
-          </Row>
+          <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.semibold, letterSpacing: 1.2 }}>
+            PRO
+          </Txt>
+          <Txt v="title">{isPremium ? t('pw.pro_activeTitle') : t('pw.pro_title')}</Txt>
           <Txt dim>{isPremium ? (isCoach ? t('pw.pro_activeCoach') : t('pw.pro_activeSub')) : t('pw.pro_sub')}</Txt>
           {!isPremium && (
-            <Txt bold color={colors.accent} style={{ marginTop: space.xs }}>
+            <Txt bold color={colors.text} style={{ marginTop: space.xs, textDecorationLine: 'underline' }}>
               {t(FRIENDS ? 'pw.pro_ctaCode' : 'pw.pro_cta')}
             </Txt>
           )}

@@ -172,7 +172,7 @@ export default function Workout() {
   const left = remainingSec(state, now);
   const paused = state.pausedAt !== null;
   // The ball's orange while playing, the table's blue while resting, neutral while getting ready.
-  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.accent : colors.text;
+  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.rest : colors.text;
   const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
   const nextItem = state.phase === 'rest' ? state.plan.items[state.index + 1] : state.plan.items[state.index + 1];
   const attempts = state.success + state.miss;
@@ -328,8 +328,8 @@ function CounterButton({ label, count, color, edge, icon, onPress }: { label: st
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${count}`} onPress={onPress} style={{ flex: 1 }}>
       {({ pressed }) => (
-        <View style={{ borderRadius: radius.lg, backgroundColor: edge, paddingBottom: pressed ? 1 : 5, marginTop: pressed ? 4 : 0 }}>
-          <View style={{ minHeight: 112, borderRadius: radius.lg, backgroundColor: color, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+        <View style={{ borderRadius: radius.lg, opacity: pressed ? 0.75 : 1 }}>
+          <View style={{ minHeight: 112, borderRadius: radius.lg, backgroundColor: color, borderWidth: 1, borderColor: edge, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
             <Row gap={8}>
               <Icon name={icon} color={colors.white} size={24} strokeWidth={3} />
               <Num size={56} color={colors.white}>

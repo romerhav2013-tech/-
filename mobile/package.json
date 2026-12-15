@@ -3,7 +3,9 @@
   "version": "1.0.0",
   "main": "expo-router/entry",
   "dependencies": {
+    "@expo-google-fonts/assistant": "^0.4.1",
     "@expo-google-fonts/barlow-condensed": "^0.4.1",
+    "@expo-google-fonts/frank-ruhl-libre": "^0.4.1",
     "@expo-google-fonts/karantina": "^0.4.1",
     "@expo-google-fonts/rubik": "^0.4.2",
     "@expo/ui": "~58.1.0",

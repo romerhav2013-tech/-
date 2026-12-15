@@ -120,6 +120,12 @@ export const en: Record<TKey, string> = {
   'onb.weekTitle': 'How much do you train?',
   'onb.perWeek': 'Sessions a week',
   'onb.minutes': 'Session length',
+  'onb.w1': 'Fifteen minutes',
+  'onb.w2': 'at the table.',
+  'onb.w3': 'Every day.',
+  'onb.lede': 'A training plan that adjusts to you, one drill at a time.',
+  'onb.start': 'Get started',
+  'onb.haveAccount': 'I already have an account',
 
   'home.morning': 'Good morning',
   'home.afternoon': 'Good afternoon',

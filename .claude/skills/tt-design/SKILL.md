@@ -45,6 +45,14 @@ bold move on this screen: <the one expressive element, or "none">
 
 ## 1. Direction
 
+> **Current decision (15 Dec 2026): "paper and magazine".** The user picked it from three
+> rendered directions after calling the hall look AI-made. Warm paper `#F2EDE4`, ink
+> `#1C1A17`, Frank Ruhl Libre for headlines and numbers, Assistant for interface text, flat
+> pill buttons, hairline rules instead of boxes, a 48x2 ink rule under screen titles, one
+> orange ball `#E8611A` for live moments and selection, calm slate `#3E5A78` for rest.
+> Details in `mobile/docs/DESIGN-HE.md` section 14. Where the hall notes below disagree
+> (blue table accent, Rubik, Barlow, tactile button), this decision wins.
+
 - **Character:** fast, exact, a little fierce. Like a coach's whistle, not a gym ad.
   Banned as character words: clean, modern, sleek, minimal, premium, energetic.
 - **World:** the playing hall. The table's deep blue or green top and its 2 mm white
