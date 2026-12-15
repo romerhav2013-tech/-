@@ -1,6 +1,7 @@
 # Drill demo videos
 
-Renders every drill's animation (top view over side view, slowed at each hit) to an MP4.
+Renders every drill's animation to a 720 x 900 MP4 in hall colours: one rally from the side,
+then one from above, slowed at each hit, with a caption band in the colour of the player on the ball.
 Needs Playwright with Chromium, ffmpeg and esbuild (`npm i -g esbuild` or `npx esbuild`).
 
 ```

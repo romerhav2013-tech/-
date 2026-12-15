@@ -213,9 +213,8 @@ export default function DrillDetail() {
   );
 }
 
-/** Rendered drill videos are 720 x 1420 (top view over side view). */
-const PORTRAIT_H = 560;
-const PORTRAIT_W = Math.round((PORTRAIT_H * 720) / 1420);
+/** Rendered drill videos are 720 x 900. */
+const DEMO_ASPECT = 720 / 900;
 
 function DrillVideo({ source, sound, portrait }: { source: string | number; sound?: boolean; portrait?: boolean }) {
   const { colors } = useTheme();
@@ -229,7 +228,7 @@ function DrillVideo({ source, sound, portrait }: { source: string | number; soun
       player={player}
       style={
         portrait
-          ? { width: PORTRAIT_W, height: PORTRAIT_H, alignSelf: 'center', borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.bg }
+          ? { width: '100%', maxWidth: 460, alignSelf: 'center', aspectRatio: DEMO_ASPECT, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.bg }
           : { width: '100%', aspectRatio: 16 / 9, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: 'black' }
       }
       nativeControls
