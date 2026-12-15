@@ -661,3 +661,22 @@ export const op = (to: OneOf<number>, kind: OneOf<Kind>, o: ShotOpts = {}): Shot
 export const rally = (shots: Shot[], extra: Omit<AnimSpec, 'shots' | 'loop'> = {}): AnimSpec => ({ shots, loop: true, ...extra });
 export const point = (shots: Shot[], extra: Omit<AnimSpec, 'shots' | 'loop'> = {}): AnimSpec => ({ shots, loop: false, ...extra });
 export const footwork = (moves: Move[], extra: Omit<AnimSpec, 'moves'> = {}): AnimSpec => ({ moves, ...extra });
+
+/** The first four moments of contact (mine or the partner's), found by sampling the clock. */
+export function keyMoments(spec: AnimSpec, count = 4): { t: number; who: 'me' | 'opp' }[] {
+  const out: { t: number; who: 'me' | 'opp' }[] = [];
+  const step = 0.02;
+  let prev = { me: 0, opp: 0 };
+  let rising = { me: false, opp: false };
+  for (let x = -1; x < 20 && out.length < count; x += step) {
+    const c = frameAt(spec, x).contact;
+    for (const who of ['me', 'opp'] as const) {
+      // a peak: the contact weight stopped rising
+      if (rising[who] && c[who] < prev[who] && prev[who] > 0.5) out.push({ t: x - step, who });
+      rising = { ...rising, [who]: c[who] > prev[who] };
+    }
+    prev = c;
+  }
+  if (out.length === 0) return [0, 0.5, 1, 1.5].map((x) => ({ t: x, who: 'me' as const }));
+  return out;
+}

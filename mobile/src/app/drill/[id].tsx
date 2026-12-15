@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { Platform, StyleSheet, View } from 'react-native';
+import * as ImagePicker from 'expo-image-picker';
+import { Directory, File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, CatTag, Chip, Gap, LevelBars, ModalHeader, Num, Row, Screen, Section, Txt } from '@/components/ui';
-import { DrillAnimation } from '@/components/DrillAnimation';
+import { Button, Card, CatTag, Chip, Gap, Notice, LevelBars, ModalHeader, Num, Row, Screen, Section, Txt } from '@/components/ui';
+import { DrillAnimation, DrillStills } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
 import { animFor } from '@/domain/drills/animSpecs';
@@ -19,12 +21,16 @@ import { useSubscription } from '@/providers/Subscription';
 export default function DrillDetail() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const { colors } = useTheme();
-  const { data, settings } = useApp();
+  const { data, settings, updateSettings } = useApp();
   const { getDrill, has, requireFeature } = useSubscription();
   const start = useStartWorkout();
   const drill = getDrill(id);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
-  const [showVideo, setShowVideo] = useState(true);
+  const [tab, setTab] = useState<'anim' | 'stills' | 'video' | 'mine'>('anim');
+  const [mineError, setMineError] = useState<string | null>(null);
+  useEffect(() => {
+    if (videoUrl) setTab('video');
+  }, [videoUrl]);
 
   useEffect(() => {
     if (!drill?.videoPath || !supabase || !has('videos')) return;
@@ -61,17 +67,56 @@ export default function DrillDetail() {
 
       {/* The moment of this screen: the animated demo, full width. A filmed video can replace it. */}
       <View style={{ marginTop: space.xl, gap: space.sm }}>
-        {videoUrl && (
-          <Row gap={space.sm}>
-            <Chip label={t('anim.title')} icon="play" active={!showVideo} onPress={() => setShowVideo(false)} />
-            <Chip label={t('anim.video')} icon="video" active={showVideo} onPress={() => setShowVideo(true)} />
-          </Row>
+        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
+          <Chip label={t('anim.title')} icon="play" active={tab === 'anim'} onPress={() => setTab('anim')} />
+          <Chip label={t('drill.stills')} active={tab === 'stills'} onPress={() => setTab('stills')} />
+          {videoUrl ? <Chip label={t('anim.video')} icon="video" active={tab === 'video'} onPress={() => setTab('video')} /> : null}
+          <Chip label={t('drill.myVideo')} icon="video" active={tab === 'mine'} onPress={() => setTab('mine')} />
+        </Row>
+        {tab === 'anim' && (
+          <>
+            <DrillAnimation spec={animFor(drill)} lefty={settings.handedness === 'left'} />
+            <Txt v="caption" dim>
+              {t('anim.legend')}
+            </Txt>
+          </>
         )}
-        {videoUrl && showVideo ? <DrillVideo url={videoUrl} /> : <DrillAnimation spec={animFor(drill)} lefty={settings.handedness === 'left'} />}
-        {!(videoUrl && showVideo) && (
-          <Txt v="caption" dim>
-            {t('anim.legend')}
-          </Txt>
+        {tab === 'stills' && (
+          <>
+            <DrillStills spec={animFor(drill)} lefty={settings.handedness === 'left'} />
+            <Txt v="caption" dim>
+              {t('drill.stillsHint')}
+            </Txt>
+          </>
+        )}
+        {tab === 'video' && videoUrl ? <DrillVideo url={videoUrl} /> : null}
+        {tab === 'mine' && (
+          <MyVideo
+            uri={settings.drillVideos[drill.id] ?? null}
+            error={mineError}
+            onPick={async (source) => {
+              setMineError(null);
+              try {
+                const uri = await pickVideo(source, drill.id);
+                if (uri) updateSettings({ drillVideos: { ...settings.drillVideos, [drill.id]: uri } });
+              } catch (e) {
+                setMineError(e instanceof Error && e.message === 'permission' ? t('ai.permBody') : t('drill.myVideoError'));
+              }
+            }}
+            onRemove={() => {
+              const uri = settings.drillVideos[drill.id];
+              const rest = { ...settings.drillVideos };
+              delete rest[drill.id];
+              updateSettings({ drillVideos: rest });
+              if (uri && Platform.OS !== 'web') {
+                try {
+                  new File(uri).delete();
+                } catch {
+                  /* already gone */
+                }
+              }
+            }}
+          />
         )}
       </View>
 
@@ -153,10 +198,10 @@ export default function DrillDetail() {
   );
 }
 
-function DrillVideo({ url }: { url: string }) {
+function DrillVideo({ url, sound }: { url: string; sound?: boolean }) {
   const player = useVideoPlayer(url, (p) => {
     p.loop = true;
-    p.muted = true;
+    p.muted = !sound;
   });
   return (
     <VideoView
@@ -168,3 +213,48 @@ function DrillVideo({ url }: { url: string }) {
   );
 }
 
+
+/** Film or pick a clip and keep a copy in the app's own storage, so it survives cache cleanup. */
+async function pickVideo(source: 'camera' | 'library', drillId: string): Promise<string | null> {
+  const perm = source === 'camera' ? await ImagePicker.requestCameraPermissionsAsync() : await ImagePicker.requestMediaLibraryPermissionsAsync();
+  if (!perm.granted) throw new Error('permission');
+  const opts: ImagePicker.ImagePickerOptions = { mediaTypes: 'videos', videoMaxDuration: 60, quality: 0.7 };
+  const res = source === 'camera' ? await ImagePicker.launchCameraAsync(opts) : await ImagePicker.launchImageLibraryAsync(opts);
+  if (res.canceled || !res.assets[0]) return null;
+  const src = res.assets[0].uri;
+  if (Platform.OS === 'web') return src;
+  const dir = new Directory(Paths.document, 'drill-videos');
+  if (!dir.exists) dir.create();
+  const ext = src.split('?')[0].split('.').pop()?.toLowerCase() || 'mp4';
+  const dest = new File(dir, `${drillId}-${Date.now()}.${ext.length <= 4 ? ext : 'mp4'}`);
+  new File(src).copy(dest);
+  return dest.uri;
+}
+
+function MyVideo({ uri, error, onPick, onRemove }: { uri: string | null; error: string | null; onPick: (s: 'camera' | 'library') => void; onRemove: () => void }) {
+  return (
+    <View style={{ gap: space.sm }}>
+      {uri ? (
+        <>
+          <DrillVideo url={uri} sound />
+          <Row gap={space.sm}>
+            <Button title={t('drill.myVideoReplace')} variant="secondary" size="md" style={{ flex: 1 }} onPress={() => onPick('library')} />
+            <Button title={t('drill.myVideoRemove')} variant="ghost" size="md" onPress={onRemove} />
+          </Row>
+        </>
+      ) : (
+        <Card style={{ gap: space.md }}>
+          <Txt dim>{t('drill.myVideoBody')}</Txt>
+          <Row gap={space.sm}>
+            {Platform.OS !== 'web' && <Button title={t('drill.myVideoFilm')} icon="video" size="md" style={{ flex: 1 }} onPress={() => onPick('camera')} />}
+            <Button title={t('drill.myVideoPick')} variant="secondary" size="md" style={{ flex: 1 }} onPress={() => onPick('library')} />
+          </Row>
+        </Card>
+      )}
+      {error && <Notice tone="error" body={error} />}
+      <Txt v="caption" dim>
+        {t('drill.myVideoPrivacy')}
+      </Txt>
+    </View>
+  );
+}

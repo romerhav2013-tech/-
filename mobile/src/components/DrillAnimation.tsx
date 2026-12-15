@@ -3,7 +3,7 @@ import { Pressable, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
 import Svg, { Circle, G, Line, Polygon, Polyline, Rect, Text as SvgText } from 'react-native-svg';
 import type { AnimSpec, Caption, Kind } from '@/domain/drills/anim';
-import { frameAt } from '@/domain/drills/anim';
+import { frameAt, keyMoments } from '@/domain/drills/anim';
 import { myKinds, stepsFor, type Step } from '@/domain/drills/explain';
 import {
   buildScene,
@@ -292,3 +292,52 @@ function captionText(c: Caption | null): string {
 }
 
 const SHOW_DEPTH: Kind[] = ['serve', 'push', 'drop'];
+
+/**
+ * Still pictures of the drill: the moments of contact in the first rally, drawn from the side.
+ * They read without playing anything (bright halls, reduced motion, a quick look).
+ */
+export function DrillStills({ spec, lefty }: { spec: AnimSpec; lefty: boolean }) {
+  const { colors, isDark } = useTheme();
+  const view: ViewId = 'side';
+  const { W, H } = VIEW_SIZE[view];
+  const pal = isDark ? PALETTE_DARK : PALETTE_LIGHT;
+  const cam = useMemo(() => makeCamera(view, W, H, lefty), [W, H, lefty]);
+  const stat = useMemo(() => staticScene(cam, pal, spec.zones), [cam, pal, spec.zones]);
+  const labels = useMemo(() => ({ me: t('anim.meShort'), opp: t('anim.opp') }), []);
+  const moments = useMemo(() => keyMoments(spec), [spec]);
+  return (
+    <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: space.sm }}>
+      {moments.map((m, i) => {
+        const frame = frameAt(spec, m.t);
+        const scene = buildScene(spec, m.t, { frame, view, cam, pal, labels });
+        const layer = (l: number) => scene.prims.filter((p) => p.layer === l).map((p, k) => <PrimEl key={`${l}-${k}`} p={p} />);
+        return (
+          <View key={i} style={{ width: '48.5%', borderRadius: radius.md, overflow: 'hidden', backgroundColor: pal.floor }}>
+            <View style={{ width: '100%', aspectRatio: W / H }}>
+              <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
+                <Rect x={0} y={0} width={W} height={H} fill={pal.floor} />
+                <StaticLayer prims={stat.under} />
+                {layer(L_FLOOR)}
+                {layer(L_UNDER)}
+                <StaticLayer prims={stat.table} />
+                {layer(L_BEHIND_NET)}
+                <StaticLayer prims={stat.net} />
+                {layer(L_FRONT)}
+              </Svg>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 6, alignItems: 'center', paddingHorizontal: space.sm, paddingVertical: 6, backgroundColor: colors.surface }}>
+              <Txt v="caption" bold color={colors.accent}>
+                {i + 1}
+              </Txt>
+              <Txt v="caption" dim numberOfLines={1} style={{ flex: 1 }}>
+                {m.who === 'me' ? t('anim.stillMe') : t('anim.stillOpp')}
+              </Txt>
+            </View>
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+

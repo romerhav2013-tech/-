@@ -38,6 +38,8 @@ export interface Settings {
   friendCode: string | null;
   /** Answers from sign-up. Kept on this device; used to pick the first plans. */
   profile: PlayerProfile | null;
+  /** The player's own video per drill (a file in the app's storage), keyed by drill id. */
+  drillVideos: Record<string, string>;
 }
 
 export interface PlayerProfile {
@@ -82,6 +84,7 @@ const defaultSettings = (): Settings => ({
   parentConsent: null,
   friendCode: null,
   profile: null,
+  drillVideos: {},
 });
 
 const defaultData = (): Data => ({
