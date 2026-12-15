@@ -18,7 +18,8 @@ export default function Profile() {
   const { user, isAnonymous, configured, signOut, ageStatus, consent } = useAuth();
   const { isPremium, isCoach, entitlements, managementURL, restore, requireFeature } = useSubscription();
 
-  const accountLabel = !user ? t('prof.guest') : isAnonymous ? t('prof.anonymous') : user.email ?? '';
+  const me = settings.profile;
+  const accountLabel = user && !isAnonymous ? user.email ?? '' : me?.name || (!user ? t('prof.guest') : t('prof.anonymous'));
   const [restoring, setRestoring] = useState(false);
   const [restoreResult, setRestoreResult] = useState<'restored' | 'nothing' | 'error' | null>(null);
   const planLabel = isCoach ? t('prof.planCoach') : isPremium ? t('prof.planPremium') : t('prof.planFree');
@@ -32,8 +33,13 @@ export default function Profile() {
           {accountLabel}
         </Txt>
         <Txt v="caption" dim style={{ marginTop: 2 }}>
-          {planLabel}
+          {me?.email && !(user && !isAnonymous) ? `${me.email} · ${planLabel}` : planLabel}
         </Txt>
+        {me && (
+          <Txt v="caption" dim style={{ marginTop: 2 }}>
+            {[t(`onb.level.${me.level}` as 'onb.level.new'), t(`onb.style.${me.style}` as 'onb.style.attack'), t(me.grip === 'pen' ? 'onb.grip.pen' : 'onb.grip.shake')].join(' · ')}
+          </Txt>
+        )}
         {/* Career totals, as one quiet line of figures */}
         <Row gap={6} style={{ marginTop: space.md, flexWrap: 'wrap' }}>
           <Num size={20} style={{ lineHeight: 24 }}>

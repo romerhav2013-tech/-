@@ -523,6 +523,7 @@ export function Input(props: TextInputProps & { label?: string }) {
       {label ? <Eyebrow>{label}</Eyebrow> : null}
       <TextInput
         placeholderTextColor={colors.textFaint}
+        accessibilityLabel={label}
         {...rest}
         style={[
           {

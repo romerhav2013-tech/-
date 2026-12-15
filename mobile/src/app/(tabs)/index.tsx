@@ -41,9 +41,11 @@ export default function Home() {
   const activeProgram = data.activeProgramId ? getProgram(data.activeProgramId) : undefined;
   const progress = activeProgram ? data.programs[activeProgram.id] : undefined;
   const featured = useMemo(() => {
-    const base = programPlan ?? FREE_PLANS[0];
+    // Without a program, the free plan closest to the session length chosen at sign-up.
+    const want = settings.profile?.minutes ?? 20;
+    const base = programPlan ?? [...FREE_PLANS].sort((x, y) => Math.abs(planMinutes(x.items) - want) - Math.abs(planMinutes(y.items) - want))[0];
     return adapt(base);
-  }, [programPlan, adapt]);
+  }, [programPlan, adapt, settings.profile?.minutes]);
   const quick = FREE_PLANS.filter((p) => p.id !== featured.plan.id.replace(':adaptive', ''));
 
   return (

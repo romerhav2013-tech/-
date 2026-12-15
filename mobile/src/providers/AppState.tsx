@@ -36,6 +36,20 @@ export interface Settings {
   parentConsent: { name: string; at: string } | null;
   /** Friends build only: the invite code that unlocked Premium on this device. */
   friendCode: string | null;
+  /** Answers from sign-up. Kept on this device; used to pick the first plans. */
+  profile: PlayerProfile | null;
+}
+
+export interface PlayerProfile {
+  name: string;
+  email: string;
+  grip: 'shake' | 'pen';
+  level: 'new' | 'club' | 'advanced' | 'league';
+  years: 'lt1' | '1to3' | '3to5' | 'gt5';
+  style: 'attack' | 'defend' | 'allround' | 'unsure';
+  goals: ('technique' | 'serve' | 'footwork' | 'fitness' | 'matches' | 'fun')[];
+  perWeek: 1 | 2 | 3 | 4;
+  minutes: 15 | 30 | 45 | 60;
 }
 
 export interface Data {
@@ -67,6 +81,7 @@ const defaultSettings = (): Settings => ({
   devPremium: false,
   parentConsent: null,
   friendCode: null,
+  profile: null,
 });
 
 const defaultData = (): Data => ({
