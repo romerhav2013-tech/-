@@ -492,6 +492,11 @@ export interface Palette {
   me: string;
   opp: string;
   skin: string;
+  /** The partner's skin and both players' hair and socks (defaults if not given). */
+  skinOpp?: string;
+  hair?: string;
+  hairOpp?: string;
+  sock?: string;
   shorts: string;
   shoe: string;
   ball: string;
@@ -512,6 +517,10 @@ export const PALETTE_DARK: Palette = {
   me: '#FF6A1A',
   opp: '#A3B3CC',
   skin: '#E9B48C',
+  skinOpp: '#B97C58',
+  hair: '#3B2717',
+  hairOpp: '#15110F',
+  sock: '#F1F5F9',
   shorts: '#334155',
   shoe: '#F1F5F9',
   ball: '#FFFFFF',
@@ -661,40 +670,165 @@ export function staticScene(cam: Camera, pal: Palette, zones: Zone[] = []): { un
   return { under, table, net };
 }
 
+/** A darker or lighter shade of a #RRGGBB colour (k < 1 darker). */
+function shade(hex: string, k: number): string {
+  const m = /^#([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  return (
+    '#' +
+    [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+      .map((v) => Math.round(Math.max(0, Math.min(255, v * k))).toString(16).padStart(2, '0'))
+      .join('')
+  );
+}
+
+/** Convex hull of 2D points (monotone chain). */
+function hull(pts: P2[]): P2[] {
+  const p = [...pts].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (p.length < 3) return p;
+  const cr = (o: P2, a: P2, b: P2) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const lo: P2[] = [];
+  for (const q of p) {
+    while (lo.length >= 2 && cr(lo[lo.length - 2], lo[lo.length - 1], q) <= 0) lo.pop();
+    lo.push(q);
+  }
+  const hi: P2[] = [];
+  for (let i = p.length - 1; i >= 0; i--) {
+    const q = p[i];
+    while (hi.length >= 2 && cr(hi[hi.length - 2], hi[hi.length - 1], q) <= 0) hi.pop();
+    hi.push(q);
+  }
+  return lo.slice(0, -1).concat(hi.slice(0, -1));
+}
+
+/** A horizontal-ish ellipse around the body at c, spanned by r (sideways) and f (front). */
+function ring(c: V3, r: V3, f: V3, rx: number, ry: number, n = 10): V3[] {
+  const out: V3[] = [];
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2;
+    out.push(add(c, add(mul(r, Math.cos(a) * rx), mul(f, Math.sin(a) * ry))));
+  }
+  return out;
+}
+
+/** A tapered limb from a to b (widths in metres), rounded at both ends, as one outline. */
+function limb(cam: Camera, a: V3, b: V3, wa: number, wb: number, color: string, op: number, dBias = 0): Prim {
+  const pa = project(cam, a);
+  const pb = project(cam, b);
+  const ra = Math.max(1.6, wa * pa.s) / 2;
+  const rb = Math.max(1.6, wb * pb.s) / 2;
+  const ang = Math.atan2(pb.y - pa.y, pb.x - pa.x);
+  const pts: P2[] = [];
+  const N = 6;
+  for (let i = 0; i <= N; i++) {
+    const th = ang + Math.PI / 2 - (i / N) * Math.PI;
+    pts.push([pb.x + Math.cos(th) * rb, pb.y + Math.sin(th) * rb]);
+  }
+  for (let i = 0; i <= N; i++) {
+    const th = ang - Math.PI / 2 - (i / N) * Math.PI;
+    pts.push([pa.x + Math.cos(th) * ra, pa.y + Math.sin(th) * ra]);
+  }
+  const m = mix(a, b, 0.5);
+  return { k: 'poly', pts, fill: color, op, layer: layerOf(cam, m), d: project(cam, m).d + dBias };
+}
+
+/**
+ * A player drawn as a person: torso with volume, tapered arms and legs, a short-sleeved shirt and
+ * shorts, socks and shoes, hands, and a head with hair that shows from behind and above and a face
+ * that shows from the front and the side. The limbs on the far side are a shade darker.
+ */
 function figurePrims(cam: Camera, pose: Pose, shirt: string, pal: Palette, op: number, armOnly = false): Prim[] {
   const out: Prim[] = [];
-  const seg = (a: V3, b: V3, w: number, color: string) => out.push(segment(cam, a, b, w, color, op, 2));
+  const opp = pose.side === 'opp';
+  const skin = (opp ? pal.skinOpp : undefined) ?? pal.skin;
+  const hair = (opp ? pal.hairOpp : pal.hair) ?? '#2B1D14';
+  const sock = pal.sock ?? '#F4F4F4';
+  const Rs = norm(sub(pose.shoulders[1], pose.shoulders[0]));
+  const Rh = norm(sub(pose.hips[1], pose.hips[0]));
+  const spine = norm(sub(pose.chest, pose.pelvis));
+  const Fs = norm(cross(spine, Rs));
+  const Fh = norm(cross(spine, Rh));
+  const DARK = 0.84;
+  const depth = (p: V3) => project(cam, p).d;
+
+  const arm = (i: 0 | 1, sleeve = true) => {
+    const sh = pose.shoulders[i];
+    const el = i ? pose.elbowR : pose.elbowL;
+    const hd = i ? pose.handR : pose.handL;
+    const far = depth(pose.shoulders[i]) > depth(pose.shoulders[1 - i]);
+    const sk = far ? shade(skin, DARK) : skin;
+    if (sleeve) out.push(limb(cam, sh, mix(sh, el, 0.5), 0.12, 0.1, far ? shade(shirt, DARK) : shirt, op, -0.004));
+    out.push(limb(cam, mix(sh, el, 0.35), el, 0.088, 0.072, sk, op));
+    out.push(limb(cam, el, hd, 0.074, 0.054, sk, op));
+    const ph = project(cam, hd);
+    out.push({ k: 'circle', c: [ph.x, ph.y], r: Math.max(1.6, 0.045 * ph.s), fill: sk, op, layer: layerOf(cam, hd), d: ph.d });
+  };
+
   if (armOnly) {
-    // Seen through the player's eyes: only the racket arm and the racket are in view.
-    seg(pose.shoulders[1], pose.elbowR, 0.085, shirt);
-    seg(pose.elbowR, pose.handR, 0.07, pal.skin);
-    // The free hand too (it holds and tosses the ball on a serve).
-    seg(pose.elbowL, pose.handL, 0.07, pal.skin);
+    // Seen through the player's eyes: only the arms and the racket are in view.
+    arm(1);
+    const ph = project(cam, pose.handL);
+    out.push(limb(cam, pose.elbowL, pose.handL, 0.074, 0.054, skin, op));
+    out.push({ k: 'circle', c: [ph.x, ph.y], r: Math.max(1.6, 0.045 * ph.s), fill: skin, op, layer: layerOf(cam, pose.handL), d: ph.d });
     out.push(...racketPrims(cam, pose));
     return out;
   }
+
   // Shadow on the floor.
   out.push({ k: 'poly', pts: flatCircle(cam, [pose.floor[0], pose.floor[1], 0.002], 0.33), fill: pal.shadow, op: 0.2 * op, layer: L_FLOOR, d: 1e8 });
-  // Legs: shoes, shins, thighs.
-  for (let i = 0; i < 2; i++) {
-    seg(pose.feet[i], add(pose.feet[i], mul(sub(pose.feet[i], pose.knees[i]), -0.12)), 0.1, pal.shoe);
-    seg(pose.knees[i], pose.feet[i], 0.1, pal.skin);
-    seg(pose.hips[i], pose.knees[i], 0.14, pal.shorts);
+
+  // Legs: shoe, sock, calf, thigh, and the leg of the shorts over the thigh.
+  const toe = norm([Fh[0], Fh[1], 0]);
+  for (const i of [0, 1] as const) {
+    const far = depth(pose.knees[i]) > depth(pose.knees[1 - i]);
+    const sk = far ? shade(skin, DARK) : skin;
+    const ft = pose.feet[i];
+    const ankle = add(ft, [0, 0, 0.07]);
+    const kn = pose.knees[i];
+    const hp = pose.hips[i];
+    out.push(limb(cam, add(ft, mul(toe, -0.06)), add(ft, mul(toe, 0.16)), 0.085, 0.075, far ? shade(pal.shoe, 0.9) : pal.shoe, op, -0.002));
+    out.push(limb(cam, ft, add(ankle, [0, 0, 0.06]), 0.075, 0.072, far ? shade(sock, 0.9) : sock, op, -0.001));
+    const calf = mix(kn, ankle, 0.35);
+    out.push(limb(cam, kn, calf, 0.105, 0.112, sk, op));
+    out.push(limb(cam, calf, ankle, 0.112, 0.068, sk, op));
+    out.push(limb(cam, hp, kn, 0.155, 0.105, sk, op));
+    out.push(limb(cam, hp, mix(hp, kn, 0.5), 0.18, 0.16, far ? shade(pal.shorts, 0.85) : pal.shorts, op, -0.003));
   }
-  // Torso as a filled quad (shoulders → hips).
-  const torso = [pose.shoulders[0], pose.shoulders[1], add(pose.hips[1], mul(sub(pose.hips[1], pose.pelvis), 0.4)), add(pose.hips[0], mul(sub(pose.hips[0], pose.pelvis), 0.4))];
-  const tc = mix(pose.chest, pose.pelvis, 0.5);
-  const ptc = project(cam, tc);
-  out.push({ k: 'poly', pts: torso.map((p) => xy(cam, p)), fill: shirt, stroke: shirt, sw: Math.max(2, 0.08 * ptc.s), op, layer: layerOf(cam, tc), d: ptc.d });
-  seg(pose.chest, pose.neck, 0.08, pal.skin);
-  // Head.
-  const ph = project(cam, pose.head);
-  out.push({ k: 'circle', c: [ph.x, ph.y], r: Math.max(3, 0.11 * ph.s), fill: pal.skin, stroke: shirt, sw: Math.max(1, 0.025 * ph.s), op, layer: layerOf(cam, pose.head), d: ph.d });
-  // Arms: sleeve, forearm.
-  seg(pose.shoulders[0], pose.elbowL, 0.085, shirt);
-  seg(pose.elbowL, pose.handL, 0.07, pal.skin);
-  seg(pose.shoulders[1], pose.elbowR, 0.085, shirt);
-  seg(pose.elbowR, pose.handR, 0.07, pal.skin);
+
+  // Shorts at the hips, then the shirt: three stacked sections, so the waist narrows.
+  const waist = mix(pose.chest, pose.pelvis, 0.72);
+  const Rw = norm(mix(Rs, Rh, 0.6));
+  const Fw = norm(mix(Fs, Fh, 0.6));
+  const dT = depth(mix(pose.chest, pose.pelvis, 0.5));
+  const lT = layerOf(cam, mix(pose.chest, pose.pelvis, 0.5));
+  const shorts = hull([...ring(add(pose.pelvis, mul(spine, 0.06)), Rh, Fh, 0.16, 0.11), ...ring(add(pose.pelvis, mul(spine, -0.09)), Rh, Fh, 0.17, 0.115)].map((p) => xy(cam, p)));
+  out.push({ k: 'poly', pts: shorts, fill: pal.shorts, op, layer: lT, d: dT + 0.002 });
+  const rings = [
+    ring(add(pose.chest, mul(spine, 0.06)), Rs, Fs, 0.17, 0.09),
+    ring(add(pose.chest, mul(spine, 0.0)), Rs, Fs, 0.21, 0.105),
+    ring(add(pose.chest, mul(spine, -0.12)), Rs, Fs, 0.18, 0.115),
+    ring(waist, Rw, Fw, 0.15, 0.1),
+    ring(add(pose.pelvis, mul(spine, 0.05)), Rh, Fh, 0.16, 0.105),
+  ];
+  for (let k = 0; k < rings.length - 1; k++) {
+    out.push({ k: 'poly', pts: hull([...rings[k], ...rings[k + 1]].map((p) => xy(cam, p))), fill: shirt, op, layer: lT, d: dT });
+  }
+
+  // Neck and head. Hair sits back and up, the face forward: whichever the camera sees more of is on top.
+  out.push(limb(cam, add(pose.chest, mul(spine, 0.04)), add(pose.neck, [0, 0, 0.05]), 0.115, 0.1, shade(skin, 0.92), op, 0.003));
+  const up: V3 = [0, 0, 1];
+  const toCam = norm(sub(cam.eye, pose.head));
+  const hairDir = norm(add(mul(Fs, -1), mul(up, 0.5)));
+  const hairOnTop = dot(toCam, hairDir) > dot(toCam, Fs) + 0.25;
+  const dh = depth(pose.head);
+  const ph = project(cam, add(pose.head, add(mul(Fs, -0.026), mul(up, 0.03))));
+  const pf = project(cam, add(pose.head, add(mul(Fs, 0.026), mul(up, -0.018))));
+  out.push({ k: 'circle', c: [ph.x, ph.y], r: Math.max(3, 0.104 * ph.s), fill: hair, op, layer: layerOf(cam, pose.head), d: dh - (hairOnTop ? 0.002 : 0.001) });
+  out.push({ k: 'circle', c: [pf.x, pf.y], r: Math.max(2.6, 0.09 * pf.s), fill: skin, op, layer: layerOf(cam, pose.head), d: dh - (hairOnTop ? 0.001 : 0.002) });
+
+  arm(0);
+  arm(1);
   out.push(...racketPrims(cam, pose));
   return out;
 }
