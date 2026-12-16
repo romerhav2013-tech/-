@@ -8,9 +8,10 @@ const path = require('path');
 const OUT = process.argv[2];
 const only = process.argv[3] ? process.argv[3].split(',') : null;
 const FONTS = path.join(__dirname, '../../node_modules/@expo-google-fonts');
-const RB = path.join(FONTS, 'rubik/700Bold/Rubik_700Bold.ttf');
-const RM = path.join(FONTS, 'rubik/500Medium/Rubik_500Medium.ttf');
-const BC = path.join(FONTS, 'barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf');
+const FR = path.join(FONTS, 'frank-ruhl-libre/500Medium/FrankRuhlLibre_500Medium.ttf');
+const FL = path.join(FONTS, 'frank-ruhl-libre/300Light/FrankRuhlLibre_300Light.ttf');
+const AS = path.join(FONTS, 'assistant/600SemiBold/Assistant_600SemiBold.ttf');
+const AR = path.join(FONTS, 'assistant/400Regular/Assistant_400Regular.ttf');
 const W = 720, H = 900;
 
 (async () => {
@@ -20,12 +21,13 @@ const W = 720, H = 900;
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
   const b64 = (f) => fs.readFileSync(f).toString('base64');
   await p.setContent(`<html><head><style>
-    @font-face{font-family:RB;src:url(data:font/ttf;base64,${b64(RB)})}
-    @font-face{font-family:RM;src:url(data:font/ttf;base64,${b64(RM)})}
-    @font-face{font-family:BC;src:url(data:font/ttf;base64,${b64(BC)})}
+    @font-face{font-family:FR;src:url(data:font/ttf;base64,${b64(FR)})}
+    @font-face{font-family:FL;src:url(data:font/ttf;base64,${b64(FL)})}
+    @font-face{font-family:AS;src:url(data:font/ttf;base64,${b64(AS)})}
+    @font-face{font-family:AR;src:url(data:font/ttf;base64,${b64(AR)})}
     body{margin:0}</style></head><body>
     <canvas id=o width=${W} height=${H}></canvas>
-    <div style="font-family:RB">א</div><div style="font-family:RM">א</div><div style="font-family:BC">0</div></body></html>`);
+    <div style="font-family:FR">א0</div><div style="font-family:FL">א0</div><div style="font-family:AS">א</div><div style="font-family:AR">א</div></body></html>`);
   await p.addScriptTag({ path: path.join(__dirname, 'tt.js') });
   await p.evaluate(() => document.fonts.ready);
   const list = (await p.evaluate(() => TT.list())).filter((d) => !only || only.includes(d.id));

@@ -1,7 +1,8 @@
 # Drill demo videos
 
-Renders every drill's animation to a 720 x 900 MP4 in hall colours: one rally from the side,
-then one from above, slowed at each hit, with a caption band in the colour of the player on the ball.
+Renders every drill's animation to a 720 x 900 MP4 in the app's paper and magazine style: one rally
+from the side, then one from above, slowed at each hit. The caption sits on paper under a rule in the
+colour of the player on the ball (orange for me, warm grey for the partner).
 Needs Playwright with Chromium, ffmpeg and esbuild (`npm i -g esbuild` or `npx esbuild`).
 
 ```
