@@ -45,13 +45,20 @@ bold move on this screen: <the one expressive element, or "none">
 
 ## 1. Direction
 
-> **Current decision (15 Dec 2026): "paper and magazine".** The user picked it from three
-> rendered directions after calling the hall look AI-made. Warm paper `#F2EDE4`, ink
-> `#1C1A17`, Frank Ruhl Libre for headlines and numbers, Assistant for interface text, flat
-> pill buttons, hairline rules instead of boxes, a 48x2 ink rule under screen titles, one
-> orange ball `#E8611A` for live moments and selection, calm slate `#3E5A78` for rest.
-> Details in `mobile/docs/DESIGN-HE.md` section 14. Where the hall notes below disagree
-> (blue table accent, Rubik, Barlow, tactile button), this decision wins.
+> **Current decision (16 Dec 2026): "clean cards".** The user sent a screenshot of another
+> training app's drill library and asked for that style (generic style only: never its name,
+> logo, photos or screen names). Light grey page `#F3F5F9`, white cards with a 1 px border
+> `#E2E7EF` and radius 18; dark mode is deep navy `#0B1120`. One blue from the table,
+> `#1F66E0`, for the primary button, selection, links, the active tab and progress; the ball
+> orange only for the live workout phase and the player in pictures. One family, Assistant:
+> 800 for screen titles, the wordmark and key numbers, 700 for card titles and buttons (the
+> user's choice overrides the old "headings max 700" rule). Every drill has a picture
+> (`assets/drill-thumbs`, rendered from its demo in the dark hall). Library: a filter card
+> (search, "filter by" with technique/level and clear all) and picture cards with a PRO badge,
+> a level dot (green, orange, red) and an outlined "view" pill. Main tabs open with an app bar:
+> our mark (the app icon's table and ball) and "TT Coach", a round settings button.
+> Details in `mobile/docs/DESIGN-HE.md` section 15. Where the notes below disagree
+> (paper, ink, Frank Ruhl, hairline rules, Barlow, tactile button), this decision wins.
 
 - **Character:** fast, exact, a little fierce. Like a coach's whistle, not a gym ad.
   Banned as character words: clean, modern, sleek, minimal, premium, energetic.

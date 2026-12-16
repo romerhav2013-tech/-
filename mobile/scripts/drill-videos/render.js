@@ -1,36 +1,70 @@
-// Renders each drill's demo to an MP4 (720 x 900). Usage: see README.md.
-// node scripts/drill-videos/render.js <outDir> [id,id,...]
+// Renders each drill's demo to an MP4 (720 x 900), or its still picture to a JPG. See README.md.
+//   node scripts/drill-videos/render.js <outDir> [id,id,...]               videos
+//   node scripts/drill-videos/render.js --posters <outDir> [id,id,...]     drill pictures (640 x 400)
+//   node scripts/drill-videos/render.js --still <file.jpg> <id> <view> <w> <h> [zoom] [lift]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
-const OUT = process.argv[2];
-const only = process.argv[3] ? process.argv[3].split(',') : null;
-const FONTS = path.join(__dirname, '../../node_modules/@expo-google-fonts');
-const FR = path.join(FONTS, 'frank-ruhl-libre/500Medium/FrankRuhlLibre_500Medium.ttf');
-const FL = path.join(FONTS, 'frank-ruhl-libre/300Light/FrankRuhlLibre_300Light.ttf');
-const AS = path.join(FONTS, 'assistant/600SemiBold/Assistant_600SemiBold.ttf');
-const AR = path.join(FONTS, 'assistant/400Regular/Assistant_400Regular.ttf');
+const args = process.argv.slice(2);
+const mode = args[0] === '--posters' ? 'posters' : args[0] === '--still' ? 'still' : 'video';
+if (mode !== 'video') args.shift();
+const FONTS = path.join(__dirname, '../../node_modules/@expo-google-fonts/assistant');
+const face = (name, file) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${fs.readFileSync(path.join(FONTS, file)).toString('base64')})}`;
 const W = 720, H = 900;
+const POSTER = { w: 640, h: 400, q: 0.8 };
 
 (async () => {
-  fs.mkdirSync(OUT, { recursive: true });
   const b = await chromium.launch();
   const p = await b.newPage();
   p.on('pageerror', (e) => console.log('PAGEERROR', e.message));
-  const b64 = (f) => fs.readFileSync(f).toString('base64');
   await p.setContent(`<html><head><style>
-    @font-face{font-family:FR;src:url(data:font/ttf;base64,${b64(FR)})}
-    @font-face{font-family:FL;src:url(data:font/ttf;base64,${b64(FL)})}
-    @font-face{font-family:AS;src:url(data:font/ttf;base64,${b64(AS)})}
-    @font-face{font-family:AR;src:url(data:font/ttf;base64,${b64(AR)})}
+    ${face('AX', '800ExtraBold/Assistant_800ExtraBold.ttf')}
+    ${face('AB', '700Bold/Assistant_700Bold.ttf')}
+    ${face('AS', '600SemiBold/Assistant_600SemiBold.ttf')}
+    ${face('AR', '400Regular/Assistant_400Regular.ttf')}
     body{margin:0}</style></head><body>
     <canvas id=o width=${W} height=${H}></canvas>
-    <div style="font-family:FR">א0</div><div style="font-family:FL">א0</div><div style="font-family:AS">א</div><div style="font-family:AR">א</div></body></html>`);
+    <div style="font-family:AX">א0</div><div style="font-family:AB">א0</div><div style="font-family:AS">א</div><div style="font-family:AR">א</div></body></html>`);
   await p.addScriptTag({ path: path.join(__dirname, 'tt.js') });
   await p.evaluate(() => document.fonts.ready);
+
+  if (mode === 'still') {
+    const [file, id, view, w, h, zoom, lift] = args;
+    const jpg = await p.evaluate(({ id, view, w, h, zoom, lift }) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      TT.poster(c, id, view, zoom, lift);
+      return c.toDataURL('image/jpeg', 0.86).split(',')[1];
+    }, { id, view, w: +w, h: +h, zoom: zoom ? +zoom : 1, lift: lift ? +lift : 0 });
+    fs.mkdirSync(path.dirname(file), { recursive: true });
+    fs.writeFileSync(file, Buffer.from(jpg, 'base64'));
+    console.log(file, (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
+    await b.close();
+    return;
+  }
+
+  const OUT = args[0];
+  const only = args[1] ? args[1].split(',') : null;
+  fs.mkdirSync(OUT, { recursive: true });
   const list = (await p.evaluate(() => TT.list())).filter((d) => !only || only.includes(d.id));
+
+  if (mode === 'posters') {
+    for (const d of list) {
+      const file = path.join(OUT, d.id + '.jpg');
+      if (fs.existsSync(file)) continue;
+      const jpg = await p.evaluate(({ id, P }) => {
+        const c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
+        TT.poster(c, id, 'side', 1.55, 2, 58);
+        return c.toDataURL('image/jpeg', P.q).split(',')[1];
+      }, { id: d.id, P: POSTER });
+      fs.writeFileSync(file, Buffer.from(jpg, 'base64'));
+      console.log(d.id, (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
+    }
+    await b.close();
+    return;
+  }
+
   for (const d of list) {
     const file = path.join(OUT, d.id + '.mp4');
     if (fs.existsSync(file)) continue;

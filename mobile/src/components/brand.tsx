@@ -1,8 +1,25 @@
 import type { ReactNode } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Ellipse, G, Line, Path, Polygon } from 'react-native-svg';
+import Svg, { Circle, Ellipse, G, Line, Path, Polygon, Rect } from 'react-native-svg';
 import { useTheme } from '@/lib/theme';
 import { Icon, type IconName } from './Icon';
+
+/**
+ * Our mark, as on the app icon: the blue table with its net and the orange ball, on a dark tile.
+ * Fixed colours (it is the logo, the same in both themes).
+ */
+export function BrandMark({ size = 34 }: { size?: number }) {
+  return (
+    <Svg width={size} height={size} viewBox="0 0 1024 1024" accessibilityRole="image" accessibilityLabel="TT Coach">
+      <Rect x={0} y={0} width={1024} height={1024} rx={240} fill="#0F1012" />
+      <Polygon points="305,420 718,420 891,798 133,798" fill="#1F4796" stroke="#F2F1EC" strokeWidth={26} strokeLinejoin="round" />
+      <Line x1={512} y1={420} x2={512} y2={798} stroke="#F2F1EC" strokeWidth={14} />
+      <Rect x={210} y={520} width={604} height={24} fill="#F2F1EC" />
+      <Rect x={210} y={544} width={604} height={38} fill="#3C3D41" />
+      <Circle cx={651} cy={258} r={62} fill="#FF6B1A" />
+    </Svg>
+  );
+}
 
 /**
  * Brand graphics: a table seen from the player's end and the ball's flight. Flat colour only

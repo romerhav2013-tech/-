@@ -168,6 +168,8 @@ export const he = {
   'home.whatsInsideAdapted': 'מה באימון · הותאם לך ({{n}})',
   'home.streakDays': 'ימים ברצף',
   'home.drillsCount': '{{n}} תרגילים',
+  'home.settings': 'הגדרות',
+  'home.streakDay': 'יום ברצף',
 
   // adaptive explanations
   'adapt.progress': '{{drill}}: {{pct}}% הצלחה. עוברים ל{{to}}',
@@ -183,6 +185,14 @@ export const he = {
   'lib.all': 'הכול',
   'lib.allLevels': 'כל הרמות',
   'lib.empty': 'לא נמצאו תרגילים',
+  'lib.filterBy': 'סינון לפי',
+  'lib.technique': 'טכניקה',
+  'lib.level': 'רמה',
+  'lib.clearAll': 'ניקוי הכל',
+  'lib.allDrills': 'כל התרגילים',
+  'lib.view': 'צפייה',
+  'lib.pro': 'תרגיל פרימיום',
+  'lib.locked': 'נעול',
 
   // drill
   'drill.notFound': 'התרגיל לא נמצא.',

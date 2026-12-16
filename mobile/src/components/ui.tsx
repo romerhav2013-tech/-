@@ -17,15 +17,16 @@ import {
 } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets, type Edge } from 'react-native-safe-area-context';
 import * as Haptics from 'expo-haptics';
-import { boldFamily, fonts, radius, space, type, useTheme } from '@/lib/theme';
+import { boldFamily, fonts, levelColor, radius, space, type, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { isRTL, t } from '@/lib/i18n';
 import { Icon, type IconName } from './Icon';
+import { BrandMark } from './brand';
 
 /**
- * Shared building blocks ("paper and magazine" design system, see .claude/skills/tt-design).
- * Paper, ink and thin rules; serif headlines; flat pill buttons. The ball orange is kept for
- * the live moment and for selection, nothing else.
+ * Shared building blocks ("clean cards" design system, see .claude/skills/tt-design).
+ * White cards with a light border on a light grey page, bold sans titles, blue pill buttons and
+ * chips. The ball orange is kept for the live moment, nothing else.
  */
 
 /** Keeps text lines readable on tablets and wide browser windows. */
@@ -124,7 +125,7 @@ export function Txt({
   );
 }
 
-/** A number in the headline serif (stats, scores, timers). */
+/** A number in the bold sans (stats, scores, timers). */
 export function Num({ children, size = 34, color, style }: { children: ReactNode; size?: number; color?: string; style?: StyleProp<TextStyle> }) {
   const { colors } = useTheme();
   return (
@@ -148,7 +149,7 @@ export function useHaptic() {
 }
 
 /**
- * A flat pill, ink on paper. Pressing dims it. One primary per screen.
+ * A pill: primary is filled blue, secondary a blue outline. Pressing dims it. One primary per screen.
  */
 export function Button({
   title,
@@ -163,10 +164,10 @@ export function Button({
 }: {
   title: string;
   onPress?: () => void;
-  /** primary = ink, court = rest slate, live = the ball (workout only). */
+  /** primary = blue, court = rest, live = the ball (workout only). */
   variant?: 'primary' | 'secondary' | 'ghost' | 'danger' | 'court' | 'live' | 'white';
-  /** xl: the workout controls (64 pt, read and hit from a step away). */
-  size?: 'md' | 'lg' | 'xl';
+  /** xl: the workout controls (64 pt, read and hit from a step away); sm: inside a card. */
+  size?: 'sm' | 'md' | 'lg' | 'xl';
   icon?: IconName;
   disabled?: boolean;
   loading?: boolean;
@@ -181,10 +182,10 @@ export function Button({
     court: { bg: colors.rest, edge: colors.rest, fg: colors.onRest },
     live: { bg: colors.live, edge: colors.liveEdge, fg: colors.onLive },
     danger: { bg: colors.danger, edge: colors.dangerEdge, fg: colors.white },
-    secondary: { bg: 'transparent', edge: colors.text, fg: colors.text },
+    secondary: { bg: 'transparent', edge: colors.accent, fg: colors.accent },
     ghost: { bg: 'transparent', edge: 'transparent', fg: colors.textDim },
   }[variant];
-  const h = size === 'xl' ? 64 : size === 'lg' ? 56 : 46;
+  const h = size === 'xl' ? 64 : size === 'lg' ? 54 : size === 'md' ? 46 : 36;
   const outlined = variant === 'secondary';
   return (
     <Pressable
@@ -203,15 +204,16 @@ export function Button({
           <View
             style={[
               styles.button,
-              { backgroundColor: look.bg, minHeight: h, opacity: pressed ? 0.72 : 1, borderWidth: outlined ? 1 : 0, borderColor: look.edge },
+              { backgroundColor: look.bg, minHeight: h, opacity: pressed ? 0.72 : 1, borderWidth: outlined ? 1.5 : 0, borderColor: look.edge },
+              size === 'sm' && { paddingHorizontal: space.lg, gap: 6 },
             ]}
           >
             {loading ? (
               <ActivityIndicator color={look.fg} />
             ) : (
               <>
-                {icon && <Icon name={icon} color={look.fg} size={size === 'md' ? 17 : 19} strokeWidth={1.8} />}
-                <Text maxFontSizeMultiplier={1.4} style={{ color: look.fg, fontSize: size === 'xl' ? 19 : size === 'lg' ? 17 : 15, fontFamily: variant === 'ghost' ? fonts.medium : fonts.semibold }}>{title}</Text>
+                {icon && <Icon name={icon} color={look.fg} size={size === 'sm' ? 15 : size === 'md' ? 17 : 19} strokeWidth={2} />}
+                <Text maxFontSizeMultiplier={1.4} style={{ color: look.fg, fontSize: size === 'xl' ? 19 : size === 'lg' ? 17 : size === 'md' ? 15 : 14, fontFamily: variant === 'ghost' ? fonts.semibold : fonts.bold }}>{title}</Text>
               </>
             )}
           </View>
@@ -231,7 +233,7 @@ export function Card({
   children: ReactNode;
   onPress?: () => void;
   style?: StyleProp<ViewStyle>;
-  /** Highlighted: a thin accent frame (the recommended plan, an upgrade offer). */
+  /** Highlighted: a blue frame (the recommended plan, an upgrade offer). */
   accent?: boolean;
   tone?: 'surface' | 'raised' | 'inverse';
 }) {
@@ -240,8 +242,8 @@ export function Card({
     backgroundColor: tone === 'raised' ? colors.surface2 : tone === 'inverse' ? colors.inverse : colors.surface,
     borderRadius: radius.lg,
     padding: space.lg,
-    borderWidth: accent ? 1 : tone === 'surface' ? StyleSheet.hairlineWidth : 0,
-    borderColor: accent ? colors.text : colors.border,
+    borderWidth: accent ? 1.5 : tone === 'surface' ? 1 : 0,
+    borderColor: accent ? colors.accent : colors.border,
   };
   if (!onPress) return <View style={[base, style]}>{children}</View>;
   return (
@@ -272,18 +274,12 @@ export function Eyebrow({ children }: { children: ReactNode; color?: string }) {
   );
 }
 
-/** The signature: a short ink rule, 48 by 2, under a headline. */
-export function Rule({ color, style }: { color?: string; style?: StyleProp<ViewStyle> }) {
-  const { colors } = useTheme();
-  return <View style={[{ width: 48, height: 2, backgroundColor: color ?? colors.text }, style]} />;
-}
-
-/** Screen title block: optional context line, the serif headline, then the short rule. */
+/** Screen title block: optional context line over the bold title. */
 export function Header({ eyebrow, title, right }: { eyebrow?: string; title: string; right?: ReactNode }) {
   return (
-    <View style={{ marginBottom: space.xl, gap: space.md }}>
+    <View style={{ marginBottom: space.xl }}>
       <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end' }}>
-        <View style={{ flex: 1, gap: 4 }}>
+        <View style={{ flex: 1, gap: 2 }}>
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
           <Txt v="h1" numberOfLines={2}>
             {title}
@@ -291,16 +287,14 @@ export function Header({ eyebrow, title, right }: { eyebrow?: string; title: str
         </View>
         {right}
       </Row>
-      <Rule />
     </View>
   );
 }
 
 export function Section({ title, action, children, eyebrow }: { title: string; action?: ReactNode; children: ReactNode; eyebrow?: string }) {
   return (
-    <View style={{ marginTop: space.xxl }}>
-      <SectionLine />
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: space.md, marginTop: space.md }}>
+    <View style={{ marginTop: space.xl + space.sm }}>
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: space.md }}>
         <View style={{ flex: 1, gap: 2 }}>
           {eyebrow ? <Eyebrow>{eyebrow}</Eyebrow> : null}
           <Txt v="title">{title}</Txt>
@@ -312,27 +306,22 @@ export function Section({ title, action, children, eyebrow }: { title: string; a
   );
 }
 
-function SectionLine() {
-  const { colors } = useTheme();
-  return <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.text, opacity: 0.35 }} />;
-}
-
 /** "See all ›" style text action for section headers. */
 export function LinkAction({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
       <Row gap={2}>
-        <Txt v="caption" bold color={colors.textDim}>
+        <Txt v="caption" bold color={colors.accent} style={{ fontSize: 14 }}>
           {label}
         </Txt>
-        <Icon name="chevron" size={14} color={colors.textDim} strokeWidth={2.4} />
+        <Icon name="chevron" size={14} color={colors.accent} strokeWidth={2.4} />
       </Row>
     </Pressable>
   );
 }
 
-/** Filter chip. Selected = inverted, so colour stays reserved for meaning. */
+/** Filter chip: a light grey pill; selected, filled blue. */
 export function Chip({ label, active, onPress, icon, color }: { label: string; active?: boolean; onPress?: () => void; icon?: IconName; color?: { bg: string; fg: string } }) {
   const { colors } = useTheme();
   const on = color ?? { bg: colors.inverse, fg: colors.onInverse };
@@ -345,27 +334,25 @@ export function Chip({ label, active, onPress, icon, color }: { label: string; a
         flexDirection: 'row',
         alignItems: 'center',
         gap: 6,
-        paddingHorizontal: 14,
+        paddingHorizontal: 16,
         minHeight: 38,
         borderRadius: radius.pill,
-        backgroundColor: active ? on.bg : 'transparent',
-        borderWidth: 1,
-        borderColor: active ? on.bg : colors.border,
+        backgroundColor: active ? on.bg : colors.surface2,
         opacity: pressed ? 0.7 : 1,
       })}
     >
       {color && !active ? <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: color.bg }} /> : null}
       {icon && <Icon name={icon} size={15} color={active ? on.fg : colors.textDim} strokeWidth={2} />}
-      <Text style={{ color: active ? on.fg : colors.text, fontFamily: fonts.medium, fontSize: 15 }}>{label}</Text>
+      <Text style={{ color: active ? on.fg : colors.text, fontFamily: active ? fonts.bold : fonts.semibold, fontSize: 15 }}>{label}</Text>
     </Pressable>
   );
 }
 
-/** One-of-N control (language, theme, hand): a track with the selected option raised. */
+/** One-of-N control (language, theme, hand): a grey track, the selected option a blue pill. */
 export function Segmented<T extends string>({ options, value, onChange }: { options: { value: T; label: string }[]; value: T; onChange: (v: T) => void }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', borderRadius: radius.pill, padding: 3, borderWidth: StyleSheet.hairlineWidth, borderColor: colors.border, backgroundColor: colors.surface }}>
+    <View style={{ flexDirection: 'row', borderRadius: radius.pill, padding: 4, backgroundColor: colors.surface2 }}>
       {options.map((o) => {
         const on = o.value === value;
         return (
@@ -376,7 +363,7 @@ export function Segmented<T extends string>({ options, value, onChange }: { opti
             onPress={() => onChange(o.value)}
             style={{ flex: 1, minHeight: 40, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center', backgroundColor: on ? colors.inverse : 'transparent', paddingHorizontal: 6 }}
           >
-            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.semibold : fonts.medium, fontSize: 15, color: on ? colors.onInverse : colors.textDim }}>
+            <Text numberOfLines={1} style={{ fontFamily: on ? fonts.bold : fonts.semibold, fontSize: 15, color: on ? colors.onInverse : colors.textDim }}>
               {o.label}
             </Text>
           </Pressable>
@@ -397,20 +384,20 @@ export function Pill({ label, color, icon }: { label: string; color?: string; ic
         alignItems: 'center',
         gap: 4,
         alignSelf: 'flex-start',
-        paddingHorizontal: 8,
+        paddingHorizontal: 10,
         paddingVertical: 3,
-        borderRadius: radius.xs,
+        borderRadius: radius.pill,
         backgroundColor: colors.surface2,
       }}
     >
       {icon && <Icon name={icon} size={12} color={c} strokeWidth={2.2} />}
-      <Text style={{ color: c, fontSize: 12, lineHeight: 16, fontFamily: fonts.medium }}>{label}</Text>
+      <Text style={{ color: c, fontSize: 12, lineHeight: 16, fontFamily: fonts.semibold }}>{label}</Text>
     </View>
   );
 }
 
-/** Progress as the table's line: a thin rule that fills from the start side. */
-export function ProgressBar({ value, color, height = 3 }: { value: number; color?: string; height?: number }) {
+/** Progress: a rounded blue bar that fills from the start side. */
+export function ProgressBar({ value, color, height = 6 }: { value: number; color?: string; height?: number }) {
   const { colors } = useTheme();
   return (
     <View style={{ height, borderRadius: height / 2, backgroundColor: colors.surface3, overflow: 'hidden' }}>
@@ -445,7 +432,7 @@ export function ListItem({
   subtitle?: string;
   icon?: IconName;
   iconColor?: string;
-  /** Kept for callers; the paper design draws no colour tiles. */
+  /** Kept for callers; rows draw no colour tiles. */
   tint?: string;
   right?: ReactNode;
   onPress?: () => void;
@@ -456,7 +443,7 @@ export function ListItem({
     <Row style={{ paddingVertical: space.md, minHeight: 56 }} gap={space.lg}>
       {icon ? <Icon name={icon} size={20} color={danger ? colors.danger : iconColor ?? colors.textDim} strokeWidth={1.6} /> : null}
       <View style={{ flex: 1 }}>
-        <Txt color={danger ? colors.danger : undefined} v="bodyLg" style={{ fontSize: 16, lineHeight: 22 }}>
+        <Txt color={danger ? colors.danger : undefined} v="bodyLg" style={{ fontSize: 16, lineHeight: 22, fontFamily: fonts.semibold }}>
           {title}
         </Txt>
         {subtitle ? (
@@ -476,12 +463,12 @@ export function ListItem({
   );
 }
 
-/** Grouped list: one surface, rows separated by inset hairlines. */
+/** Grouped list: one white card, rows separated by hairlines. */
 export function ListGroup({ children }: { children: ReactNode }) {
   const { colors } = useTheme();
   const items = (Array.isArray(children) ? children : [children]).flat().filter(Boolean);
   return (
-    <View style={{ borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border }}>
+    <View style={{ backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.lg }}>
       {items.map((c, i) => (
         <View key={i}>
           {i > 0 && <View style={{ height: StyleSheet.hairlineWidth, backgroundColor: colors.border }} />}
@@ -535,7 +522,7 @@ export function Input(props: TextInputProps & { label?: string }) {
           {
             minHeight: 52,
             borderRadius: radius.md,
-            paddingHorizontal: space.md,
+            paddingHorizontal: space.lg,
             backgroundColor: colors.surface,
             borderWidth: 1,
             borderColor: colors.border,
@@ -565,17 +552,17 @@ export function Stat({ value, label, color, align = 'center' }: { value: string 
   );
 }
 
-/** A strip of supporting figures between two hairlines (drill facts, session totals). */
+/** A strip of supporting figures in a white card (drill facts, session totals). */
 export function Figures({ items }: { items: { value: string | number; label: string; color?: string }[] }) {
   const { colors } = useTheme();
   return (
-    <View style={{ flexDirection: 'row', borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingVertical: space.md }}>
+    <View style={{ flexDirection: 'row', backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: space.md }}>
       {items.map((it, i) => (
         <Fragment key={it.label}>
           {/* a divider element, not borderEnd: it lands between the figures in RTL and LTR alike */}
           {i > 0 ? <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} /> : null}
           <View style={{ flex: 1, alignItems: 'center', gap: 2, paddingHorizontal: 2 }}>
-            <Num size={28} color={it.color}>{it.value}</Num>
+            <Num size={26} color={it.color} style={{ fontFamily: fonts.numHeavy }}>{it.value}</Num>
             <Txt v="caption" dim center numberOfLines={2} style={{ fontSize: 12, lineHeight: 15 }}>
               {it.label}
             </Txt>
@@ -609,7 +596,7 @@ export function Notice({ tone = 'info', title, body, action }: { tone?: 'info' |
     <View
       accessibilityLiveRegion="polite"
       accessibilityRole={tone === 'error' ? 'alert' : undefined}
-      style={{ flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.sm, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+      style={{ flexDirection: 'row', gap: space.md, paddingVertical: space.md, paddingHorizontal: space.lg, borderRadius: radius.md, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
     >
       <Icon name={tone === 'error' ? 'alert' : tone === 'success' ? 'check' : 'info'} size={18} color={c} strokeWidth={2} />
       <View style={{ flex: 1, gap: 2 }}>
@@ -664,5 +651,66 @@ const styles = StyleSheet.create({
 /** A drill category, a quiet kicker above the title. */
 export function CatTag({ label }: { label: string }) {
   const { colors } = useTheme();
-  return <Text style={{ color: colors.accent, fontFamily: fonts.semibold, fontSize: 14, lineHeight: 20 }}>{label}</Text>;
+  return <Text style={{ color: colors.accent, fontFamily: fonts.bold, fontSize: 14, lineHeight: 20 }}>{label}</Text>;
+}
+
+/** The premium mark on a drill or a feature: a small blue pill with a crown. */
+export function ProBadge() {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 3, alignSelf: 'flex-start', paddingHorizontal: 8, paddingVertical: 2, borderRadius: radius.pill, backgroundColor: colors.inverse }}>
+      <Icon name="crown" size={11} color={colors.onInverse} strokeWidth={2.2} />
+      <Text style={{ color: colors.onInverse, fontFamily: fonts.heavy, fontSize: 11, lineHeight: 15, writingDirection: 'ltr' }}>PRO</Text>
+    </View>
+  );
+}
+
+/** A drill's level: a coloured dot and its name (easy green, middle orange, hard red). */
+export function LevelTag({ level }: { level: number }) {
+  const { colors } = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+      <View style={{ width: 8, height: 8, borderRadius: 4, backgroundColor: levelColor(level, colors) }} />
+      <Txt v="caption" dim style={{ fontFamily: fonts.semibold }}>
+        {t(`level.${Math.max(1, Math.min(3, level))}` as 'level.1')}
+      </Txt>
+    </View>
+  );
+}
+
+/**
+ * The top bar of the main tabs: our mark and name at the start, one round button at the end.
+ * The mark is the app icon (the table and the ball), so the bar and the home screen agree.
+ */
+export function AppBar({ action }: { action?: { icon: IconName; label: string; onPress: () => void } }) {
+  const { colors } = useTheme();
+  return (
+    <Row style={{ justifyContent: 'space-between', minHeight: 48, marginBottom: space.md }}>
+      <Row gap={10}>
+        <BrandMark size={34} />
+        <Text style={{ color: colors.text, fontFamily: fonts.heavy, fontSize: 21, lineHeight: 26, writingDirection: 'ltr' }}>TT Coach</Text>
+      </Row>
+      {action ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={action.label}
+          onPress={action.onPress}
+          hitSlop={6}
+          style={({ pressed }) => ({
+            width: 44,
+            height: 44,
+            borderRadius: 22,
+            alignItems: 'center',
+            justifyContent: 'center',
+            backgroundColor: colors.surface,
+            borderWidth: 1,
+            borderColor: colors.border,
+            opacity: pressed ? 0.6 : 1,
+          })}
+        >
+          <Icon name={action.icon} size={21} color={colors.text} strokeWidth={1.9} />
+        </Pressable>
+      ) : null}
+    </Row>
+  );
 }

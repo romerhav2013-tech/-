@@ -139,7 +139,8 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
   const layer = (l: number) => scene.prims.filter((p) => p.layer === l).map((p, i) => <PrimEl key={`${l}-${i}`} p={p} />);
 
   return (
-    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: pal.floor }}>
+    // A white card around the hall: the cameras on top, the picture, then the controls.
+    <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
       {/* Camera */}
       <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: space.sm, backgroundColor: colors.surface }} accessibilityLabel={t('anim.views')}>
         {VIEWS.map((v) => (
@@ -147,7 +148,8 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
         ))}
       </View>
 
-      <View style={{ width: '100%', maxWidth: 460, alignSelf: 'center', aspectRatio: W / H }} accessible accessibilityLabel={t('anim.a11y')}>
+      <View style={{ backgroundColor: pal.floor }}>
+        <View style={{ width: '100%', maxWidth: 460, alignSelf: 'center', aspectRatio: W / H }} accessible accessibilityLabel={t('anim.a11y')}>
         <Svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`}>
           <Rect x={0} y={0} width={W} height={H} fill={pal.floor} />
           <StaticLayer prims={stat.under} />
@@ -173,6 +175,7 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
             </Txt>
           </View>
         )}
+        </View>
       </View>
 
       {/* Controls and what is happening now */}

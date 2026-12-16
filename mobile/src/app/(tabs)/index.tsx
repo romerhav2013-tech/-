@@ -1,7 +1,10 @@
 import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
-import { Button, Card, Gap, ListGroup, ListItem, Num, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { router } from 'expo-router';
+import { AppBar, Button, Card, Gap, Num, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { DrillThumb } from '@/components/DrillThumb';
+import { Icon } from '@/components/Icon';
 import type { CategoryId, Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
 import { FREE_PLANS } from '@/domain/drills/free';
@@ -11,7 +14,7 @@ import { startOfWeek } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { longDate, planMinutes } from '@/lib/format';
 import { useAdaptive, useAssignedPlans, useNextProgramPlan, useStartWorkout } from '@/lib/plans';
-import { fonts, space, useTheme } from '@/lib/theme';
+import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 import { ProCard } from '@/components/ProCard';
@@ -49,52 +52,63 @@ export default function Home() {
 
   return (
     <Screen>
-      {/* Context line, the poster title, and the streak as a scoreboard figure */}
-      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: space.sm }}>
+      <AppBar action={{ icon: 'settings', label: t('home.settings'), onPress: () => router.push('/settings') }} />
+
+      {/* The date, the title, and the streak as a small pill */}
+      <Row style={{ justifyContent: 'space-between', alignItems: 'flex-end', marginTop: space.xs }}>
         <View style={{ flex: 1 }}>
           <Txt v="eyebrow">{longDate(now, settings.locale)}</Txt>
           <Txt v="h1" numberOfLines={2}>
             {doneToday ? t('home.doneToday') : t('home.readyTitle')}
           </Txt>
         </View>
-        <View style={{ alignItems: 'center', minWidth: 56 }} accessible accessibilityLabel={t('home.streak', { n: streak })}>
-          <Num size={38} color={streak ? colors.text : colors.textFaint}>
+        <View
+          accessible
+          accessibilityLabel={t('home.streak', { n: streak })}
+          style={{ flexDirection: 'row', alignItems: 'center', gap: 5, minHeight: 36, paddingHorizontal: 12, borderRadius: radius.pill, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, marginBottom: 2 }}
+        >
+          <Icon name="flame" size={17} color={streak ? colors.live : colors.textFaint} strokeWidth={2} />
+          <Num size={17} color={streak ? colors.text : colors.textFaint} style={{ fontFamily: fonts.numHeavy, lineHeight: 22 }}>
             {streak}
           </Num>
-          <Txt v="caption" dim style={{ fontSize: 11, lineHeight: 14 }}>
-            {t('home.streakDays')}
+          <Txt v="caption" dim style={{ fontFamily: fonts.semibold }}>
+            {streak === 1 ? t('home.streakDay') : t('home.streakDays')}
           </Txt>
         </View>
       </Row>
 
-      {/* The week: a filled mark for each day trained, a ring for today */}
-      <Row style={{ justifyContent: 'space-between', marginTop: space.xl }}>
+      {/* The week, in a card: a blue disc with a check for each day trained, a blue ring for today */}
+      <View style={{ flexDirection: 'row', justifyContent: 'space-between', marginTop: space.lg, paddingVertical: space.md, paddingHorizontal: space.sm, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
         {Array.from({ length: 7 }, (_, d) => {
           const done = weekDays.has(d);
           const today = d === now.getDay();
           return (
             <View key={d} style={{ alignItems: 'center', gap: 6, flex: 1 }}>
-              <Txt v="caption" color={today ? colors.text : colors.textFaint} bold={today}>
+              <Txt v="caption" color={today ? colors.accent : colors.textDim} style={{ fontFamily: today ? fonts.bold : fonts.medium }}>
                 {t(`day.short.${d}` as 'day.short.0')}
               </Txt>
               <View
                 style={{
-                  width: 10,
-                  height: 10,
-                  borderRadius: 5,
-                  backgroundColor: done ? colors.text : today ? colors.ball : 'transparent',
-                  borderWidth: done || today ? 0 : 1,
-                  borderColor: colors.textFaint,
+                  width: 30,
+                  height: 30,
+                  borderRadius: 15,
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                  backgroundColor: done ? colors.cta : colors.surface2,
+                  borderWidth: today && !done ? 2 : 0,
+                  borderColor: colors.accent,
                 }}
-              />
+              >
+                {done ? <Icon name="check" size={16} color={colors.onCta} strokeWidth={2.6} /> : null}
+              </View>
             </View>
           );
         })}
-      </Row>
+      </View>
 
       {assigned.map((a) => (
-        <Card key={a.id} style={{ marginTop: space.xl }}>
-          <Txt v="caption" dim>
+        <Card key={a.id} style={{ marginTop: space.lg }}>
+          <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold }}>
             {t('home.fromCoach')}
           </Txt>
           <Txt v="title" style={{ marginTop: 2, fontSize: 22, lineHeight: 28 }}>
@@ -123,17 +137,35 @@ export default function Home() {
 
       {quick.length > 0 && (
         <Section title={t('home.quickPlans')}>
-          <ListGroup>
+          <View style={{ gap: space.md }}>
             {quick.map((p) => (
-              <ListItem key={p.id} title={L(p.name)} subtitle={t('home.drillsCount', { n: p.items.length })} onPress={() => start(adapt(p).plan)} right={<Minutes n={planMinutes(p.items)} />} />
+              <Pressable
+                key={p.id}
+                accessibilityRole="button"
+                accessibilityLabel={`${L(p.name)}, ${t('common.minShort', { n: planMinutes(p.items) })}, ${t('home.drillsCount', { n: p.items.length })}`}
+                onPress={() => start(adapt(p).plan)}
+                style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm + 2, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.75 : 1 })}
+              >
+                <DrillThumb id={mainDrill(p, categoryOf)} width={96} height={62} />
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Txt numberOfLines={2} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21 }}>
+                    {L(p.name)}
+                  </Txt>
+                  <Txt v="caption" dim>
+                    {t('home.drillsCount', { n: p.items.length })}
+                  </Txt>
+                </View>
+                <Minutes n={planMinutes(p.items)} />
+                <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
+              </Pressable>
             ))}
-          </ListGroup>
+          </View>
         </Section>
       )}
 
       {/* Premium stays findable from the first screen; subscribers only see it in the demo build */}
       {(!isPremium || DEMO) && (
-        <View style={{ marginTop: space.xxl }}>
+        <View style={{ marginTop: space.xl }}>
           <ProCard />
         </View>
       )}
@@ -173,68 +205,86 @@ function FeaturedCard({
   const [open, setOpen] = useState(false);
   const changes = adjustments.filter((a) => a.kind !== 'keep');
   return (
-    // An editorial block on the page: kicker, headline, the facts, one ink button.
-    <View style={{ marginTop: space.xxl, paddingTop: space.lg, borderTopWidth: 1, borderTopColor: colors.text }}>
-      <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.semibold }}>
-        {label}
-      </Txt>
-      <Txt style={{ fontFamily: fonts.display, fontSize: 34, lineHeight: 40, color: colors.text, marginTop: space.xs }}>{L(plan.name)}</Txt>
-      <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} />
-      <Txt dim style={{ marginTop: space.sm }}>
-        {cats.map((c) => t(`cat.${c}` as 'cat.fh')).join(' · ')}
-      </Txt>
-
-      {programPct !== null && (
-        <View style={{ marginTop: space.lg }}>
-          <ProgressBar value={programPct} color={colors.text} />
-        </View>
-      )}
-
-      {open && (
-        <View style={{ marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
-          {plan.items.map((it, i) => (
-            <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-              <Txt style={{ flex: 1 }} numberOfLines={1}>
-                {L(nameOf(it.drillId))}
-              </Txt>
-              <Txt v="caption" dim style={{ writingDirection: 'ltr' }}>
-                {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
-              </Txt>
-            </Row>
-          ))}
-          {changes.map((a, i) => (
-            <Txt key={`c${i}`} v="caption" dim style={{ marginTop: space.sm }}>
-              {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
-            </Txt>
-          ))}
-        </View>
-      )}
-
-      <Gap h={space.xl} />
-      <Button title={t('home.start')} onPress={onStart} />
-      <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', marginTop: space.sm, minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
-        <Txt v="caption" dim style={{ textDecorationLine: 'underline' }}>
-          {open ? t('common.hide') : changes.length ? t('home.whatsInsideAdapted', { n: changes.length }) : t('home.whatsInside')}
+    // The session card: the main drill's picture on top, then the facts and one blue button.
+    <View style={{ marginTop: space.lg, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' }}>
+      <DrillThumb id={mainDrill(plan, categoryOf)} aspect={16 / 9} radius={0} />
+      <View style={{ padding: space.lg }}>
+        <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold }}>
+          {label}
         </Txt>
-      </Pressable>
+        <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30, color: colors.text, marginTop: 2 }}>{L(plan.name)}</Txt>
+        <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} />
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.md }}>
+          {cats.map((c) => (
+            <View key={c} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.surface2 }}>
+              <Txt v="caption" style={{ fontFamily: fonts.semibold }}>
+                {t(`cat.${c}` as 'cat.fh')}
+              </Txt>
+            </View>
+          ))}
+        </View>
+
+        {programPct !== null && (
+          <View style={{ marginTop: space.lg, gap: 6 }}>
+            <ProgressBar value={programPct} />
+            <Txt v="caption" dim>
+              {t('home.programProgress', { n: Math.round(programPct * 100) })}
+            </Txt>
+          </View>
+        )}
+
+        {open && (
+          <View style={{ marginTop: space.lg, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+            {plan.items.map((it, i) => (
+              <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+                <Txt style={{ flex: 1 }} numberOfLines={1}>
+                  {L(nameOf(it.drillId))}
+                </Txt>
+                <Txt v="caption" dim style={{ writingDirection: 'ltr' }}>
+                  {it.sec ? t('common.minShort', { n: Math.round(it.sec / 60) }) : t('common.reps', { n: it.reps })}
+                </Txt>
+              </Row>
+            ))}
+            {changes.map((a, i) => (
+              <Txt key={`c${i}`} v="caption" dim style={{ marginTop: space.sm }}>
+                {t(`adapt.${a.kind}` as 'adapt.progress', { drill: L(nameOf(a.drillId)), to: a.newDrillId ? L(nameOf(a.newDrillId)) : '', pct: Math.round((a.pct ?? 0) * 100) })}
+              </Txt>
+            ))}
+          </View>
+        )}
+
+        <Gap h={space.lg} />
+        <Button title={t('home.start')} icon="play" onPress={onStart} />
+        <Pressable accessibilityRole="button" onPress={() => setOpen(!open)} hitSlop={8} style={({ pressed }) => ({ alignSelf: 'center', marginTop: space.xs, minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.6 : 1 })}>
+          <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold, fontSize: 14 }}>
+            {open ? t('common.hide') : changes.length ? t('home.whatsInsideAdapted', { n: changes.length }) : t('home.whatsInside')}
+          </Txt>
+        </Pressable>
+      </View>
     </View>
   );
 }
 
-/** "32 דק׳ · 6 תרגילים" with the numbers set as scoreboard figures. */
-function PlanMeta({ minutes, drills, color }: { minutes: number; drills: number; color?: string }) {
-  const dim = color;
+/** The drill a plan is built around (its first non-footwork drill), for the plan's picture. */
+function mainDrill(plan: Plan, categoryOf: (id: string) => CategoryId): string {
+  return (plan.items.find((it) => categoryOf(it.drillId) !== 'fw') ?? plan.items[0])?.drillId ?? '';
+}
+
+/** "32 דק׳ · 6 תרגילים": the plan's length and size, with a clock. */
+function PlanMeta({ minutes, drills }: { minutes: number; drills: number }) {
+  const { colors } = useTheme();
   return (
     <Row gap={6} style={{ marginTop: 6 }}>
-      <Num size={20} color={color} style={{ lineHeight: 24 }}>
+      <Icon name="clock" size={16} color={colors.textDim} strokeWidth={2} />
+      <Num size={17} style={{ lineHeight: 22 }}>
         {minutes}
       </Num>
-      <Txt dim={!color} color={dim}>{t('home.minUnit')}</Txt>
-      <Txt faint={!color} color={dim}>·</Txt>
-      <Num size={20} color={color} style={{ lineHeight: 24 }}>
+      <Txt dim>{t('home.minUnit')}</Txt>
+      <Txt faint>·</Txt>
+      <Num size={17} style={{ lineHeight: 22 }}>
         {drills}
       </Num>
-      <Txt dim={!color} color={dim}>{t('home.drillsUnit')}</Txt>
+      <Txt dim>{t('home.drillsUnit')}</Txt>
     </Row>
   );
 }
@@ -242,7 +292,7 @@ function PlanMeta({ minutes, drills, color }: { minutes: number; drills: number;
 function Minutes({ n }: { n: number }) {
   return (
     <Row gap={4}>
-      <Num size={20} style={{ lineHeight: 24 }}>
+      <Num size={18} style={{ lineHeight: 22, fontFamily: fonts.numHeavy }}>
         {n}
       </Num>
       <Txt v="caption" dim>

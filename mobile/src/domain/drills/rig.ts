@@ -507,45 +507,51 @@ export interface Palette {
   zone: string;
 }
 
-export const PALETTE_DARK: Palette = {
-  floor: '#23201C',
-  table: '#2B4460',
-  tableSide: '#1A2B3E',
-  lines: '#F2EDE4',
-  leg: '#5E574E',
-  net: '#0E0C0A',
-  me: '#E8611A',
-  opp: '#B5AC9F',
+/**
+ * The competition hall at night: a dark floor, the blue table under its lamp, barriers with a
+ * blue top line. Used for the drill pictures, the videos and the demo in the app, in both themes,
+ * so a drill looks the same everywhere. The player ("me") wears the ball's orange, the partner white.
+ */
+export const HALL = {
+  floor: '#151B2B',
+  floorLit: '#24304C',
+  wall: '#0C111D',
+  barrier: '#1A2440',
+  barrierTop: '#2F6BEF',
+  me: '#FF7A1A',
+  opp: '#E9EDF3',
+  mePath: '#FFB46B',
+  oppPath: '#B9C6DE',
+  labelOpp: '#C9D2E3',
+};
+
+export const PALETTE_HALL: Palette = {
+  floor: HALL.floor,
+  table: '#1F63C6',
+  tableSide: '#123D7E',
+  lines: '#FFFFFF',
+  leg: '#3A4358',
+  net: '#05070C',
+  me: HALL.me,
+  opp: HALL.opp,
   skin: '#E9B48C',
   skinOpp: '#B97C58',
   hair: '#3B2717',
   hairOpp: '#15110F',
-  sock: '#F2EDE4',
-  shorts: '#3A362F',
-  shoe: '#F2EDE4',
+  sock: '#FFFFFF',
+  shorts: '#0F1420',
+  shoe: '#FFFFFF',
   ball: '#FFFFFF',
-  ballEdge: '#1C1A17',
+  ballEdge: '#0E1726',
   shadow: '#000000',
-  path: '#F0B04A',
-  hit: '#F0B04A',
-  zone: '#F0B04A',
+  path: HALL.mePath,
+  hit: HALL.me,
+  zone: '#FFC94A',
 };
 
-/** The paper page: warm floor, the slate table, ink and terracotta players. */
-export const PALETTE_LIGHT: Palette = {
-  ...PALETTE_DARK,
-  floor: '#E6DFD2',
-  table: '#24384F',
-  tableSide: '#172638',
-  leg: '#5E574E',
-  opp: '#6B6258',
-  shorts: '#2C2924',
-  shoe: '#FAF7F1',
-  sock: '#FAF7F1',
-  path: '#C4501A',
-  hit: '#C4501A',
-  zone: '#B8913E',
-};
+/** The app draws the same hall in both themes (it reads like the drill's video). */
+export const PALETTE_DARK: Palette = PALETTE_HALL;
+export const PALETTE_LIGHT: Palette = PALETTE_HALL;
 
 /** Layers, back to front: floor, under the table, (table), behind the net, (net), the rest. */
 export const L_FLOOR = 0;

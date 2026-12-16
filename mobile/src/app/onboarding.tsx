@@ -1,8 +1,9 @@
 import { useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router } from 'expo-router';
-import Svg, { Circle, Path } from 'react-native-svg';
-import { Button, Eyebrow, Input, Notice, Row, Rule, Screen, Segmented, Txt } from '@/components/ui';
+import { Image } from 'expo-image';
+import { Button, Eyebrow, Input, Notice, Row, Screen, Segmented, Txt } from '@/components/ui';
+import { BrandMark } from '@/components/brand';
 import { hasSupabase } from '@/lib/config';
 import { Icon } from '@/components/Icon';
 import { ageStatus, MIN_AGE } from '@/domain/age';
@@ -99,41 +100,55 @@ export default function Onboarding() {
       {step > 0 && (
         <Row gap={4} style={{ marginBottom: space.xl }}>
           {Array.from({ length: N }, (_, i) => (
-            <View key={i} style={{ flex: 1, height: 2, backgroundColor: i < step ? colors.text : colors.border }} />
+            <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: i < step ? colors.accent : colors.surface3 }} />
           ))}
         </Row>
       )}
 
       {step === 0 && (
-        <View style={{ flex: 1, minHeight: 560 }}>
+        <View style={{ flex: 1 }}>
           <Row style={{ justifyContent: 'space-between' }}>
-            <Txt v="caption" faint style={{ fontFamily: fonts.semibold, letterSpacing: 0.4 }}>
-              TT Coach
-            </Txt>
-            <Row gap={6}>
-              {(['he', 'en'] as const).map((code, i) => (
-                <Row key={code} gap={6}>
-                  {i > 0 ? <Txt v="caption" faint>·</Txt> : null}
-                  <Pressable accessibilityRole="button" accessibilityState={{ selected: settings.locale === code }} hitSlop={10} onPress={() => changeLocale(code)}>
-                    <Txt v="caption" color={settings.locale === code ? colors.text : colors.textFaint} style={{ fontFamily: settings.locale === code ? fonts.semibold : fonts.regular }}>
+            <Row gap={10}>
+              <BrandMark size={34} />
+              <Txt style={{ fontFamily: fonts.heavy, fontSize: 21, lineHeight: 26, writingDirection: 'ltr' }}>TT Coach</Txt>
+            </Row>
+            {/* Language: a small two-way switch */}
+            <View style={{ flexDirection: 'row', padding: 3, borderRadius: radius.pill, backgroundColor: colors.surface2 }}>
+              {(['he', 'en'] as const).map((code) => {
+                const on = settings.locale === code;
+                return (
+                  <Pressable
+                    key={code}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: on }}
+                    onPress={() => changeLocale(code)}
+                    style={{ minHeight: 34, paddingHorizontal: 12, borderRadius: radius.pill, justifyContent: 'center', backgroundColor: on ? colors.surface : 'transparent' }}
+                  >
+                    <Txt v="caption" color={on ? colors.text : colors.textDim} style={{ fontFamily: on ? fonts.bold : fonts.medium }}>
                       {code === 'he' ? 'עברית' : 'English'}
                     </Txt>
                   </Pressable>
-                </Row>
-              ))}
-            </Row>
+                );
+              })}
+            </View>
           </Row>
-          <BallArc />
-          <View style={{ gap: space.lg }}>
-            <Txt style={{ fontFamily: fonts.display, fontSize: 52, lineHeight: 56, color: colors.text }}>
+          {/* The hall: a still from the app's own drill demos */}
+          <Image
+            source={require('../../assets/images/hall-hero.jpg')}
+            accessibilityIgnoresInvertColors
+            accessible={false}
+            contentFit="cover"
+            style={{ width: '100%', aspectRatio: 3 / 2, borderRadius: radius.lg + 4, marginTop: space.xl, marginBottom: space.xl, backgroundColor: colors.surface3 }}
+          />
+          <View style={{ gap: space.md }}>
+            <Txt style={{ fontFamily: fonts.heavy, fontSize: 40, lineHeight: 46, color: colors.text }}>
               {t('onb.w1')}
               {'\n'}
               {t('onb.w2')}
               {'\n'}
-              <Txt style={{ fontFamily: fonts.displayLight, fontSize: 52, lineHeight: 56, color: colors.textDim }}>{t('onb.w3')}</Txt>
+              <Txt style={{ fontFamily: fonts.heavy, fontSize: 40, lineHeight: 46, color: colors.accent }}>{t('onb.w3')}</Txt>
             </Txt>
-            <Rule />
-            <Txt v="bodyLg" dim style={{ fontFamily: fonts.regular, fontSize: 18, lineHeight: 28, maxWidth: 320 }}>
+            <Txt v="bodyLg" dim style={{ fontFamily: fonts.medium, fontSize: 17, lineHeight: 26, maxWidth: 340 }}>
               {t('onb.lede')}
             </Txt>
           </View>
@@ -381,15 +396,3 @@ function Options<T extends string>({
   );
 }
 
-/** The ball's flight: one thin arc and the orange ball at its top, the opening screen's only picture. */
-function BallArc() {
-  const { colors } = useTheme();
-  return (
-    <View style={{ height: 190, marginVertical: space.lg }}>
-      <Svg width="100%" height="100%" viewBox="0 0 340 190" preserveAspectRatio="xMidYMid meet">
-        <Path d="M 20 178 Q 170 -30 320 150" stroke={colors.text} strokeOpacity={0.35} strokeWidth={1.2} fill="none" />
-        <Circle cx={196} cy={72} r={11} fill={colors.ball} />
-      </Svg>
-    </View>
-  );
-}

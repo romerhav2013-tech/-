@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, CatTag, Chip, Gap, Notice, LevelBars, ModalHeader, Num, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, CatTag, Chip, Gap, Notice, LevelBars, LevelTag, ModalHeader, Num, ProBadge, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillAnimation, DrillStills } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
@@ -68,6 +68,10 @@ export default function DrillDetail() {
       <ModalHeader onClose={() => router.back()} />
       <CatTag label={t(`cat.${drill.category}` as 'cat.fh')} />
       <Txt v="h1">{L(drill.name)}</Txt>
+      <Row gap={space.sm} style={{ marginTop: space.sm }}>
+        {drill.premium ? <ProBadge /> : null}
+        <LevelTag level={drill.level} />
+      </Row>
 
       {/* The moment of this screen: the animated demo, full width. A filmed video can replace it. */}
       <View style={{ marginTop: space.xl, gap: space.sm }}>
@@ -136,9 +140,9 @@ export default function DrillDetail() {
       </View>
 
       {/* Facts: volume, level, who you need */}
-      <Row gap={0} style={{ marginTop: space.xl, borderTopWidth: StyleSheet.hairlineWidth, borderBottomWidth: StyleSheet.hairlineWidth, borderColor: colors.border, paddingVertical: space.md }}>
+      <Row gap={0} style={{ marginTop: space.xl, backgroundColor: colors.surface, borderRadius: radius.lg, borderWidth: 1, borderColor: colors.border, paddingVertical: space.md }}>
         <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
-          <Num size={30}>{drill.reps ? drill.reps : Math.round(drill.durationSec / 60)}</Num>
+          <Num size={28} style={{ fontFamily: fonts.numHeavy }}>{drill.reps ? drill.reps : Math.round(drill.durationSec / 60)}</Num>
           <Txt v="caption" dim>
             {drill.reps ? t('drill.repsUnit') : t('drill.minUnit')}
           </Txt>
@@ -146,7 +150,7 @@ export default function DrillDetail() {
         <View style={{ width: StyleSheet.hairlineWidth, alignSelf: 'stretch', backgroundColor: colors.border }} />
         <View style={{ flex: 1, alignItems: 'center', gap: 4 }}>
           <View style={{ height: 32, justifyContent: 'center' }}>
-            <LevelBars level={drill.level} color={colors.text} />
+            <LevelBars level={drill.level} color={colors.accent} />
           </View>
           <Txt v="caption" dim>
             {t(`level.${drill.level}` as 'level.1')}

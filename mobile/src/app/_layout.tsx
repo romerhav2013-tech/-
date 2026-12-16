@@ -11,8 +11,7 @@ import { initSounds } from '@/lib/sounds';
 import { useBackgroundServices } from '@/lib/sync';
 import { Notifications } from '@/lib/notifications';
 import { useFonts } from 'expo-font';
-import { Assistant_400Regular, Assistant_500Medium, Assistant_600SemiBold, Assistant_700Bold } from '@expo-google-fonts/assistant';
-import { FrankRuhlLibre_300Light, FrankRuhlLibre_500Medium, FrankRuhlLibre_700Bold } from '@expo-google-fonts/frank-ruhl-libre';
+import { Assistant_400Regular, Assistant_500Medium, Assistant_600SemiBold, Assistant_700Bold, Assistant_800ExtraBold } from '@expo-google-fonts/assistant';
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -40,9 +39,7 @@ function WhenReady() {
     Assistant_500Medium,
     Assistant_600SemiBold,
     Assistant_700Bold,
-    FrankRuhlLibre_300Light,
-    FrankRuhlLibre_500Medium,
-    FrankRuhlLibre_700Bold,
+    Assistant_800ExtraBold,
   });
   const ready = stateReady && (fontsLoaded || !!fontError);
   useEffect(() => {

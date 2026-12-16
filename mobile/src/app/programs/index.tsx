@@ -1,6 +1,6 @@
 import { View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Eyebrow, Header, ModalHeader, Pill, ProgressBar, Row, Screen, Txt } from '@/components/ui';
+import { Card, Eyebrow, Header, ModalHeader, Pill, ProBadge, ProgressBar, Row, Screen, Txt } from '@/components/ui';
 import { ProgramFacts } from '@/components/ProgramFacts';
 import { PROGRAMS, programCompletion } from '@/domain/programs';
 import { L, t, type TKey } from '@/lib/i18n';
@@ -26,7 +26,7 @@ export default function Programs() {
             <Card key={p.id} accent={active} onPress={() => router.push({ pathname: '/programs/[id]', params: { id: p.id } })}>
               <Row style={{ justifyContent: 'space-between' }}>
                 <Eyebrow>{t(`goal.${p.goal}` as TKey)}</Eyebrow>
-                {!unlocked ? <Pill label="PRO" icon="lock" /> : active ? <Pill label={t('progs.active')} color={colors.success} /> : null}
+                {!unlocked ? <ProBadge /> : active ? <Pill label={t('progs.active')} color={colors.success} /> : null}
               </Row>
               <Txt v="title" style={{ marginTop: 4 }}>
                 {L(p.name)}

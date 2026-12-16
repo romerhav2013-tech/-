@@ -7,7 +7,7 @@ export type IconName =
   | 'check' | 'chevron' | 'back' | 'flame' | 'trophy' | 'calendar' | 'settings' | 'bell' | 'video'
   | 'users' | 'target' | 'clock' | 'star' | 'plus' | 'minus' | 'trash' | 'info' | 'shield' | 'undo'
   | 'volume' | 'refresh' | 'mail' | 'paddle' | 'bolt' | 'medal' | 'sunrise' | 'spiral' | 'cpu' | 'cap'
-  | 'strength' | 'ball' | 'search' | 'alert';
+  | 'strength' | 'ball' | 'search' | 'alert' | 'crown' | 'filter' | 'chevronDown';
 
 const P: Record<IconName, string> = {
   home: 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',
@@ -53,9 +53,12 @@ const P: Record<IconName, string> = {
   strength: 'M4 9v6M7 7v10M17 7v10M20 9v6M7 12h10',
   ball: 'M12 12h.01',
   search: 'M20 20l-4.6-4.6',
+  crown: 'M3.5 8l4.5 4 4-6.5 4 6.5 4.5-4-1.8 10.5H5.3z',
+  filter: 'M4 5h16l-6.2 7.6v5.9l-3.6 1.8v-7.7z',
+  chevronDown: 'M6 9l6 6 6-6',
 };
 
-const FILLED: IconName[] = ['play', 'pause', 'skip'];
+const FILLED: IconName[] = ['play', 'pause', 'skip', 'crown'];
 const MIRROR: IconName[] = ['chevron', 'back', 'skip', 'undo'];
 
 export function Icon({ name, size = 24, color = '#fff', strokeWidth = 2 }: { name: IconName; size?: number; color?: string; strokeWidth?: number }) {

@@ -161,6 +161,8 @@ export const en: Record<TKey, string> = {
   'home.whatsInsideAdapted': 'What\'s inside · adapted ({{n}})',
   'home.streakDays': 'days in a row',
   'home.drillsCount': '{{n}} drills',
+  'home.settings': 'Settings',
+  'home.streakDay': 'day in a row',
 
   'adapt.progress': '{{drill}}: {{pct}}% success. Moving up to {{to}}',
   'adapt.volumeUp': '{{drill}}: {{pct}}% success. A bit more time',
@@ -174,6 +176,14 @@ export const en: Record<TKey, string> = {
   'lib.all': 'All',
   'lib.allLevels': 'All levels',
   'lib.empty': 'No drills found',
+  'lib.filterBy': 'Filter by',
+  'lib.technique': 'Technique',
+  'lib.level': 'Level',
+  'lib.clearAll': 'Clear all',
+  'lib.allDrills': 'All drills',
+  'lib.view': 'View',
+  'lib.pro': 'Premium drill',
+  'lib.locked': 'Locked',
 
   'drill.notFound': 'Drill not found.',
   'drill.tips': 'Do it right',

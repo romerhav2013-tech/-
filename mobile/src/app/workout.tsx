@@ -172,7 +172,7 @@ export default function Workout() {
   const left = remainingSec(state, now);
   const paused = state.pausedAt !== null;
   // The ball's orange while playing, the table's blue while resting, neutral while getting ready.
-  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.rest : colors.text;
+  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.rest : colors.accent;
   const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
   const nextItem = state.phase === 'rest' ? state.plan.items[state.index + 1] : state.plan.items[state.index + 1];
   const attempts = state.success + state.miss;
@@ -227,7 +227,7 @@ export default function Workout() {
           const fill = i < state.index ? 1 : i > state.index ? 0 : state.phase === 'rest' ? 1 : state.phase === 'work' ? Math.max(0.04, dur ? 1 - ringValue : ringValue) : 0;
           return (
             <View key={i} style={{ flex: 1, height: 4, borderRadius: 2, backgroundColor: colors.surface3, overflow: 'hidden' }}>
-              <View style={{ width: `${Math.round(Math.min(1, fill) * 100)}%`, height: 4, backgroundColor: i < state.index ? colors.text : phaseColor }} />
+              <View style={{ width: `${Math.round(Math.min(1, fill) * 100)}%`, height: 4, backgroundColor: i < state.index ? colors.accent : phaseColor }} />
             </View>
           );
         })}

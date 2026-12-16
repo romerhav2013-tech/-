@@ -15,8 +15,8 @@ const TABS: { name: string; icon: IconName; label: () => string }[] = [
 ];
 
 /**
- * Own tab bar. The active tab is marked the way the table marks its edge: a 2 px line on top,
- * plus full-strength icon and label. No pill, no haptic (plain navigation).
+ * Own tab bar: white, a hairline on top, the active tab's icon and label in the blue.
+ * No pill, no haptic (plain navigation).
  */
 function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
   const { colors } = useTheme();
@@ -24,7 +24,7 @@ function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
     <View
       style={{
         flexDirection: 'row',
-        backgroundColor: colors.bg,
+        backgroundColor: colors.surface,
         borderTopWidth: StyleSheet.hairlineWidth,
         borderTopColor: colors.border,
         paddingBottom: Math.max(insets.bottom, 8),
@@ -47,12 +47,11 @@ function TabBar({ state, emitter, navigateToTab, insets }: BottomTabBarProps) {
             }}
             style={({ pressed }) => ({ flex: 1, alignItems: 'center', gap: 4, paddingTop: 10, minHeight: 56, opacity: pressed ? 0.6 : 1 })}
           >
-            <View style={{ position: 'absolute', top: 0, width: 28, height: 2, backgroundColor: focused ? colors.line : 'transparent' }} />
-            <Icon name={tab.icon} size={22} color={focused ? colors.text : colors.textFaint} strokeWidth={focused ? 2 : 1.8} />
+            <Icon name={tab.icon} size={23} color={focused ? colors.accent : colors.textFaint} strokeWidth={focused ? 2.1 : 1.8} />
             <Text
               numberOfLines={1}
               maxFontSizeMultiplier={1.3}
-              style={{ fontSize: 11, lineHeight: 14, fontFamily: focused ? fonts.semibold : fonts.regular, color: focused ? colors.text : colors.textDim }}
+              style={{ fontSize: 11, lineHeight: 14, fontFamily: focused ? fonts.bold : fonts.medium, color: focused ? colors.accent : colors.textDim }}
             >
               {tab.label()}
             </Text>
