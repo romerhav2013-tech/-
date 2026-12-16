@@ -205,6 +205,14 @@ no fake discounts, no crossed-out prices, no "most popular" unless measured.
 last session date and adherence as numbers. AI coach: show the result (score ring and
 three concrete tips), never a robot, sparkle or "AI-powered" label.
 
+**Match with umpire (`app/match/`).** Read at 1 to 3 m, like the workout. The scoreboard is
+the table seen from the umpire's chair (`components/ScoreTable.tsx`: blue top, white edge and
+centre line, the net with its posts); a tap on a half gives that player the point. That table
+is the screen's one bold move. Rules live only in `domain/match.ts` (state worked out from the
+list of points, so undo always works). Halves swap when the players change ends. Every call is
+spoken (its own `umpireVoice` setting) and written under the table. Landscape puts the controls
+beside the table. Free for everyone.
+
 **Onboarding.** At most three steps, each asks one question that changes the plan (level,
 hand, goal). No illustrated slides, no "בוא נתחיל!" voice.
 

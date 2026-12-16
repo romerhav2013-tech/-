@@ -5,6 +5,9 @@ export const KEYS = {
   state: 'ttcoach:state:v1',
   teasers: 'ttcoach:teasers:v1',
   premiumDrills: 'ttcoach:premium-drills:v1',
+  /** The umpire: the match being played, and the last finished ones. */
+  matchLive: 'ttcoach:match-live:v1',
+  matches: 'ttcoach:matches:v1',
 } as const;
 
 export async function loadJSON<T>(key: string): Promise<T | null> {

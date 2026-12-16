@@ -11,6 +11,8 @@ export const palette = {
   /** The table top under the lamp. */
   table: '#1F63C6',
   tableEdge: '#123D7E',
+  /** The net and its posts, on the umpire's scoreboard. */
+  net: '#0A1428',
   /** The ball. */
   ball: '#FF6B1A',
   success: '#16A05A',

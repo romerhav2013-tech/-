@@ -18,6 +18,7 @@ import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
 import { ProCard } from '@/components/ProCard';
+import { ScoreTable } from '@/components/ScoreTable';
 
 /**
  * Home: one thing to do (today's workout), the week at a glance, and a short list of
@@ -162,6 +163,33 @@ export default function Home() {
           </View>
         </Section>
       )}
+
+      {/* The umpire: a match with score, serves and calls */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('match.homeTitle')}. ${t('match.homeSub')}`}
+        onPress={() => router.push('/match')}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm + 2, marginTop: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.75 : 1 })}
+      >
+        <ScoreTable compact style={{ width: 96, height: 62 }}>
+          {[11, 9].map((n) => (
+            <View key={n} style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+              <Num size={22} color={colors.white} style={{ fontFamily: fonts.numHeavy, lineHeight: 26 }}>
+                {n}
+              </Num>
+            </View>
+          ))}
+        </ScoreTable>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Txt numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21 }}>
+            {t('match.homeTitle')}
+          </Txt>
+          <Txt v="caption" dim numberOfLines={2}>
+            {t('match.homeSub')}
+          </Txt>
+        </View>
+        <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
+      </Pressable>
 
       {/* Premium stays findable from the first screen; subscribers only see it in the demo build */}
       {(!isPremium || DEMO) && (

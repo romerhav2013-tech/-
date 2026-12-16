@@ -40,6 +40,8 @@ export interface Settings {
   profile: PlayerProfile | null;
   /** The player's own video per drill (a file in the app's storage), keyed by drill id. */
   drillVideos: Record<string, string>;
+  /** The umpire calls the score aloud during a match (separate from the workout voice). */
+  umpireVoice: boolean;
 }
 
 export interface PlayerProfile {
@@ -85,6 +87,7 @@ const defaultSettings = (): Settings => ({
   friendCode: null,
   profile: null,
   drillVideos: {},
+  umpireVoice: true,
 });
 
 const defaultData = (): Data => ({
