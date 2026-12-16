@@ -1,9 +1,9 @@
 // Browser bundle for render.js: draws one video frame, or one still picture, of a drill onto a
 // canvas. Bundle with esbuild (see README.md). Pure domain code only: no React Native.
-import { frameAt, cycleLength, type Caption, type Kind } from '@/domain/drills/anim';
+import { frameAt, cycleLength, TABLE_H, TABLE_L, TABLE_W, type Caption, type Kind } from '@/domain/drills/anim';
 import { animFor } from '@/domain/drills/animSpecs';
 import { FREE_DRILLS } from '@/domain/drills/free';
-import { buildScene, makeCamera, project, staticScene, HALL, PALETTE_HALL, L_BEHIND_NET, L_FLOOR, L_FRONT, L_UNDER, type Camera, type Palette, type Prim, type ViewId } from '@/domain/drills/rig';
+import { buildScene, makeCamera, project, staticScene, toWorld, HALL, PALETTE_HALL, L_BEHIND_NET, L_FLOOR, L_FRONT, L_UNDER, type Camera, type Palette, type Prim, type V3, type ViewId } from '@/domain/drills/rig';
 import { he } from '@/lib/i18n/he';
 import premium from '../../supabase/seed/drills.premium.json';
 
@@ -158,21 +158,212 @@ function pill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number,
   if (dot) { ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(x0 + padX + 5, y + h / 2, 6, 0, Math.PI * 2); ctx.fill(); }
 }
 
-/** The first moment the player ("me") meets the ball, for a still that shows the drill's stroke. */
-function stillTime(d: any): number {
+/** The first moment `who` meets the ball (by default the player), for a still that shows the stroke. */
+function stillTime(d: any, who: 'me' | 'opp' = 'me'): number {
   const spec = animFor(d);
   const cyc = cycleLength(spec);
   let best = -1, bestC = 0;
   for (let t = 0; t < cyc * 2; t += 1 / 120) {
-    const c = frameAt(spec, t).contact.me;
+    const c = frameAt(spec, t).contact[who];
     if (c > bestC + 0.01) { bestC = c; best = t; }
     if (bestC > 0.97 && c < bestC - 0.2) break;
   }
-  return best >= 0 && bestC > 0.5 ? best : cyc * 0.4;
+  if (best >= 0 && bestC > 0.5) return best;
+  return who === 'opp' ? stillTime(d, 'me') : cyc * 0.4;
+}
+
+// --- Drill pictures ------------------------------------------------------------------
+// Each category is seen from its own place in the hall, and the picture carries the drill's own
+// pattern: every shot of one round drawn over the table, and the player's steps on the floor.
+
+const vsub = (a: V3, b: V3): V3 => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+const vdot = (a: V3, b: V3) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const vcross = (a: V3, b: V3): V3 => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const vnorm = (a: V3): V3 => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+
+interface Shot { eye: V3; target: V3; view: ViewId; fit: 'near' | 'all'; steps: boolean }
+/** Where each category is seen from, in metres: the table's centre is 0,0 and the player stands at -y. */
+export const SHOTS: Record<string, Shot> = {
+  // From the side, on the forehand side: the stroke's whole swing.
+  ts: { eye: [5.0, -1.4, 1.9], target: [0, -0.3, 0.8], view: 'side', fit: 'near', steps: false },
+  // From the side, on the backhand side.
+  bl: { eye: [-5.0, -1.4, 1.9], target: [0, -0.3, 0.8], view: 'side', fit: 'near', steps: false },
+  // Behind the player and above, over the forehand side: both players and where the ball goes.
+  fh: { eye: [2.3, -3.9, 2.7], target: [0.15, -0.3, 0.85], view: 'top', fit: 'all', steps: true },
+  // The same over the backhand side.
+  bh: { eye: [-2.3, -3.9, 2.7], target: [-0.15, -0.3, 0.85], view: 'top', fit: 'all', steps: true },
+  // From where the receiver stands: the server faces the camera.
+  sv: { eye: [0.8, 6.2, 3.0], target: [0, -0.8, 0.85], view: 'front', fit: 'all', steps: false },
+  // The broadcast camera, high behind the player.
+  rc: { eye: [0.3, -4.6, 3.1], target: [0, 0.4, 0.8], view: 'top', fit: 'all', steps: false },
+  // High at the net: the short balls on the player's half.
+  ch: { eye: [3.4, 0.8, 3.4], target: [0, -0.5, 0.75], view: 'top', fit: 'near', steps: false },
+  // From above: the steps on the floor.
+  fw: { eye: [0, -3.6, 7], target: [0, -0.4, 0.4], view: 'top', fit: 'near', steps: true },
+};
+
+/**
+ * The shots that suit each category, its own first. render.js lets the drills of a category take
+ * turns between them, wide and closer on the player, so pictures next to each other differ.
+ */
+const CANDIDATES: Record<string, string[]> = {
+  fh: ['fh', 'ts', 'rc', 'ch'],
+  bh: ['bh', 'bl', 'rc', 'sv'],
+  ts: ['ts', 'fh', 'bl', 'bh'],
+  bl: ['bl', 'bh', 'sv', 'ts', 'rc', 'fh'],
+  sv: ['sv', 'ts', 'fh', 'bh', 'rc', 'fw', 'ch'],
+  rc: ['rc', 'sv', 'bh', 'fh'],
+  ch: ['ch', 'sv', 'rc', 'bl'],
+  fw: ['fw', 'rc', 'fh', 'bh'],
+};
+/** The moment of the picture: the player's hit, a moment after it, or the partner's hit. */
+type Moment = 'hit' | 'after' | 'opp';
+function candidates(cat: string): [string, number, Moment][] {
+  const [own, ...rest] = CANDIDATES[cat] ?? CANDIDATES.ts;
+  const out: [string, number, Moment][] = [];
+  for (const m of ['hit', 'after', 'opp'] as Moment[]) {
+    // Closer only where the camera sees the player's face or side, not from behind or above.
+    const close = (k: string) => k !== 'rc' && k !== 'fw';
+    out.push([own, 1, m]);
+    if (close(own)) out.push([own, 1.45, m]);
+    for (const k of rest) out.push([k, 1, m]);
+    for (const k of rest) if (close(k)) out.push([k, 1.45, m]);
+  }
+  return out;
+}
+
+/** A camera at the shot's place, its lens set so `fit` fills the picture. */
+function shotCamera(s: Shot, w: number, h: number, fit: V3[], pad: number): Camera {
+  const f = vnorm(vsub(s.target, s.eye));
+  const r = vnorm(vcross(f, [0, 0, 1]));
+  const u = vcross(r, f);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of fit) {
+    const v = vsub(p, s.eye); const z = vdot(v, f);
+    const x = vdot(v, r) / z, y = vdot(v, u) / z;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  const focal = Math.min((w - 2 * pad) / (x1 - x0), (h - 2 * pad) / (y1 - y0));
+  return { view: s.view, eye: s.eye, f, r, u, focal, cx: w / 2 - (focal * (x0 + x1)) / 2, cy: h / 2 + (focal * (y0 + y1)) / 2, W: w, H: h, mirror: false };
+}
+
+/** The room for any camera: the lit floor, the barriers on the far sides and the dark hall above them. */
+function room(ctx: CanvasRenderingContext2D, cam: Camera, w: number, h: number) {
+  ctx.fillStyle = HALL.floor; ctx.fillRect(0, 0, w, h);
+  const c = project(cam, [0, 0, 0]);
+  const g = ctx.createRadialGradient(c.x, c.y, 8, c.x, c.y, w * 0.8);
+  g.addColorStop(0, HALL.floorLit); g.addColorStop(1, HALL.floor);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, w, h);
+  const X = 3.4, Y = 6.6, e = cam.eye;
+  const walls: V3[][] = [];
+  if (Math.abs(e[0]) > 1.2) { const x = -Math.sign(e[0]) * X; walls.push([[x, -Y, 0], [x, Y, 0], [x, Y, 0.75], [x, -Y, 0.75]]); }
+  if (Math.abs(e[1]) > 1.2) { const y = -Math.sign(e[1]) * Y; walls.push([[-X, y, 0], [X, y, 0], [X, y, 0.75], [-X, y, 0.75]]); }
+  const fill = (pts: V3[], color: string) => {
+    ctx.fillStyle = color; ctx.beginPath();
+    pts.map((p) => project(cam, p)).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y)));
+    ctx.closePath(); ctx.fill();
+  };
+  for (const q of walls) fill([q[3], q[2], [q[2][0], q[2][1], 9], [q[3][0], q[3][1], 9]], HALL.wall);
+  for (const q of walls) {
+    fill(q, HALL.barrier);
+    const a = project(cam, q[2]), b = project(cam, q[3]);
+    ctx.strokeStyle = HALL.barrierTop; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+  }
+}
+
+/** One round of the drill: every shot's flight and bounces, and where the player stands. */
+function rally(d: any) {
+  const spec = animFor(d);
+  const cyc = cycleLength(spec);
+  const seen = new Set<string>();
+  const arcs: { pts: V3[]; who: 'me' | 'opp' }[] = [];
+  const bounces: { p: V3; who: 'me' | 'opp' }[] = [];
+  const steps: V3[] = [];
+  for (let t = 0; t < cyc; t += 1 / 60) {
+    const f = frameAt(spec, t);
+    steps.push(toWorld(f.me.x, f.me.y, -TABLE_H));
+    if (f.arc.length < 2 || !f.ball || f.toss) continue;
+    const a = f.arc[0], b = f.arc[f.arc.length - 1];
+    const k = [a.x, a.y, b.x, b.y].map((n) => n.toFixed(2)).join();
+    if (seen.has(k)) continue;
+    seen.add(k);
+    const who = f.caption?.who ?? 'me';
+    arcs.push({ pts: f.arc.map((p) => toWorld(p.x, p.y, p.h)), who });
+    for (const q of f.bounces) bounces.push({ p: toWorld(q.x, q.y, 0.004), who });
+  }
+  return { arcs, bounces, steps };
+}
+
+/** Points that must be in the picture: the table (or the player's half of it), the player, and the partner when the whole table shows. */
+function fitPoints(s: Shot, me: { x: number; y: number }, opp: { x: number; y: number } | null, steps: V3[]): V3[] {
+  const hw = TABLE_W / 2, hl = TABLE_L / 2;
+  const y1 = s.fit === 'near' ? 0.15 : hl;
+  const pts: V3[] = [[-hw, -hl, TABLE_H], [hw, -hl, TABLE_H], [-hw, y1, TABLE_H], [hw, y1, TABLE_H]];
+  const body = (b: { x: number; y: number }, top: number) => {
+    const m = toWorld(b.x, b.y, -TABLE_H);
+    for (const dx of [-0.45, 0.45]) for (const dy of [-0.4, 0.4]) for (const z of [0, top]) pts.push([m[0] + dx, m[1] + dy, z]);
+  };
+  body(me, 1.9);
+  if (opp && s.fit === 'all' && s.view !== 'front' && s.eye[2] < 6) body(opp, 1.95);
+  for (const p of steps) pts.push(p);
+  return pts;
+}
+
+/** A drill's picture: its category's shot, the moment the player hits, its pattern drawn over the table. */
+function card(ctx: CanvasRenderingContext2D, d: any, shotKey: string, w: number, h: number, zoom = 1, moment: Moment = 'hit') {
+  const s = SHOTS[shotKey];
+  const spec = animFor(d);
+  const t = moment === 'opp' ? stillTime(d, 'opp') : stillTime(d, 'me') + (moment === 'after' ? 0.3 : 0);
+  const frame = frameAt(spec, t);
+  const r = rally(d);
+  // The player's steps, when they move far enough for it to be part of the drill.
+  const xs = r.steps.map((p) => p[0]), ys = r.steps.map((p) => p[1]);
+  const moves = Math.max(...xs) - Math.min(...xs) > 0.45 || Math.max(...ys) - Math.min(...ys) > 0.45;
+  const steps = moves && s.steps;
+  const cam = shotCamera(s, w, h, fitPoints(s, frame.me, frame.opp, steps ? r.steps : []), 12);
+  if (zoom !== 1) {
+    // Closer on the player: their chest moves halfway to the middle of the picture.
+    const p = project(cam, toWorld(frame.me.x, frame.me.y, 1.15 - TABLE_H));
+    const tx = (p.x + w / 2) / 2, ty = (p.y + h / 2) / 2;
+    cam.cx = tx - zoom * (p.x - cam.cx); cam.cy = ty - zoom * (p.y - cam.cy); cam.focal *= zoom;
+  }
+  const pal: Palette = { ...PALETTE_HALL, path: HALL.mePath, hit: HALL.me };
+  room(ctx, cam, w, h);
+  const st = staticScene(cam, pal, spec.zones);
+  // From the partner's side the camera stands where the partner would, and the shots of the
+  // player's half and the close ones would only cut them at the edge: leave the partner out.
+  const opp = s.view === 'front' || s.fit === 'near' || zoom !== 1 ? null : frame.opp;
+  const sc = buildScene(spec, t, { frame: { ...frame, arc: [], opp }, view: s.view, cam, pal, labels: { me: '', opp: '' } });
+  const L = (l: number) => sc.prims.filter((p) => p.layer === l);
+  const line = (pts: V3[], color: string, width: number, op: number, dash: number[] = []) => {
+    ctx.globalAlpha = op; ctx.setLineDash(dash); ctx.strokeStyle = color; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    ctx.beginPath(); pts.map((p) => project(cam, p)).forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.stroke();
+    ctx.globalAlpha = 1; ctx.setLineDash([]);
+  };
+  draw(ctx, st.under); draw(ctx, L(L_FLOOR));
+  if (steps) line(r.steps, HALL.mePath, 1.4, 0.75, [1, 4]);
+  draw(ctx, L(L_UNDER)); draw(ctx, st.table);
+  for (const a of r.arcs) line(a.pts, a.who === 'me' ? HALL.mePath : HALL.oppPath, 1.2, a.who === 'me' ? 0.95 : 0.7);
+  for (const b of r.bounces) {
+    const p = project(cam, b.p);
+    ctx.fillStyle = b.who === 'me' ? HALL.mePath : HALL.oppPath; ctx.beginPath(); ctx.arc(p.x, p.y, Math.max(1.6, 0.035 * p.s), 0, Math.PI * 2); ctx.fill();
+  }
+  draw(ctx, L(L_BEHIND_NET)); draw(ctx, st.net); draw(ctx, L(L_FRONT));
 }
 
 (window as any).TT = {
-  list: () => drills.map((d) => ({ id: d.id, he: d.name.he, en: d.name.en })),
+  list: () => drills.map((d) => ({ id: d.id, he: d.name.he, en: d.name.en, cat: d.category })),
+  /** A drill's picture from a shot in SHOTS (by default its category's), `zoom` times closer on the player. */
+  card(canvas: HTMLCanvasElement, id: string, shotKey?: string, zoom = 1, moment: Moment = 'hit') {
+    const d = find(id);
+    const ctx = canvas.getContext('2d')!;
+    const k = canvas.width / 360, w = 360, h = canvas.height / k;
+    ctx.setTransform(k, 0, 0, k, 0, 0);
+    card(ctx, d, shotKey ?? (SHOTS[d.category] ? d.category : 'ts'), w, h, zoom, moment);
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+  },
+  /** The [shot, zoom, moment] to try for a drill's picture, best first. */
+  candidates: (id: string) => candidates(find(id).category),
   /** Sim times at 30 fps, slowed around hits as in the app, and where the camera cuts. */
   times(id: string) {
     const spec = animFor(find(id));
@@ -229,10 +420,7 @@ function stillTime(d: any): number {
     }
     return { contact: Math.max(c.me, c.opp) };
   },
-  /**
-   * A still of the drill for its card: the room only, no text, at the moment the player hits.
-   * view 'side' for the drill pictures, 'player' (behind the player) for the welcome picture.
-   */
+  /** A plain still of the drill, the room only and no pattern, at the moment the player hits (the welcome picture). */
   poster(canvas: HTMLCanvasElement, id: string, view: ViewId, zoom = 1, lift = 0, shift = 0) {
     const d = find(id);
     const ctx = canvas.getContext('2d')!;

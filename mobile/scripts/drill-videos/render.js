@@ -1,6 +1,6 @@
 // Renders each drill's demo to an MP4 (720 x 900), or its still picture to a JPG. See README.md.
 //   node scripts/drill-videos/render.js <outDir> [id,id,...]               videos
-//   node scripts/drill-videos/render.js --posters <outDir> [id,id,...]     drill pictures (640 x 400)
+//   node scripts/drill-videos/render.js --posters <outDir>                 drill pictures (640 x 400), all of them
 //   node scripts/drill-videos/render.js --still <file.jpg> <id> <view> <w> <h> [zoom] [lift]
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
@@ -50,16 +50,43 @@ const POSTER = { w: 640, h: 400, q: 0.8 };
   const list = (await p.evaluate(() => TT.list())).filter((d) => !only || only.includes(d.id));
 
   if (mode === 'posters') {
+    // Drills of a category stand together in the library, so their pictures take turns between
+    // the category's shots (TT.candidates, best first): the least used shot comes first, the
+    // category's own wide shot counts half, and the shot of the drill just before is not used
+    // again. A picture must also be far enough from every picture so far: its fingerprint is the
+    // picture at 40 x 25, far enough = a mean difference of MIN_DIFF. Other moments of the drill
+    // (just after the hit, the partner's hit) are tried only when no shot at the hit is.
+    const MIN_DIFF = 2.5;
+    const kept = [], used = {}, last = {};
+    const diff = (a, b) => { let s = 0, n = 0; for (let i = 0; i < a.length; i += 4) { s += Math.abs(a[i] - b[i]) + Math.abs(a[i + 1] - b[i + 1]) + Math.abs(a[i + 2] - b[i + 2]); n += 3; } return s / n; };
     for (const d of list) {
       const file = path.join(OUT, d.id + '.jpg');
-      if (fs.existsSync(file)) continue;
-      const jpg = await p.evaluate(({ id, P }) => {
-        const c = document.createElement('canvas'); c.width = P.w; c.height = P.h;
-        TT.poster(c, id, 'side', 1.55, 2, 58);
-        return c.toDataURL('image/jpeg', P.q).split(',')[1];
-      }, { id: d.id, P: POSTER });
-      fs.writeFileSync(file, Buffer.from(jpg, 'base64'));
-      console.log(d.id, (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
+      const tries = (await p.evaluate((id) => TT.candidates(id), d.id)).map(([shot, zoom, moment], i) => {
+        const key = `${shot}${zoom !== 1 ? '-close' : ''}${moment !== 'hit' ? '-' + moment : ''}`;
+        const ckey = `${d.cat}:${key}`;
+        const own = i === 0 ? 2 : 1;
+        return { shot, zoom, moment, key, ckey, rank: [moment === 'hit' ? 0 : 1, ckey === last[d.cat] ? 1 : 0, (used[ckey] ?? 0) / own, i] };
+      });
+      tries.sort((a, b) => { for (let k = 0; k < 4; k++) if (a.rank[k] !== b.rank[k]) return a.rank[k] - b.rank[k]; return 0; });
+      let best = null;
+      for (const c of tries) {
+        const r = await p.evaluate(({ id, c, P }) => {
+          const cv = document.createElement('canvas'); cv.width = P.w; cv.height = P.h;
+          TT.card(cv, id, c.shot, c.zoom, c.moment);
+          const s = document.createElement('canvas'); s.width = 40; s.height = 25;
+          const x = s.getContext('2d'); x.drawImage(cv, 0, 0, 40, 25);
+          return { jpg: cv.toDataURL('image/jpeg', P.q).split(',')[1], fp: Array.from(x.getImageData(0, 0, 40, 25).data) };
+        }, { id: d.id, c, P: POSTER });
+        r.away = kept.length ? Math.min(...kept.map((k) => diff(k, r.fp))) : Infinity;
+        r.c = c;
+        if (!best || r.away > best.away) best = r;
+        if (r.away >= MIN_DIFF) { best = r; break; }
+      }
+      kept.push(best.fp);
+      used[best.c.ckey] = (used[best.c.ckey] ?? 0) + 1;
+      last[d.cat] = best.c.ckey;
+      fs.writeFileSync(file, Buffer.from(best.jpg, 'base64'));
+      console.log(d.id, best.c.key, best.away === Infinity ? '' : best.away.toFixed(1), (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
     }
     await b.close();
     return;
