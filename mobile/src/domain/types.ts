@@ -118,6 +118,7 @@ export type PremiumFeature =
   | 'advancedStats'
   | 'fullHistory'
   | 'cloudSync'
+  | 'soloPlans'
   | 'coachMode';
 
 export interface Program {

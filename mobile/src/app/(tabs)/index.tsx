@@ -2,12 +2,13 @@ import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppBar, Button, Card, Gap, Num, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { AppBar, Button, Card, Gap, Num, ProBadge, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillThumb } from '@/components/DrillThumb';
 import { Icon } from '@/components/Icon';
 import type { CategoryId, Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
 import { FREE_PLANS } from '@/domain/drills/free';
+import { SOLO_PLANS } from '@/domain/solo';
 import { currentStreak, trainedToday } from '@/domain/gamification';
 import { getProgram, programCompletion } from '@/domain/programs';
 import { startOfWeek } from '@/domain/stats';
@@ -27,7 +28,7 @@ import { ScoreTable } from '@/components/ScoreTable';
 export default function Home() {
   const { colors } = useTheme();
   const { data, settings } = useApp();
-  const { nameOf, isPremium, categoryOf } = useSubscription();
+  const { nameOf, isPremium, categoryOf, has } = useSubscription();
   const start = useStartWorkout();
   const adapt = useAdaptive();
   const programPlan = useNextProgramPlan();
@@ -164,12 +165,34 @@ export default function Home() {
         </Section>
       )}
 
+      {/* Solo workouts: training without a partner */}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('solo.homeTitle')}. ${t('solo.homeSub', { n: SOLO_PLANS.length + 1 })}`}
+        onPress={() => router.push('/solo')}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm + 2, marginTop: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.75 : 1 })}
+      >
+        <DrillThumb id="sv_pendulum" width={96} height={62} />
+        <View style={{ flex: 1, gap: 2 }}>
+          <Row gap={space.sm}>
+            <Txt numberOfLines={1} style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21, flexShrink: 1 }}>
+              {t('solo.homeTitle')}
+            </Txt>
+            {!has('soloPlans') && <ProBadge />}
+          </Row>
+          <Txt v="caption" dim numberOfLines={2}>
+            {t('solo.homeSub', { n: SOLO_PLANS.length + 1 })}
+          </Txt>
+        </View>
+        <Icon name="chevron" size={16} color={colors.textFaint} strokeWidth={2} />
+      </Pressable>
+
       {/* The umpire: a match with score, serves and calls */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={`${t('match.homeTitle')}. ${t('match.homeSub')}`}
         onPress={() => router.push('/match')}
-        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm + 2, marginTop: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.75 : 1 })}
+        style={({ pressed }) => ({ flexDirection: 'row', alignItems: 'center', gap: space.md, padding: space.sm + 2, marginTop: space.md, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, opacity: pressed ? 0.75 : 1 })}
       >
         <ScoreTable compact style={{ width: 96, height: 62 }}>
           {[11, 9].map((n) => (

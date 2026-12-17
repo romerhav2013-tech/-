@@ -197,7 +197,7 @@ the bottom.
 what it compares to ("3 more than last week"). One chart, one accent, muted grid, the
 current week highlighted. Medals as a quiet grid. No guilt, no red as a progress color.
 
-**Paywall.** Honest: four plain benefit lines, plan options with the real store price
+**Paywall.** Honest and detailed (the user asked for more detail in December 2026): the plans first, then "what Premium includes" as seven items, each an icon, a title with its number and one or two lines, every number read from the code that does the work (catalog, `SOLO_PLANS`, `PROGRAMS`, `ADAPTIVE`, `FREE_HISTORY_DAYS`), a note under server features when no server is configured, then the free vs premium table; plan options with the real store price
 and period, a trial line only when real, restore and terms as quiet links. No countdowns,
 no fake discounts, no crossed-out prices, no "most popular" unless measured.
 

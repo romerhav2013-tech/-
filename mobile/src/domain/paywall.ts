@@ -51,5 +51,6 @@ export const COMPARISON: ComparisonRow[] = [
   { key: 'adaptive', free: false, premium: true, feature: 'adaptive' },
   { key: 'history', free: 'cmp.history7', premium: 'cmp.historyAll', feature: 'fullHistory' },
   { key: 'advancedStats', free: false, premium: true, feature: 'advancedStats' },
+  { key: 'solo', free: 'cmp.soloFree', premium: 'cmp.soloPremium', feature: 'soloPlans' },
   { key: 'cloudSync', free: false, premium: true, feature: 'cloudSync' },
 ];

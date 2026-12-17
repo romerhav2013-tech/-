@@ -5,7 +5,8 @@ import type { PurchasesPackage } from 'react-native-purchases';
 import { Button, Card, Gap, Input, ModalHeader, Notice, Row, Screen, Txt, useHaptic } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { Medal } from '@/components/brand';
-import { annualSavingsPct, COMPARISON, PRICING } from '@/domain/paywall';
+import { ProIncludes } from '@/components/ProIncludes';
+import { annualSavingsPct, PRICING } from '@/domain/paywall';
 import type { PremiumFeature } from '@/domain/types';
 import { t, type TKey } from '@/lib/i18n';
 import { isCancelled } from '@/lib/purchases';
@@ -99,20 +100,17 @@ export default function Paywall() {
         <Txt v="bodyLg" dim style={{ marginTop: space.md }}>
           {justBought ? t('pw.thanksBody') : t('pw.alreadyBody')}
         </Txt>
-        <Card style={{ marginTop: space.xl, gap: space.sm }}>
-          {COMPARISON.filter((r) => r.premium === true && r.free !== true).map((row) => (
-            <Row key={row.key} gap={space.sm}>
-              <Icon name="check" size={20} color={colors.text} strokeWidth={2} />
-              <Txt style={{ flex: 1 }}>{t(`cmp.${row.key}` as TKey)}</Txt>
-            </Row>
-          ))}
-          {hasCoach && (
+        {hasCoach && (
+          <Card style={{ marginTop: space.xl }}>
             <Row gap={space.sm}>
               <Icon name="check" size={20} color={colors.text} strokeWidth={2} />
               <Txt style={{ flex: 1 }}>{t('pw.coachSub')}</Txt>
             </Row>
-          )}
-        </Card>
+          </Card>
+        )}
+        <View style={{ marginTop: space.xl }}>
+          <ProIncludes compare={false} />
+        </View>
       </Screen>
     );
   }
@@ -164,18 +162,6 @@ export default function Paywall() {
         <Txt style={{ marginTop: space.md }}>{t('pw.needConsent')}</Txt>
       ) : null}
 
-      {/* What you get: four lines, not a feature matrix */}
-      <View style={{ marginTop: space.xl, gap: space.md }}>
-        {(['adaptive', 'drills', 'programs', 'ai'] as const).map((k) => (
-          <Row key={k} style={{ alignItems: 'flex-start' }} gap={space.md}>
-            <View style={{ width: 26, height: 26, borderRadius: 13, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}>
-              <Icon name="check" size={16} color={colors.white} strokeWidth={2.6} />
-            </View>
-            <Txt style={{ flex: 1 }}>{t(`pw.benefit.${k}` as TKey)}</Txt>
-          </Row>
-        ))}
-      </View>
-
       {friendsMode ? (
         <Txt dim style={{ marginTop: space.xl }}>
           {t('pw.code_body')}
@@ -183,6 +169,11 @@ export default function Paywall() {
       ) : (
         planSection()
       )}
+
+      {/* What Premium includes, with the real numbers, and the free vs premium table */}
+      <View style={{ marginTop: space.xxl }}>
+        <ProIncludes />
+      </View>
       <Button title={t('pw.notNow')} variant="ghost" onPress={close} />
     </Screen>
   );

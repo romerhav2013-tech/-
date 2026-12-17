@@ -14,6 +14,7 @@ export const FEATURE_REQUIREMENT: Record<PremiumFeature, Entitlement> = {
   advancedStats: 'premium',
   fullHistory: 'premium',
   cloudSync: 'premium',
+  soloPlans: 'premium',
   coachMode: 'coach',
 };
 
