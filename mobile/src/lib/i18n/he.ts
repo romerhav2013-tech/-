@@ -57,6 +57,10 @@ export const he = {
   'goal.league': 'ליגה',
   'goal.serves': 'הגשות',
   'goal.competition': 'תחרות',
+  'goal.solo': 'לבד',
+  'goal.footwork': 'עבודת רגליים',
+  'goal.attack': 'התקפה',
+  'goal.defense': 'הגנה',
 
   // onboarding
   'onb.tagline': 'אימוני טניס שולחן שמתאימים את עצמם אליך.',

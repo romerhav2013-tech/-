@@ -1,8 +1,21 @@
 import { expandSession, getProgram, nextSession, programCompletion, PROGRAMS } from '../programs';
+import { FREE_DRILLS } from '../drills/free';
+import { PREMIUM } from './helpers';
+
+const ALL = new Map([...FREE_DRILLS, ...PREMIUM].map((d) => [d.id, d]));
 
 describe('programs', () => {
-  it('ships the three programs with 4–12 weeks and full phase coverage', () => {
-    expect(PROGRAMS.map((p) => p.id)).toEqual(['zero_to_league', 'winning_serves', 'competition_prep']);
+  it('use only drills that exist', () => {
+    for (const p of PROGRAMS) for (const ph of p.phases) for (const s of ph.sessions) for (const it of s) expect(`${p.id}:${it.drillId}:${ALL.has(it.drillId)}`).toBe(`${p.id}:${it.drillId}:true`);
+  });
+
+  it('keep the solo program to drills that need no partner', () => {
+    const p = getProgram('solo_month')!;
+    for (const ph of p.phases) for (const s of ph.sessions) for (const it of s) expect(ALL.get(it.drillId)?.modes).toContain('solo');
+  });
+
+  it('ships the programs with 4–12 weeks and full phase coverage', () => {
+    expect(PROGRAMS.map((p) => p.id)).toEqual(['zero_to_league', 'winning_serves', 'competition_prep', 'solo_month', 'fast_feet', 'topspin_attack', 'block_defense']);
     for (const p of PROGRAMS) {
       expect(p.weeks).toBeGreaterThanOrEqual(4);
       expect(p.weeks).toBeLessThanOrEqual(12);

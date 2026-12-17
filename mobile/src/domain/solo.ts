@@ -44,6 +44,15 @@ export const SOLO_PLANS: SoloPlan[] = [
     { he: 'צפצופים בקצב אקראי: זזים לכיוון, מכת צל וחזרה למרכז.', en: 'Random beeps: move, shadow stroke, back to the centre.' },
     [T('fw_jump_rope', 180), T('fw_react', 240), T('fw_box', 240), T('fw_split_step', 240), T('fw_react', 240, 0)]),
 
+  plan('solo_home_power', 'home', 1,
+    { he: 'כוח ורגליים', en: 'Leg power' },
+    { he: 'עליות על בהונות, כריעות, קפיצות מחליק וכוכב. בונה את הרגליים שמחזיקות את המשחק.', en: 'Calf raises, squat jumps, skater jumps and the star drill to build the legs your game stands on.' },
+    [T('fw_calf_ready', 180), T('fw_squat_jump', 180), T('fw_skater', 180), T('fw_star', 240), T('fw_lunge', 180, 0)]),
+  plan('solo_home_patterns', 'home', 2,
+    { he: 'צל של דפוסי משחק', en: 'Shadow match patterns' },
+    { he: 'פיבוט, פלקנברג, 2-1 והגשה ומכה שלישית, באוויר ובלי כדור.', en: 'Pivot, Falkenberg, 2-1 and serve plus third ball, in the air without a ball.' },
+    [T('fw_shadow_pivot', 240), T('fw_shadow_falkenberg', 240), T('fw_shadow_2_1', 240), T('fw_shadow_serve_attack', 240), T('fw_shadow_random_long', 300, 0)]),
+
   // At the table with a basket of balls: serves.
   plan('solo_sv_basics', 'table', 1,
     { he: 'שגרת הגשה וחוקיות', en: 'Serve routine and legal serves' },
@@ -73,6 +82,15 @@ export const SOLO_PLANS: SoloPlan[] = [
     { he: 'אימון סולו מלא', en: 'Full solo session' },
     { he: 'חימום רגליים, מכות צל, ואז הגשות מהשגרה ועד הגשות בלחץ.', en: 'Footwork warm-up, shadow strokes, then serves from routine to pressure.' },
     [T('fw_split_step', 240), T('fw_shadow_fh_bh', 180), S('sv_routine', 240, 20), S('sv_pendulum', 360, 30), S('sv_long', 300, 20), S('sv_target_zones', 300, 40), S('sv_pressure', 300, 20, 0)]),
+
+  plan('solo_sv_spin_all', 'table', 3,
+    { he: 'סיבוב לכל הכיוונים', en: 'Spin in every direction' },
+    { he: 'סולם סיבובים, הגשת רפאים, בקהנד קצר עם צד ובקהנד הפוכה.', en: 'Spin ladder, the ghost serve, short backhand sidespin and the reverse backhand.' },
+    [S('sv_spin_ladder', 300, 40), S('sv_ghost', 300, 20), S('sv_bh_short_side', 300, 30), S('sv_reverse_bh', 300, 20, 0)]),
+  plan('solo_sv_match', 'table', 2,
+    { he: 'הגשות כמו במשחק', en: 'Serves like in a match' },
+    { he: 'הגשה וחזרה לעמדה, קצרה לפורהנד, ארוכה עם טופ, שני הצדדים, ומשחק עד 7.', en: 'Serve and recover, short to the forehand, long topspin, both sides, and a game to 7.' },
+    [S('sv_ready_recover', 240, 20), S('sv_short_fh', 300, 30), S('sv_long_top', 300, 20), S('sv_fh_bh_alt', 300, 30), S('sv_game_seven', 300, 30, 0)]),
 
   // With a ball robot.
   plan('solo_robot_basics', 'robot', 1,

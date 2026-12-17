@@ -52,6 +52,10 @@ export const en: Record<TKey, string> = {
   'goal.league': 'League',
   'goal.serves': 'Serves',
   'goal.competition': 'Competition',
+  'goal.solo': 'Solo',
+  'goal.footwork': 'Footwork',
+  'goal.attack': 'Attack',
+  'goal.defense': 'Defence',
 
   'onb.tagline': 'Table tennis training that adapts to you.',
   'onb.chooseLanguage': 'Language',

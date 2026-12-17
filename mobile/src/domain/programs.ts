@@ -123,6 +123,126 @@ export const PROGRAMS: Program[] = [
       },
     ],
   },
+  {
+    id: 'solo_month', goal: 'solo', level: 1, weeks: 4, sessionsPerWeek: 3,
+    name: { he: 'חודש של אימון לבד', en: 'A Month of Solo Training' },
+    tagline: {
+      he: '4 שבועות בלי שותף: רגליים ומכות צל בבית, והגשות ליד שולחן עם סל כדורים.',
+      en: '4 weeks without a partner: footwork and shadow strokes at home, serves at a table with a basket of balls.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'רגליים ושגרת הגשה', en: 'Footwork & serve routine' },
+        sessions: [
+          [i('fw_calf_ready', 120, 0, 20), i('fw_shadow_fh_bh', 180), i('sv_routine', 240, 20), i('sv_spin_ladder', 300, 40, 0)],
+          [i('fw_squat_jump', 120, 0, 20), i('fw_side_shuffle', 180), i('sv_legal', 240, 20), i('sv_short_back', 300, 30, 0)],
+          [i('fw_jump_rope', 180), i('fw_shadow_pivot', 180), i('sv_ready_recover', 240, 20), i('sv_target', 300, 30, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'סיבוב, דיוק ותנועה', en: 'Spin, accuracy & movement' },
+        sessions: [
+          [i('fw_skater', 180), i('fw_shadow_falkenberg', 240), i('sv_pendulum', 300, 30), i('sv_game_seven', 300, 30, 0)],
+          [i('fw_star', 240), i('fw_shadow_2_1', 240), i('sv_long_top', 300, 20), i('sv_short_fh', 300, 30, 0)],
+          [i('fw_calf_ready', 120, 0, 20), i('fw_shadow_serve_attack', 240), i('sv_fh_bh_alt', 300, 30), i('sv_bh_short_side', 300, 30, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'fast_feet', goal: 'footwork', level: 2, weeks: 6, sessionsPerWeek: 3,
+    name: { he: 'רגליים מהירות', en: 'Fast Feet' },
+    tagline: {
+      he: '6 שבועות של עבודת רגליים: מצעדים יציבים, דרך דפוסי תנועה ועד כדורים אקראיים.',
+      en: '6 weeks of footwork: from steady steps, through movement patterns, to random balls.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'צעדים ויציבות', en: 'Steps & balance' },
+        sessions: [
+          [i('fw_calf_ready', 120, 0, 20), i('fw_side_shuffle', 180), i('fh_2pt', 300), i('bh_fh_mix', 300, 0, 0)],
+          [i('fw_skater', 180), i('fw_shadow_pivot', 240), i('fw_pivot', 300), i('bl_2pt', 240, 0, 0)],
+          [i('fw_star', 240), i('fw_box', 240), i('fw_2_1', 300), i('sv_ready_recover', 240, 20, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'דפוסי תנועה', en: 'Movement patterns' },
+        sessions: [
+          [i('fw_split_step', 180), i('fw_shadow_falkenberg', 240), i('fw_falkenberg', 300, 0, 45), i('fh_3pt', 300, 0, 0)],
+          [i('fw_crossover', 240), i('fw_shadow_2_1', 240), i('fw_2_1', 300), i('fw_recovery', 240, 0, 0)],
+          [i('fw_lunge', 180), i('fw_in_out_bh', 300), i('ch_push_long_short', 300), i('fw_shadow_serve_attack', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 5, toWeek: 6, focus: { he: 'תנועה אקראית', en: 'Random movement' },
+        sessions: [
+          [i('fw_react', 240), i('fw_random', 300, 0, 45), i('fh_random', 300), i('bl_random', 240, 0, 0)],
+          [i('fw_shadow_random_long', 300), i('fw_random_long', 300, 0, 45), i('bh_random', 300, 0, 0)],
+          [i('fw_star', 240), i('fw_reaction_point', 240), i('fw_random', 300, 0, 45), i('sv_ready_recover', 240, 20, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'topspin_attack', goal: 'attack', level: 2, weeks: 8, sessionsPerWeek: 3,
+    name: { he: 'התקפת טופספין', en: 'Topspin Attack' },
+    tagline: {
+      he: '8 שבועות: טופספין יציב, אחריו תנועה וכוח, ובסוף טופספין מול טופספין.',
+      en: '8 weeks: a steady topspin, then movement and power, and finally topspin against topspin.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 3, focus: { he: 'טופספין יציב', en: 'A steady topspin' },
+        sessions: [
+          [i('fw_shadow_fh_bh', 120, 0, 20), i('ts_consistency', 300), i('ts_vs_block', 300), i('sv_third', 300, 20, 0)],
+          [i('fw_inout', 120, 0, 20), i('ts_loop', 300), i('ts_bh', 300), i('rc_long', 300, 0, 0)],
+          [i('fw_split_step', 180), i('ts_fh_first', 300), i('ts_after_push', 360), i('bl_active', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 4, toWeek: 6, focus: { he: 'תנועה וכוח', en: 'Movement & power' },
+        sessions: [
+          [i('fw_shadow_falkenberg', 180), i('ts_fh_bh_switch', 300), i('fw_falkenberg', 300, 0, 45), i('ts_power', 240, 0, 0)],
+          [i('fw_react', 180), i('ts_vs_chop', 300), i('ts_bh_vs_chop', 300), i('sv_3rd_fh', 360, 20, 0)],
+          [i('fw_shadow_2_1', 180), i('ts_wide_angle', 300), i('ts_body', 300), i('sv_3rd_bh', 360, 20, 0)],
+        ],
+      },
+      {
+        fromWeek: 7, toWeek: 8, focus: { he: 'טופספין מול טופספין', en: 'Topspin against topspin' },
+        sessions: [
+          [i('fw_shadow_random_long', 240), i('ts_loop_loop', 300), i('ts_counter_far', 300), i('fw_random_long', 300, 0, 0)],
+          [i('fw_split_step', 180), i('ts_spin_vary', 300), i('rc_flick', 300), i('sv_third', 300, 20, 0)],
+          [i('fw_react', 180), i('ts_fh_bh_switch', 300), i('fh_random', 300), i('bl_to_counter', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'block_defense', goal: 'defense', level: 2, weeks: 4, sessionsPerWeek: 3,
+    name: { he: 'בלוק והגנה', en: 'Block & Defence' },
+    tagline: {
+      he: '4 שבועות של חסימות וחיתוך הגנתי, ואיך עוברים מהגנה להתקפה.',
+      en: '4 weeks of blocks and defensive chops, and how to turn defence into attack.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'בלוק יציב', en: 'A steady block' },
+        sessions: [
+          [i('fw_split_step', 180), i('bl_consistency', 300), i('bl_fh', 240), i('bl_2pt', 300, 0, 0)],
+          [i('fw_side_shuffle', 180), i('bl_short_block', 240), i('bl_active', 300), i('bl_middle', 240, 0, 0)],
+          [i('fw_shadow_chop', 180), i('ch_chop_basic', 300), i('ch_chop_bh', 300), i('ch_push_long_short', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'מהגנה להתקפה', en: 'From defence to attack' },
+        sessions: [
+          [i('fw_react', 180), i('bl_random', 300), i('bl_vs_power', 240), i('bl_to_counter', 300, 0, 0)],
+          [i('fw_shadow_chop', 180), i('ch_defend', 300), i('ch_chop_float', 300), i('ch_chop_attack', 360, 0, 0)],
+          [i('fw_star', 180), i('bl_change_dir', 240), i('bl_soft_hard', 240), i('ch_lob', 240, 0, 0)],
+        ],
+      },
+    ],
+  },
 ];
 
 export function getProgram(id: string): Program | undefined {
