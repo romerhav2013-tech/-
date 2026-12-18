@@ -61,6 +61,12 @@ export const he = {
   'goal.footwork': 'עבודת רגליים',
   'goal.attack': 'התקפה',
   'goal.defense': 'הגנה',
+  'goal.basics': 'מתחילים',
+  'goal.receive': 'קבלה',
+  'goal.backhand': 'בקהנד',
+  'goal.shortGame': 'משחק קצר',
+  'goal.robot': 'רובוט',
+  'goal.matchPlay': 'משחק',
 
   // onboarding
   'onb.tagline': 'אימוני טניס שולחן שמתאימים את עצמם אליך.',

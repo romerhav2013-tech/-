@@ -243,6 +243,176 @@ export const PROGRAMS: Program[] = [
       },
     ],
   },
+  {
+    id: 'first_steps', goal: 'basics', level: 1, weeks: 4, sessionsPerWeek: 2,
+    name: { he: 'צעדים ראשונים', en: 'First Steps' },
+    tagline: {
+      he: '4 שבועות, פעמיים בשבוע: אחיזה, מכות בסיס והגשה חוקית, בקצב רגוע.',
+      en: '4 weeks, twice a week: grip, the basic strokes and a legal serve, at an easy pace.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'מכות בסיס', en: 'Basic strokes' },
+        sessions: [
+          [i('fw_shadow_fh_bh', 120, 0, 20), i('fh_cross', 240), i('bh_cross', 240), i('sv_legal', 240, 20, 0)],
+          [i('fw_shadow', 120, 0, 20), i('fh_counter', 240), i('ch_push', 240), i('sv_short', 240, 20, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'ראלי ראשון', en: 'A first rally' },
+        sessions: [
+          [i('fw_inout', 120, 0, 20), i('bh_counter', 240), i('bl_basic', 240), i('ts_basic', 240), i('sv_short_back', 240, 20, 0)],
+          [i('fw_shadow_fh_bh', 120, 0, 20), i('ch_backspin_serve_push', 240), i('rc_push', 240), i('fh_drive_serve', 240, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'return_master', goal: 'receive', level: 2, weeks: 4, sessionsPerWeek: 3,
+    name: { he: 'קבלה שמנצחת', en: 'Winning Returns' },
+    tagline: {
+      he: '4 שבועות של קריאת סיבוב, דחיפה קצרה ופליק, עד החזרה שמכתיבה את הנקודה.',
+      en: '4 weeks of reading spin, short pushes and flicks, up to a return that sets up the point.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'קריאה ושליטה', en: 'Reading & control' },
+        sessions: [
+          [i('fw_split_step', 120, 0, 20), i('rc_read_spin', 300), i('rc_short_push', 300), i('rc_long_push', 240, 0, 0)],
+          [i('fw_lunge', 120, 0, 20), i('rc_vs_side', 300), i('rc_vs_top', 300), i('rc_target', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('rc_vs_fast', 300), i('rc_long', 300), i('ch_angle_push', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'החזרה תוקפנית', en: 'Attacking returns' },
+        sessions: [
+          [i('fw_lunge', 120, 0, 20), i('rc_flick', 300), i('rc_banana', 300), i('rc_drop_short', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('rc_vs_half_long', 300), i('rc_flick_bh', 300), i('rc_aggressive', 240, 0, 0)],
+          [i('fw_react', 120, 0, 20), i('rc_mixed', 300), i('rc_mix_patterns', 300), i('rc_vs_serve_3rd', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'backhand_boost', goal: 'backhand', level: 2, weeks: 6, sessionsPerWeek: 3,
+    name: { he: 'בקהנד חזק', en: 'Backhand Boost' },
+    tagline: {
+      he: '6 שבועות שהופכים את הבקהנד ממכה שמחזירה למכה שתוקפת.',
+      en: '6 weeks that turn the backhand from a stroke that returns into one that attacks.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'בקהנד יציב', en: 'A steady backhand' },
+        sessions: [
+          [i('fw_shadow_fh_bh', 120, 0, 20), i('bh_cross', 300), i('bh_counter', 300), i('bh_line', 240, 0, 0)],
+          [i('fw_side_shuffle', 120, 0, 20), i('bh_target', 300), i('bh_drive_serve', 300), i('bh_punch', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('bh_2pt', 300), i('bh_middle', 300), i('sv_backhand', 240, 20, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'טופספין בקהנד', en: 'Backhand topspin' },
+        sessions: [
+          [i('fw_split_step', 120, 0, 20), i('ts_bh', 300), i('ts_bh_vs_chop', 300), i('bh_flick_long', 240, 0, 0)],
+          [i('fw_shadow_fh_bh', 120, 0, 20), i('rc_flick_bh', 300), i('sv_3rd_bh', 300, 20), i('bh_wide', 240, 0, 0)],
+          [i('fw_side_shuffle', 120, 0, 20), i('bh_fh_switch', 300), i('bh_change_dir', 300), i('bh_slow_fast', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 5, toWeek: 6, focus: { he: 'בקהנד במשחק', en: 'Backhand in play' },
+        sessions: [
+          [i('fw_react', 120, 0, 20), i('bh_banana_pr', 300), i('bh_random', 300), i('bh_match_play', 300, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('ts_fh_bh_switch', 300), i('rc_banana', 300), i('bh_random', 240, 0, 0)],
+          [i('fw_shadow_2_1', 120, 0, 20), i('sv_3rd_bh', 300, 20), i('bh_change_dir', 300), i('bh_match_play', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'short_game', goal: 'shortGame', level: 2, weeks: 4, sessionsPerWeek: 3,
+    name: { he: 'משחק קצר', en: 'The Short Game' },
+    tagline: {
+      he: '4 שבועות מעל השולחן: הגשה קצרה, דחיפה קצרה, עצירה ופליק.',
+      en: '4 weeks over the table: short serves, short pushes, drop shots and flicks.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'נגיעה ואורך', en: 'Touch & length' },
+        sessions: [
+          [i('fw_lunge', 120, 0, 20), i('sv_short_back', 240, 30), i('rc_short_push', 300), i('ch_two_bounce', 240, 0, 0)],
+          [i('fw_inout', 120, 0, 20), i('ch_push_long_short', 300), i('ch_heavy_push', 300), i('sv_short_fh', 240, 30, 0)],
+          [i('fw_lunge', 120, 0, 20), i('ch_short', 300), i('ch_angle_push', 300), i('ch_short_serve_game', 300, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'פליק ועצירה', en: 'Flicks & drops' },
+        sessions: [
+          [i('fw_inout', 120, 0, 20), i('ch_touch_short', 300), i('rc_drop_short', 300), i('sv_top_short', 240, 30, 0)],
+          [i('fw_lunge', 120, 0, 20), i('rc_flick_fh', 300), i('rc_flick_bh', 300), i('ch_push_to_flick', 300, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('ch_pressure_push', 300), i('rc_banana', 300), i('ch_short_serve_game', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'robot_month', goal: 'robot', level: 1, weeks: 4, sessionsPerWeek: 3,
+    name: { he: 'חודש עם רובוט', en: 'A Month with a Robot' },
+    tagline: {
+      he: '4 שבועות מול רובוט או מכונת כדורים: חזרות רבות, ואז תנועה וכדורים אקראיים.',
+      en: '4 weeks against a robot or ball machine: lots of repetitions, then movement and random balls.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'חזרות ויציבות', en: 'Repetition & consistency' },
+        sessions: [
+          [i('fw_split_step', 120, 0, 20), i('fh_cross', 300), i('bh_cross', 300), i('fh_counter', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('ts_basic', 300), i('ch_push', 300), i('bl_basic', 240, 0, 0)],
+          [i('fw_crossover', 120, 0, 20), i('bh_counter', 300), i('fh_2pt', 300), i('rc_read_spin', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'תנועה ואקראיות', en: 'Movement & randomness' },
+        sessions: [
+          [i('fw_split_step', 120, 0, 20), i('bh_fh_mix', 300), i('fw_falkenberg', 300, 0, 45), i('ts_vs_block', 240, 0, 0)],
+          [i('fw_crossover', 120, 0, 20), i('fw_pivot', 300), i('ts_loop', 300), i('rc_vs_top', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('fh_random', 300), i('bh_random', 300), i('fw_random', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
+  {
+    id: 'match_ready', goal: 'matchPlay', level: 3, weeks: 6, sessionsPerWeek: 3,
+    name: { he: 'מוכנים למשחק', en: 'Match Ready' },
+    tagline: {
+      he: '6 שבועות של דפוסי נקודה: הגשה ומכה שלישית, החזרה ומכה רביעית, וראלי חופשי.',
+      en: '6 weeks of point patterns: serve and third ball, return and fourth ball, and free rallies.',
+    },
+    phases: [
+      {
+        fromWeek: 1, toWeek: 2, focus: { he: 'מכה שלישית', en: 'Third ball' },
+        sessions: [
+          [i('fw_shadow_serve_attack', 120, 0, 20), i('sv_3rd_fh', 300, 20), i('ts_fh_first', 300), i('fh_to_bh_corner', 240, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('sv_3rd_bh', 300, 20), i('ts_after_push', 300), i('fh_one_two', 240, 0, 0)],
+          [i('fw_shadow_serve_attack', 120, 0, 20), i('sv_vary_length', 240, 20), i('ts_third_ball_pattern', 300), i('fh_match_play', 300, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 3, toWeek: 4, focus: { he: 'מכה רביעית', en: 'Fourth ball' },
+        sessions: [
+          [i('fw_split_step', 120, 0, 20), i('rc_vs_serve_3rd', 300), i('bl_to_counter', 300), i('ts_counter', 240, 0, 0)],
+          [i('fw_react', 120, 0, 20), i('rc_mix_patterns', 300), i('ts_counter_far', 300), i('bh_match_play', 300, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('rc_aggressive', 300), i('bl_change_dir', 300), i('fh_slow_fast', 240, 0, 0)],
+        ],
+      },
+      {
+        fromWeek: 5, toWeek: 6, focus: { he: 'נקודות בלחץ', en: 'Points under pressure' },
+        sessions: [
+          [i('fw_react', 120, 0, 20), i('sv_pressure', 240, 20), i('ts_third_ball_pattern', 300), i('fh_match_play', 300, 0, 0)],
+          [i('fw_split_step', 120, 0, 20), i('rc_mixed', 300), i('ts_loop_loop', 300), i('bh_match_play', 300, 0, 0)],
+          [i('fw_shadow_random_long', 120, 0, 20), i('sv_disguise', 240, 20), i('fh_random', 300), i('fw_random_long', 300, 0, 0)],
+        ],
+      },
+    ],
+  },
 ];
 
 export function getProgram(id: string): Program | undefined {

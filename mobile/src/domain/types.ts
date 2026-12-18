@@ -125,7 +125,7 @@ export interface Program {
   id: string;
   name: Bilingual;
   tagline: Bilingual;
-  goal: 'league' | 'serves' | 'competition' | 'solo' | 'footwork' | 'attack' | 'defense';
+  goal: 'league' | 'serves' | 'competition' | 'solo' | 'footwork' | 'attack' | 'defense' | 'basics' | 'receive' | 'backhand' | 'shortGame' | 'robot' | 'matchPlay';
   level: Level;
   weeks: number;
   sessionsPerWeek: number;

@@ -14,8 +14,18 @@ describe('programs', () => {
     for (const ph of p.phases) for (const s of ph.sessions) for (const it of s) expect(ALL.get(it.drillId)?.modes).toContain('solo');
   });
 
+  it('keep the robot program to drills a robot can feed', () => {
+    const p = getProgram('robot_month')!;
+    for (const ph of p.phases) for (const s of ph.sessions) for (const it of s) expect(`${it.drillId}:${ALL.get(it.drillId)?.modes.includes('robot')}`).toBe(`${it.drillId}:true`);
+  });
+
+  it('keep the beginner program to level 1 drills', () => {
+    const p = getProgram('first_steps')!;
+    for (const ph of p.phases) for (const s of ph.sessions) for (const it of s) expect(`${it.drillId}:${ALL.get(it.drillId)?.level}`).toBe(`${it.drillId}:1`);
+  });
+
   it('ships the programs with 4–12 weeks and full phase coverage', () => {
-    expect(PROGRAMS.map((p) => p.id)).toEqual(['zero_to_league', 'winning_serves', 'competition_prep', 'solo_month', 'fast_feet', 'topspin_attack', 'block_defense']);
+    expect(PROGRAMS.map((p) => p.id)).toEqual(['zero_to_league', 'winning_serves', 'competition_prep', 'solo_month', 'fast_feet', 'topspin_attack', 'block_defense', 'first_steps', 'return_master', 'backhand_boost', 'short_game', 'robot_month', 'match_ready']);
     for (const p of PROGRAMS) {
       expect(p.weeks).toBeGreaterThanOrEqual(4);
       expect(p.weeks).toBeLessThanOrEqual(12);
