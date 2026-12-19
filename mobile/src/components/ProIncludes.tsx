@@ -29,7 +29,9 @@ export function ProIncludes({ compare = true }: { compare?: boolean }) {
   const total = new Set([...FREE_DRILLS.map((d) => d.id), ...teasers.map((d) => d.id)]).size;
   const drills = total > FREE_DRILLS.length ? String(total) : '150+';
 
-  const blocks: { icon: IconName; title: string; body: string; lines?: string[]; server?: boolean }[] = [
+  const weeks = PROGRAMS.map((p) => p.weeks);
+  const perWeek = PROGRAMS.map((p) => p.sessionsPerWeek);
+  const blocks: { icon: IconName; title: string; body: string; chips?: string[]; server?: boolean }[] = [
     { icon: 'grid', title: t('pw.incl.libraryTitle', { n: drills, free: FREE_DRILLS.length }), body: t('pw.incl.libraryBody') },
     {
       icon: 'paddle',
@@ -39,8 +41,8 @@ export function ProIncludes({ compare = true }: { compare?: boolean }) {
     {
       icon: 'calendar',
       title: t('pw.incl.programsTitle', { n: PROGRAMS.length }),
-      lines: PROGRAMS.map((p) => t('pw.incl.programLine', { name: L(p.name), weeks: p.weeks, per: p.sessionsPerWeek })),
-      body: t('pw.incl.programsBody'),
+      chips: PROGRAMS.map((p) => L(p.name)),
+      body: `${t('pw.incl.programsRange', { a: Math.min(...weeks), b: Math.max(...weeks), p: Math.min(...perWeek), q: Math.max(...perWeek) })} ${t('pw.incl.programsBody')}`,
     },
     {
       icon: 'refresh',
@@ -63,11 +65,17 @@ export function ProIncludes({ compare = true }: { compare?: boolean }) {
             </View>
             <View style={{ flex: 1, gap: 4 }}>
               <Txt style={{ fontFamily: fonts.bold, fontSize: 16, lineHeight: 21 }}>{b.title}</Txt>
-              {b.lines?.map((l) => (
-                <Txt key={l} v="caption" style={{ fontFamily: fonts.semibold }}>
-                  {l}
-                </Txt>
-              ))}
+              {b.chips ? (
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginVertical: 4 }}>
+                  {b.chips.map((c) => (
+                    <View key={c} style={{ paddingHorizontal: 10, paddingVertical: 4, borderRadius: radius.pill, backgroundColor: colors.surface2 }}>
+                      <Txt v="caption" style={{ fontFamily: fonts.semibold, lineHeight: 17 }}>
+                        {c}
+                      </Txt>
+                    </View>
+                  ))}
+                </View>
+              ) : null}
               <Txt v="caption" dim style={{ lineHeight: 20 }}>
                 {b.body}
               </Txt>

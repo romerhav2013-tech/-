@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { View } from 'react-native';
-import { Button, Figures, ModalHeader, Num, Row, Screen, Txt } from '@/components/ui';
+import { Button, Figures, HeroFigure, ModalHeader, Num, Row, Screen, Txt } from '@/components/ui';
 import { currentStreak } from '@/domain/gamification';
 import { weeklySummary } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
@@ -25,17 +25,11 @@ export default function Weekly() {
       <Txt v="h1">{t('week.title')}</Txt>
 
       {/* One hero figure: sessions this week, and how it compares */}
-      <View style={{ marginTop: space.xl }} accessible accessibilityLabel={`${w.sessions} ${t('prog.workoutsThisWeek')}`}>
-        <Num size={104} style={{ lineHeight: 104 }}>
-          {w.sessions}
-        </Num>
-        <Txt v="bodyLg">{t('prog.workoutsThisWeek')}</Txt>
-        <Txt dim style={{ marginTop: 2 }}>
-          {message}
-        </Txt>
+      <View style={{ marginTop: space.xl }}>
+        <HeroFigure value={w.sessions} label={t('prog.workoutsThisWeek')} note={message} />
       </View>
 
-      <View style={{ marginTop: space.xl }}>
+      <View style={{ marginTop: space.md }}>
         <Figures
           items={[
             { value: w.minutes, label: t('prog.minutesThisWeek') },

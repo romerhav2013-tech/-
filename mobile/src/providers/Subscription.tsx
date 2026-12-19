@@ -4,6 +4,7 @@ import type { CustomerInfo, PurchasesOfferings, PurchasesPackage } from 'react-n
 import type { CategoryId, Drill, Entitlement, PremiumFeature } from '@/domain/types';
 import { hasFeature } from '@/domain/entitlements';
 import { buildCatalog, drillFromRow, type DrillTeaser } from '@/domain/drills/catalog';
+import teaserRows from '@/domain/drills/teasers.json';
 import {
   Purchases,
   configurePurchases,
@@ -26,13 +27,10 @@ const BUNDLED_DRILLS: Drill[] =
   process.env.EXPO_PUBLIC_DEMO === '1' || process.env.EXPO_PUBLIC_FRIENDS === '1'
     ? (require('../../supabase/seed/drills.premium.json') as Drill[])
     : [];
-// Without a server, the locked rows of the library come from the bundled drills.
-const BUNDLED_TEASERS: DrillTeaser[] = BUNDLED_DRILLS.map((d) => ({
-  id: d.id,
-  category: d.category,
-  level: d.level,
-  name: d.name,
-}));
+// Without a server, locked drills get their names (and the library its locked rows) from the
+// bundled teasers: the public columns the drill_teasers view gives everyone (id, category,
+// level, name), written by scripts/build-seed.mjs. No paid content is in that file.
+const BUNDLED_TEASERS = teaserRows as DrillTeaser[];
 
 /**
  * Subscription state (RevenueCat) + the drill catalog the user can access.

@@ -1,16 +1,17 @@
 import { DEMO } from '@/lib/config';
 import { useMemo, useState } from 'react';
-import { Pressable, StyleSheet, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
-import { AppBar, Button, Card, Gap, Num, ProBadge, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
+import { AppBar, Button, Card, Gap, LinkAction, Num, ProBadge, ProgressBar, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillThumb } from '@/components/DrillThumb';
+import { ProgramTile } from '@/components/ProgramTile';
 import { Icon } from '@/components/Icon';
 import type { CategoryId, Plan } from '@/domain/types';
 import type { Adjustment } from '@/domain/adaptive';
 import { FREE_PLANS } from '@/domain/drills/free';
 import { SOLO_PLANS } from '@/domain/solo';
 import { currentStreak, trainedToday } from '@/domain/gamification';
-import { getProgram, programCompletion } from '@/domain/programs';
+import { PROGRAMS, getProgram, programCompletion } from '@/domain/programs';
 import { startOfWeek } from '@/domain/stats';
 import { L, t } from '@/lib/i18n';
 import { longDate, planMinutes } from '@/lib/format';
@@ -128,7 +129,7 @@ export default function Home() {
       ))}
 
       <FeaturedCard
-        label={activeProgram ? L(activeProgram.name) : t('home.todayWorkout')}
+        label={activeProgram && featured.plan.source === 'program' ? L(activeProgram.name) : t('home.todayWorkout')}
         plan={featured.plan}
         adjustments={featured.adjustments}
         onStart={() => start(featured.plan)}
@@ -164,6 +165,28 @@ export default function Home() {
           </View>
         </Section>
       )}
+
+      {/* Programs: a rail of picture cards, the one in progress first */}
+      <Section title={t('home.programsTitle')} action={<LinkAction label={t('home.programsAll')} onPress={() => router.push('/programs')} />}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          style={{ marginHorizontal: -space.lg }}
+          contentContainerStyle={{ gap: space.md, paddingHorizontal: space.lg }}
+        >
+          {[...PROGRAMS].sort((a, b) => Number(b.id === data.activeProgramId) - Number(a.id === data.activeProgramId)).map((p) => (
+            <ProgramTile
+              key={p.id}
+              program={p}
+              width={188}
+              progress={data.programs[p.id]}
+              active={data.activeProgramId === p.id}
+              locked={!has('programs')}
+              onPress={() => router.push({ pathname: '/programs/[id]', params: { id: p.id } })}
+            />
+          ))}
+        </ScrollView>
+      </Section>
 
       {/* Solo workouts: training without a partner */}
       <Pressable
@@ -263,7 +286,9 @@ function FeaturedCard({
         <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold }}>
           {label}
         </Txt>
-        <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30, color: colors.text, marginTop: 2 }}>{L(plan.name)}</Txt>
+        <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30, color: colors.text, marginTop: 2 }}>
+          {plan.source === 'program' && plan.week && plan.day ? t('progs.nextSub', { w: plan.week, d: plan.day }) : L(plan.name)}
+        </Txt>
         <PlanMeta minutes={planMinutes(plan.items)} drills={plan.items.length} />
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: space.md }}>
           {cats.map((c) => (

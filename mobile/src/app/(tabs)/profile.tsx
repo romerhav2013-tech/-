@@ -1,12 +1,12 @@
-import { useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { Fragment, useState } from 'react';
+import { ActivityIndicator, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Button, Card, Header, ListGroup, ListItem, Notice, Num, Row, Screen, Section, ToggleRow, Txt } from '@/components/ui';
 import { Icon } from '@/components/Icon';
 import { t } from '@/lib/i18n';
 import { openManageSubscriptions } from '@/lib/purchases';
-import { space, useTheme } from '@/lib/theme';
+import { fonts, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
@@ -23,40 +23,58 @@ export default function Profile() {
   const [restoring, setRestoring] = useState(false);
   const [restoreResult, setRestoreResult] = useState<'restored' | 'nothing' | 'error' | null>(null);
   const planLabel = isCoach ? t('prof.planCoach') : isPremium ? t('prof.planPremium') : t('prof.planFree');
+  const initial = (me?.name || (user && !isAnonymous ? user.email : '') || '').trim().charAt(0).toUpperCase();
 
   return (
     <Screen>
       <Header title={t('prof.title')} />
 
       <Card>
-        <Txt v="title" numberOfLines={1}>
-          {accountLabel}
-        </Txt>
-        <Txt v="caption" dim style={{ marginTop: 2 }}>
-          {me?.email && !(user && !isAnonymous) ? `${me.email} · ${planLabel}` : planLabel}
-        </Txt>
-        {me && (
-          <Txt v="caption" dim style={{ marginTop: 2 }}>
-            {[t(`onb.level.${me.level}` as 'onb.level.new'), t(`onb.style.${me.style}` as 'onb.style.attack'), t(me.grip === 'pen' ? 'onb.grip.pen' : 'onb.grip.shake')].join(' · ')}
-          </Txt>
-        )}
-        {/* Career totals, as one quiet line of figures */}
-        <Row gap={6} style={{ marginTop: space.md, flexWrap: 'wrap' }}>
-          <Num size={20} style={{ lineHeight: 24 }}>
-            {data.sessions.length}
-          </Num>
-          <Txt dim>{t('prof.totalWorkouts')}</Txt>
-          <Txt faint>·</Txt>
-          <Num size={20} style={{ lineHeight: 24 }}>
-            {Math.round(data.sessions.reduce((m, x) => m + x.durationSec, 0) / 60)}
-          </Num>
-          <Txt dim>{t('prof.totalMinutes')}</Txt>
-          <Txt faint>·</Txt>
-          <Num size={20} style={{ lineHeight: 24 }}>
-            {data.badges.length}
-          </Num>
-          <Txt dim>{t('prof.totalBadges')}</Txt>
+        <Row gap={space.md}>
+          {/* The initial of the name (or a figure when there is none), on the pale blue plate */}
+          <View style={{ width: 56, height: 56, borderRadius: 28, backgroundColor: colors.accentSoft, alignItems: 'center', justifyContent: 'center' }}>
+            {initial ? (
+              <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30 }} color={colors.accent}>
+                {initial}
+              </Txt>
+            ) : (
+              <Icon name="user" size={26} color={colors.accent} strokeWidth={2} />
+            )}
+          </View>
+          <View style={{ flex: 1 }}>
+            <Txt v="title" numberOfLines={1}>
+              {accountLabel}
+            </Txt>
+            <Txt v="caption" dim style={{ marginTop: 2 }} numberOfLines={1}>
+              {me?.email && !(user && !isAnonymous) ? `${me.email} · ${planLabel}` : planLabel}
+            </Txt>
+            {me && (
+              <Txt v="caption" dim style={{ marginTop: 2 }} numberOfLines={1}>
+                {[t(`onb.level.${me.level}` as 'onb.level.new'), t(`onb.style.${me.style}` as 'onb.style.attack'), t(me.grip === 'pen' ? 'onb.grip.pen' : 'onb.grip.shake')].join(' · ')}
+              </Txt>
+            )}
+          </View>
         </Row>
+        {/* Career totals: three figures between hairlines */}
+        <View style={{ flexDirection: 'row', marginTop: space.lg, paddingTop: space.md, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
+          {[
+            { v: data.sessions.length, l: t('prof.totalWorkouts') },
+            { v: Math.round(data.sessions.reduce((m, x) => m + x.durationSec, 0) / 60), l: t('prof.totalMinutes') },
+            { v: data.badges.length, l: t('prof.totalBadges') },
+          ].map((f, k) => (
+            <Fragment key={f.l}>
+              {k ? <View style={{ width: StyleSheet.hairlineWidth, backgroundColor: colors.border }} /> : null}
+              <View style={{ flex: 1, alignItems: 'center' }}>
+                <Num size={24} style={{ fontFamily: fonts.numHeavy, lineHeight: 28 }}>
+                  {f.v}
+                </Num>
+                <Txt v="caption" dim>
+                  {f.l}
+                </Txt>
+              </View>
+            </Fragment>
+          ))}
+        </View>
         {configured && (!user || isAnonymous) && (
           <>
             <Txt v="caption" dim style={{ marginTop: space.md }}>

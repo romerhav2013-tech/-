@@ -25,7 +25,7 @@ describe('programs', () => {
   });
 
   it('ships the programs with 4–12 weeks and full phase coverage', () => {
-    expect(PROGRAMS.map((p) => p.id)).toEqual(['zero_to_league', 'winning_serves', 'competition_prep', 'solo_month', 'fast_feet', 'topspin_attack', 'block_defense', 'first_steps', 'return_master', 'backhand_boost', 'short_game', 'robot_month', 'match_ready']);
+    expect(PROGRAMS.map((p) => p.id)).toEqual(['first_steps', 'zero_to_league', 'winning_serves', 'topspin_attack', 'block_defense', 'return_master', 'backhand_boost', 'short_game', 'competition_prep', 'fast_feet', 'match_ready', 'solo_month', 'robot_month']);
     for (const p of PROGRAMS) {
       expect(p.weeks).toBeGreaterThanOrEqual(4);
       expect(p.weeks).toBeLessThanOrEqual(12);

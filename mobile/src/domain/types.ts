@@ -129,9 +129,16 @@ export interface Program {
   level: Level;
   weeks: number;
   sessionsPerWeek: number;
+  /** The drill whose picture stands for the program (one of its own drills). */
+  cover: string;
+  /** Where the program sits in the list: a first program, one stroke in depth, movement and match play, or no partner. */
+  group: ProgramGroup;
   /** Phases cover consecutive week ranges; each phase lists session templates. */
   phases: ProgramPhase[];
 }
+
+export const PROGRAM_GROUPS = ['start', 'skills', 'game', 'alone'] as const;
+export type ProgramGroup = (typeof PROGRAM_GROUPS)[number];
 
 export interface ProgramPhase {
   /** Inclusive week range, 1-based. */

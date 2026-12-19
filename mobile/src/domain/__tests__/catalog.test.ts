@@ -3,6 +3,7 @@ import { filterDrills } from '../drills/catalog';
 import { PROGRAMS, programDrillIds } from '../programs';
 import { CATEGORY_IDS } from '../types';
 import { CATALOG, PREMIUM } from './helpers';
+import TEASERS from '../drills/teasers.json';
 
 describe('drill catalog', () => {
   it('has 10 free drills and unique ids', () => {
@@ -52,5 +53,14 @@ describe('drill catalog', () => {
     expect(filterDrills(all, { level: 1 }).every((d) => d.level === 1)).toBe(true);
     expect(filterDrills(all, { query: 'forehand' }).length).toBeGreaterThan(0);
     expect(filterDrills(all, { query: 'פורהנד' }).length).toBeGreaterThan(0);
+  });
+
+  it('bundles one teaser per premium drill, public columns only (run npm run seed:build after editing the seed)', () => {
+    expect(TEASERS.map((t) => t.id)).toEqual(PREMIUM.map((d) => d.id));
+    for (const t of TEASERS) {
+      const d = PREMIUM.find((x) => x.id === t.id)!;
+      expect(Object.keys(t).sort()).toEqual(['category', 'id', 'level', 'name']);
+      expect(t).toEqual({ id: d.id, category: d.category, level: d.level, name: { he: d.name.he, en: d.name.en } });
+    }
   });
 });

@@ -4,7 +4,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { Directory, File, Paths } from 'expo-file-system';
 import { router, useLocalSearchParams } from 'expo-router';
 import { useVideoPlayer, VideoView } from 'expo-video';
-import { Button, Card, CatTag, Chip, Gap, Notice, LevelBars, LevelTag, ModalHeader, Num, ProBadge, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, CatTag, Gap, Notice, LevelBars, LevelTag, ModalHeader, Num, ProBadge, Row, Screen, Section, Segmented, Txt } from '@/components/ui';
 import { DrillAnimation, DrillStills } from '@/components/DrillAnimation';
 import { Icon } from '@/components/Icon';
 import { LineChart } from '@/components/charts';
@@ -75,12 +75,16 @@ export default function DrillDetail() {
 
       {/* The moment of this screen: the animated demo, full width. A filmed video can replace it. */}
       <View style={{ marginTop: space.xl, gap: space.sm }}>
-        <Row gap={space.sm} style={{ flexWrap: 'wrap' }}>
-          <Chip label={t('anim.title')} icon="play" active={tab === 'anim'} onPress={() => setTab('anim')} />
-          <Chip label={t('drill.stills')} active={tab === 'stills'} onPress={() => setTab('stills')} />
-          {video != null ? <Chip label={t('anim.video')} icon="video" active={tab === 'video'} onPress={() => setTab('video')} /> : null}
-          <Chip label={t('drill.myVideo')} icon="video" active={tab === 'mine'} onPress={() => setTab('mine')} />
-        </Row>
+        <Segmented<typeof tab>
+          options={[
+            { value: 'anim', label: t('drill.tabDemo') },
+            { value: 'stills', label: t('drill.stills') },
+            ...(video != null ? [{ value: 'video' as const, label: t('anim.video') }] : []),
+            { value: 'mine', label: t('drill.myVideo') },
+          ]}
+          value={tab}
+          onChange={setTab}
+        />
         {tab === 'anim' && (
           <>
             <DrillAnimation spec={animFor(drill)} lefty={settings.handedness === 'left'} />

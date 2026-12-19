@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /**
- * Generates supabase/seed.sql from supabase/seed/drills.premium.json.
+ * Generates supabase/seed.sql and src/domain/drills/teasers.json from
+ * supabase/seed/drills.premium.json.
  *
  *   npm run seed:build      # then: supabase db reset   (or run seed.sql in the SQL editor)
  *
@@ -54,3 +55,10 @@ commit;
 `;
 writeFileSync(join(root, 'supabase/seed.sql'), sql);
 console.log(`Wrote supabase/seed.sql with ${drills.length} premium drills.`);
+
+// The same columns the public drill_teasers view serves to everyone: id, category, level
+// and name. Bundled in every build so locked drills keep their names without a server.
+// The paid content (description, tips, mistakes, video) stays in the table only.
+const teasers = drills.map((d) => ({ id: d.id, category: d.category, level: d.level, name: { he: d.name.he, en: d.name.en } }));
+writeFileSync(join(root, 'src/domain/drills/teasers.json'), `[\n${teasers.map((t) => ' ' + JSON.stringify(t)).join(',\n')}\n]\n`);
+console.log(`Wrote src/domain/drills/teasers.json with ${teasers.length} teasers.`);

@@ -24,7 +24,7 @@ import {
 import { t, type TKey } from '@/lib/i18n';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { Icon } from './Icon';
-import { Chip, Row, Txt } from './ui';
+import { Chip, Row, Segmented, Txt } from './ui';
 
 /** Start a little before 0 so a serve begins with the ball in the hand. */
 const START = -1.0;
@@ -142,10 +142,8 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
     // A white card around the hall: the cameras on top, the picture, then the controls.
     <View style={{ borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}>
       {/* Camera */}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 6, padding: space.sm, backgroundColor: colors.surface }} accessibilityLabel={t('anim.views')}>
-        {VIEWS.map((v) => (
-          <Chip key={v} label={t(`anim.view.${v}` as TKey)} active={view === v} onPress={() => setView(v)} />
-        ))}
+      <View style={{ padding: space.sm, backgroundColor: colors.surface }} accessibilityLabel={t('anim.views')}>
+        <Segmented<ViewId> options={VIEWS.map((v) => ({ value: v, label: t(`anim.view.${v}` as TKey) }))} value={view} onChange={setView} />
       </View>
 
       <View style={{ backgroundColor: pal.floor }}>

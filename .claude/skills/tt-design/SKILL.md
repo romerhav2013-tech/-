@@ -165,6 +165,16 @@ Still open: the drill content in `src/domain/drills` uses masculine singular in 
 the progress history renders with `.map` (fine for the free 7 days, should virtualize if
 premium users build long histories).
 
+**Status after the "make it the best" pass (19 December 2026):** audit unchanged except
+`ScrollView` + `.map(`: 6 (the new program rail on Home, a bounded list of 13). New finding:
+on the web build, absolute `start`/`end` resolve as left/right (react-native-web has no RTL
+context; only flex rows follow the document `dir`), so a badge placed at `start` shows
+top-left in web screenshots and top-right on Android in Hebrew. Do not "fix" it with
+`left`/`right`: on native, RTL swaps those too. Check badges on a device, not in the browser.
+Also new: locked premium drills must show their names in store builds without a server;
+they come from `src/domain/drills/teasers.json` (public columns only, written by
+`npm run seed:build`).
+
 Re-run the audit after every pass. Update this list when an item is fixed or a new one
 is found, with the date.
 

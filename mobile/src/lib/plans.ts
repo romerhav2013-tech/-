@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { router } from 'expo-router';
-import type { Plan } from '@/domain/types';
+import type { Plan, Program } from '@/domain/types';
 import { adaptPlan, type Adjustment } from '@/domain/adaptive';
 import { expandSession, getProgram, nextSession } from '@/domain/programs';
 import { useApp } from '@/providers/AppState';
@@ -41,6 +41,27 @@ export function useNextProgramPlan(): Plan | null {
   if (!program || !progress) return null;
   const next = nextSession(program, progress);
   return next ? expandSession(program, next.week, next.day) : null;
+}
+
+/**
+ * Start (or continue) a program at its next session: Premium check first, then the program
+ * becomes the active one and its next session opens in the workout screen.
+ */
+export function useContinueProgram() {
+  const { data, startProgram } = useApp();
+  const { requireFeature } = useSubscription();
+  const start = useStartWorkout();
+  const adapt = useAdaptive();
+  return useCallback(
+    (program: Program) => {
+      if (!requireFeature('programs')) return;
+      const next = nextSession(program, data.programs[program.id] ?? { programId: program.id, startedAt: '', completed: [] });
+      if (!next) return;
+      startProgram(program.id);
+      start(adapt(expandSession(program, next.week, next.day)).plan);
+    },
+    [requireFeature, data.programs, startProgram, start, adapt],
+  );
 }
 
 export interface AssignedPlan {

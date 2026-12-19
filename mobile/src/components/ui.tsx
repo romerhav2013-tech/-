@@ -573,6 +573,29 @@ export function Figures({ items }: { items: { value: string | number; label: str
   );
 }
 
+/**
+ * The one figure a screen is about (sessions this week): a large number at the start side with
+ * what it counts and what it compares to beside it, in a white card.
+ */
+export function HeroFigure({ value, label, note, color }: { value: string | number; label: string; note?: string; color?: string }) {
+  const { colors } = useTheme();
+  return (
+    <View
+      accessible
+      accessibilityLabel={[`${value} ${label}`, note].filter(Boolean).join('. ')}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: space.lg, paddingVertical: space.lg, paddingHorizontal: space.xl, borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border }}
+    >
+      <Num size={76} color={color ?? colors.accent} style={{ fontFamily: fonts.numHeavy, lineHeight: 80 }}>
+        {value}
+      </Num>
+      <View style={{ flex: 1, gap: 2 }}>
+        <Txt v="title">{label}</Txt>
+        {note ? <Txt dim>{note}</Txt> : null}
+      </View>
+    </View>
+  );
+}
+
 export function Empty({ icon, text }: { icon: IconName; text: string }) {
   const { colors } = useTheme();
   return (

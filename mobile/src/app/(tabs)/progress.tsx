@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 import { router } from 'expo-router';
-import { Card, Chip, Empty, Figures, Header, ListGroup, ListItem, Num, Row, Screen, Section, Txt } from '@/components/ui';
+import { Card, Chip, Empty, Figures, Header, HeroFigure, ListGroup, ListItem, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { Medal } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BarChart, CategoryBars, LineChart } from '@/components/charts';
@@ -43,21 +43,14 @@ export default function Progress() {
       <Header title={t('prog.title')} />
 
       {/* One hero figure: sessions this week, against last week */}
-      <View
-        accessible
-        accessibilityLabel={`${week.sessions} ${t('prog.workoutsThisWeek')}`}
-      >
-        <Num size={104} color={colors.accent} style={{ lineHeight: 104 }}>
-          {week.sessions}
-        </Num>
-        <Txt v="bodyLg">{t('prog.workoutsThisWeek')}</Txt>
-        <Txt dim style={{ marginTop: 2 }}>
-          {vsLast === 0 ? t('prog.sameAsLastWeek') : t(vsLast > 0 ? 'prog.moreThanLastWeek' : 'prog.fewerThanLastWeek', { n: Math.abs(vsLast) })}
-        </Txt>
-      </View>
+      <HeroFigure
+        value={week.sessions}
+        label={t('prog.workoutsThisWeek')}
+        note={vsLast === 0 ? t('prog.sameAsLastWeek') : t(vsLast > 0 ? 'prog.moreThanLastWeek' : 'prog.fewerThanLastWeek', { n: Math.abs(vsLast) })}
+      />
 
       {/* Supporting figures, quiet */}
-      <View style={{ marginTop: space.xl }}>
+      <View style={{ marginTop: space.md }}>
         <Figures
           items={[
             { value: week.minutes, label: t('prog.minutesThisWeek') },
