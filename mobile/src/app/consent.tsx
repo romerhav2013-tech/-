@@ -117,8 +117,8 @@ function EmailFlow() {
     if (!isValidEmail(email)) return setSendError(t('auth.badEmail'));
     setBusy('send');
     try {
-      await ensureUser();
-      await refreshProfile(); // copies the birth date → the server marks consent as pending
+      const u = await ensureUser();
+      await refreshProfile(u); // copies the birth date → the server marks consent as pending
       const res = await callFunction<{ ok: boolean; sent: boolean }>('parental-consent', {
         action: 'request',
         parentEmail: email.trim(),

@@ -160,11 +160,13 @@ async function handleVerifyCode(req: Request, code: unknown): Promise<Response> 
     .limit(1)
     .maybeSingle();
   if (!row || !row.code_hash || Date.parse(row.expires_at) < Date.now()) return error('no_request', 404);
-  if (row.attempts >= MAX_CODE_ATTEMPTS) return error('too_many_attempts', 429);
+  // Count the guess before checking it, in one atomic update, so parallel guesses are all counted.
+  const { data: used, error: useErr } = await admin.rpc('use_consent_attempt', { req: row.id, max_attempts: MAX_CODE_ATTEMPTS });
+  if (useErr) throw useErr;
+  if (used === null) return error('too_many_attempts', 429);
 
   if ((await codeHash(user.id, code.trim())) !== row.code_hash) {
-    await admin.from('parental_consents').update({ attempts: row.attempts + 1 }).eq('id', row.id);
-    return error(row.attempts + 1 >= MAX_CODE_ATTEMPTS ? 'too_many_attempts' : 'wrong_code', 400);
+    return error((used as number) >= MAX_CODE_ATTEMPTS ? 'too_many_attempts' : 'wrong_code', 400);
   }
   await record(row, 'granted');
   return json({ ok: true });

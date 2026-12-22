@@ -69,33 +69,41 @@ function ActiveProgram({ program, progress }: { program: Program; progress?: Pro
   const p = progress ?? { programId: program.id, startedAt: '', completed: [] };
   const next = nextSession(program, p);
   const pct = programCompletion(program, p);
+  // The card opens the program; the button below it starts the next session. They are
+  // siblings, not nested: a button inside a button is invalid and confuses screen readers.
   return (
-    <Pressable
-      accessibilityRole="button"
-      accessibilityLabel={`${t('progs.yours')}: ${L(program.name)}`}
-      onPress={() => open(program.id)}
-      style={({ pressed }) => ({ marginTop: space.xl, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.accent, opacity: pressed ? 0.85 : 1 })}
-    >
-      <DrillThumb id={program.cover} aspect={16 / 9} radius={0} />
-      <View style={{ padding: space.lg }}>
-        <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold }}>
-          {t('progs.yours')}
-        </Txt>
-        <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30, marginTop: 2 }}>{L(program.name)}</Txt>
-        <Txt dim style={{ marginTop: 2 }}>
-          {next ? `${t('progs.nextTitle')}: ${t('progs.nextSub', { w: next.week, d: next.day })}` : t('progs.finished')}
-        </Txt>
-        <View style={{ marginTop: space.lg, gap: 6 }}>
-          <ProgressBar value={pct} height={8} />
-          <Row style={{ justifyContent: 'space-between' }}>
-            <Txt v="caption" dim>
-              {t('progs.sessionsDone', { done: sessionsDone(program, p), total: programSessions(program) })}
-            </Txt>
-            <Txt v="caption" bold style={{ writingDirection: 'ltr' }}>{`${Math.round(pct * 100)}%`}</Txt>
-          </Row>
+    <View style={{ marginTop: space.xl, borderRadius: radius.lg, overflow: 'hidden', backgroundColor: colors.surface, borderWidth: 1.5, borderColor: colors.accent }}>
+      <Pressable
+        accessibilityRole="button"
+        accessibilityLabel={`${t('progs.yours')}: ${L(program.name)}`}
+        onPress={() => open(program.id)}
+        style={({ pressed }) => ({ opacity: pressed ? 0.85 : 1 })}
+      >
+        <DrillThumb id={program.cover} aspect={16 / 9} radius={0} />
+        <View style={{ paddingHorizontal: space.lg, paddingTop: space.lg, paddingBottom: next ? 0 : space.lg }}>
+          <Txt v="caption" color={colors.accent} style={{ fontFamily: fonts.bold }}>
+            {t('progs.yours')}
+          </Txt>
+          <Txt style={{ fontFamily: fonts.heavy, fontSize: 24, lineHeight: 30, marginTop: 2 }}>{L(program.name)}</Txt>
+          <Txt dim style={{ marginTop: 2 }}>
+            {next ? `${t('progs.nextTitle')}: ${t('progs.nextSub', { w: next.week, d: next.day })}` : t('progs.finished')}
+          </Txt>
+          <View style={{ marginTop: space.lg, gap: 6 }}>
+            <ProgressBar value={pct} height={8} />
+            <Row style={{ justifyContent: 'space-between' }}>
+              <Txt v="caption" dim>
+                {t('progs.sessionsDone', { done: sessionsDone(program, p), total: programSessions(program) })}
+              </Txt>
+              <Txt v="caption" bold style={{ writingDirection: 'ltr' }}>{`${Math.round(pct * 100)}%`}</Txt>
+            </Row>
+          </View>
         </View>
-        {next ? <Button title={t('progs.continue')} icon="play" onPress={() => go(program)} style={{ marginTop: space.lg }} /> : null}
-      </View>
-    </Pressable>
+      </Pressable>
+      {next ? (
+        <View style={{ padding: space.lg }}>
+          <Button title={t('progs.continue')} icon="play" onPress={() => go(program)} />
+        </View>
+      ) : null}
+    </View>
   );
 }

@@ -247,8 +247,22 @@ export function toSession(s: EngineState, now: number, id: string): Session {
     week: s.plan.week,
     day: s.plan.day,
     results: s.results.filter((r) => r.completed || r.success + r.miss > 0),
+    plannedItems: s.plan.items.length,
     feeling: 0,
   };
+}
+
+/** Share of a plan's items that must be finished before a program day or a coach plan counts as done. */
+export const PLAN_DONE_SHARE = 0.6;
+
+/**
+ * Did the athlete do enough of the plan to mark it done (program day, coach plan)?
+ * "Save and exit" after the warm-up keeps the session but does not tick the day.
+ */
+export function planDone(s: Session): boolean {
+  const done = s.results.filter((r) => r.completed).length;
+  if (!s.plannedItems) return done > 0;
+  return done >= Math.ceil(s.plannedItems * PLAN_DONE_SHARE);
 }
 
 /** A session counts towards streaks and the paywall counter only if something was done. */

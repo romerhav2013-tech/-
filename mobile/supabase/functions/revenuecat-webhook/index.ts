@@ -80,8 +80,10 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return error('method_not_allowed', 405);
 
   const auth = req.headers.get('Authorization') ?? '';
+  // Without the webhook secret the app's own sync below still works.
+  const secret = env('REVENUECAT_WEBHOOK_SECRET', false);
   try {
-    if (safeEqual(auth, `Bearer ${env('REVENUECAT_WEBHOOK_SECRET')}`)) {
+    if (secret && safeEqual(auth, `Bearer ${secret}`)) {
       const { event } = await req.json();
       // TRANSFER events move purchases between users: refresh everyone involved.
       const ids = new Set<string>(

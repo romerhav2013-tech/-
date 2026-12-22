@@ -45,11 +45,11 @@ export const FREE_DRILLS: Drill[] = [
     harderId: 'fw_react',
     name: { he: 'צל: צעדים צדדיים לצפצוף', en: 'Shadow side-steps to the beep' },
     description: {
-      he: 'בלי כדור: בכל צפצוף זוז צעד צדדי לכיוון החץ (צפצוף גבוה = ימינה, נמוך = שמאלה) ובצע תנועת מכה.',
+      he: 'בלי כדור: בכל צפצוף זזים צעד צדדי לכיוון החץ (צפצוף גבוה = ימינה, נמוך = שמאלה) ומבצעים תנועת מכה.',
       en: 'No ball: on every beep side-step toward the arrow (high beep = right, low beep = left) and shadow a stroke.',
     },
     tips: {
-      he: ['ברכיים כפופות, משקל על כריות כף הרגל', 'צעדים קטנים בלי להצליב רגליים', 'שמור על גובה גוף קבוע'],
+      he: ['ברכיים כפופות, משקל על כריות כף הרגל', 'צעדים קטנים בלי להצליב רגליים', 'שומרים על גובה גוף קבוע'],
       en: ['Knees bent, weight on the balls of your feet', 'Small steps, never cross your feet', 'Keep your body height constant'],
     },
     mistakes: {
@@ -79,7 +79,7 @@ export const FREE_DRILLS: Drill[] = [
     harderId: 'sv_pendulum',
     name: { he: 'הגשה קצרה עם חיתוך', en: 'Short backspin serve' },
     description: {
-      he: 'הגשה קצרה עם סיבוב אחורי שאמורה לקפוץ פעמיים בצד היריב. סמן הצלחה רק אם קפצה פעמיים.',
+      he: 'הגשה קצרה עם סיבוב אחורי שאמורה לקפוץ פעמיים בצד היריב. מסמנים הצלחה רק אם קפצה פעמיים.',
       en: 'A short backspin serve that should bounce twice on the opponent’s side. Count it as a success only if it bounces twice.',
     },
     tips: {
@@ -96,11 +96,11 @@ export const FREE_DRILLS: Drill[] = [
     harderId: 'sv_long',
     name: { he: 'הגשה למטרות', en: 'Target serving' },
     description: {
-      he: 'הנח מטרות על השולחן (כוס, מגבת, דף) והגש אליהן. הצלחה = פגיעה במטרה.',
+      he: 'מניחים מטרות על השולחן (כוס, מגבת, דף) ומגישים אליהן. הצלחה = פגיעה במטרה.',
       en: 'Place targets on the table (a cup, a towel, a sheet of paper) and serve at them. Success = hitting the target.',
     },
     tips: {
-      he: ['התחל עם מטרה גדולה והקטן בהדרגה', 'החלף אזור כל 5 הגשות', 'שנה רק את המגע, לא את כל התנועה'],
+      he: ['מתחילים עם מטרה גדולה ומקטינים בהדרגה', 'מחליפים אזור כל 5 הגשות', 'משנים רק את המגע, לא את כל התנועה'],
       en: ['Start with a big target and shrink it', 'Change zone every 5 serves', 'Change only the contact, not the whole motion'],
     },
     mistakes: {
@@ -151,7 +151,7 @@ export const FREE_DRILLS: Drill[] = [
       en: 'Close-to-table block against your partner’s or robot’s topspin. Stability and the right bat angle are everything.',
     },
     tips: {
-      he: ['זווית מחבט סגורה מעט', 'פגיעה מיד אחרי הקפיצה', 'ספוג את הכוח: תנועה קצרה מאוד'],
+      he: ['זווית מחבט סגורה מעט', 'פגיעה מיד אחרי הקפיצה', 'סופגים את הכוח: תנועה קצרה מאוד'],
       en: ['Slightly closed bat angle', 'Contact right after the bounce', 'Absorb the pace: tiny movement'],
     },
     mistakes: {
@@ -164,11 +164,11 @@ export const FREE_DRILLS: Drill[] = [
     harderId: 'ts_vs_block',
     name: { he: 'טופספין על חיתוך', en: 'Topspin against backspin' },
     description: {
-      he: 'השותף שולח כדור ארוך עם חיתוך ואתה פותח בטופספין עם הרבה סיבוב.',
+      he: 'השותף שולח כדור ארוך עם חיתוך, ופותחים בטופספין עם הרבה סיבוב.',
       en: 'Your partner feeds a long backspin ball and you open with a spinny topspin.',
     },
     tips: {
-      he: ['הורד את המחבט מתחת לכדור', 'תנועה מלמטה למעלה, "מברשת" על הכדור', 'העבר משקל מהרגל האחורית לקדמית'],
+      he: ['מורידים את המחבט מתחת לכדור', 'תנועה מלמטה למעלה, "מברשת" על הכדור', 'העבר משקל מהרגל האחורית לקדמית'],
       en: ['Drop the bat below the ball', 'Brush up and forward', 'Transfer weight from back foot to front foot'],
     },
     mistakes: {

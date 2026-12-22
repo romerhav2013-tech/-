@@ -99,6 +99,8 @@ export interface Session {
   week?: number;
   day?: number;
   results: DrillResult[];
+  /** How many items the plan had (to tell a finished plan from a short try). */
+  plannedItems?: number;
   notes?: SessionNotes;
   /** 1 (exhausted) … 5 (great). 0 = not rated. */
   feeling: number;

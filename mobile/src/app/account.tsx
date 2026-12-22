@@ -61,7 +61,7 @@ export default function Account() {
         <Card style={{ marginTop: space.lg }}>
           <Txt bold>{t('acct.subTitle')}</Txt>
           <Txt dim style={{ marginTop: 4 }}>
-            {t('acct.subBody')}
+            {user ? t('acct.subBody') : t('acct.subBodyLocal')}
           </Txt>
           <Button title={t('prof.manage')} variant="secondary" size="md" style={{ marginTop: space.md }} onPress={() => openManageSubscriptions(managementURL)} />
         </Card>

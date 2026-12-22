@@ -135,6 +135,8 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
   const labels = useMemo(() => ({ me: t('anim.meShort'), opp: t('anim.opp') }), []);
   const scene = useMemo(() => buildScene(spec, time, { frame, view, cam, pal, labels }), [spec, time, frame, view, cam, pal, labels]);
   const slowNow = slowHit && rate(time) < (half ? 0.5 : 1) * 0.6;
+  // "Slow at the hit" only means something when someone hits: not in footwork without strokes.
+  const hasHits = Boolean(spec.shots?.length) || Boolean(spec.moves?.some((m) => m.stroke));
 
   const layer = (l: number) => scene.prims.filter((p) => p.layer === l).map((p, i) => <PrimEl key={`${l}-${i}`} p={p} />);
 
@@ -183,8 +185,8 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
             onPress={() => setPlaying((p) => !p)}
             accessibilityRole="button"
             accessibilityLabel={playing ? t('anim.pause') : t('anim.play')}
-            hitSlop={8}
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
+            hitSlop={6}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.accent, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name={playing ? 'pause' : 'play'} size={18} color={colors.onAccent} />
           </Pressable>
@@ -192,13 +194,13 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
             onPress={() => setTime(START)}
             accessibilityRole="button"
             accessibilityLabel={t('anim.restart')}
-            hitSlop={8}
-            style={{ width: 38, height: 38, borderRadius: 19, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}
+            hitSlop={6}
+            style={{ width: 44, height: 44, borderRadius: 22, backgroundColor: colors.surface2, alignItems: 'center', justifyContent: 'center' }}
           >
             <Icon name="undo" size={18} color={colors.text} />
           </Pressable>
           <Chip label="×0.5" active={half} onPress={() => setHalf((s) => !s)} />
-          <Chip label={t('anim.slowHit')} active={slowHit} onPress={() => setSlowHit((s) => !s)} />
+          {hasHits ? <Chip label={t('anim.slowHit')} active={slowHit} onPress={() => setSlowHit((s) => !s)} /> : null}
         </Row>
         <Txt v="body" bold numberOfLines={2}>
           {captionText(scene.frame.caption)}
@@ -278,7 +280,7 @@ export function stepText(s: Step): string {
   const head = s.kinds.length === 1 && s.kinds[0] === 'serve' ? `${who} · ${kind}` : `${who} · ${strokeName(s.stroke)} · ${kind}`;
   const depth = s.depths.length ? ` (${s.depths.map((d) => t(`anim.d.${d}` as TKey)).join(' / ')})` : '';
   const target = s.targets.map((x) => t(`anim.tgt.${x}` as TKey)).join(' / ');
-  const order = s.order ? ` – ${t(`anim.order.${s.order}` as TKey)}` : '';
+  const order = s.order ? ` · ${t(`anim.order.${s.order}` as TKey)}` : '';
   return `${head}${depth} ${t('anim.arrow')} ${target}${order}`;
 }
 

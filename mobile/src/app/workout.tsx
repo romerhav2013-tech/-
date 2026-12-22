@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, Pressable, View, useWindowDimensions } from 'react-native';
+import { Alert, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
 import { router } from 'expo-router';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
@@ -166,19 +166,9 @@ export default function Workout() {
     });
   }, [state, addSession]);
 
-  if (!state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
-
-  const it = currentItem(state)!;
-  const left = remainingSec(state, now);
-  const paused = state.pausedAt !== null;
-  // The ball's orange while playing, the table's blue while resting, neutral while getting ready.
-  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.rest : colors.accent;
-  const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
-  const nextItem = state.phase === 'rest' ? state.plan.items[state.index + 1] : state.plan.items[state.index + 1];
-  const attempts = state.success + state.miss;
-
-  function confirmExit() {
-    const s = stateRef.current!;
+  const confirmExit = useCallback(() => {
+    const s = stateRef.current;
+    if (!s) return;
     const worked = s.results.length > 0 || s.success + s.miss > 0;
     Alert.alert(t('wo.exitTitle'), worked ? t('wo.exitBody') : t('wo.exitBodyEmpty'), [
       { text: t('wo.continue'), style: 'cancel' },
@@ -195,7 +185,28 @@ export default function Workout() {
         },
       },
     ]);
-  }
+  }, [apply, categoryOf]);
+
+  // Android's back button and gesture ask before leaving, like the close button.
+  useEffect(() => {
+    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+      if (finished.current || !stateRef.current) return false;
+      confirmExit();
+      return true;
+    });
+    return () => sub.remove();
+  }, [confirmExit]);
+
+  if (!state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
+
+  const it = currentItem(state)!;
+  const left = remainingSec(state, now);
+  const paused = state.pausedAt !== null;
+  // The ball's orange while playing, the table's blue while resting, neutral while getting ready.
+  const phaseColor = state.phase === 'work' ? colors.live : state.phase === 'rest' ? colors.rest : colors.accent;
+  const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
+  const nextItem = state.plan.items[state.index + 1];
+  const attempts = state.success + state.miss;
 
   const dur = phaseDuration(state);
   const ringValue = dur ? 1 - elapsedMs(state, now) / 1000 / dur : it.reps ? attempts / it.reps : 0;

@@ -1,12 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
-import type { Session } from '@/domain/types';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
 import { supabase } from './supabase';
 import { currentStreak } from '@/domain/gamification';
 import { rescheduleAll } from './notifications';
+import { fromRow, toRow } from './sessionRows';
+import { nextCursor, pendingSignature, pullFrom } from '@/domain/syncRules';
 
 /**
  * Background cloud sync + reminder re-planning. Mounted once in the root layout.
@@ -14,42 +15,12 @@ import { rescheduleAll } from './notifications';
  * Sync runs for premium users and athletes linked to a coach (the database enforces the
  * same rule with can_sync()). Local data always wins for sessions created on this
  * device; sessions from other devices are merged in by id.
+ *
+ * Uploads run whenever a session is added or edited. An edit made while an upload is in
+ * flight stays pending and goes in the next round. Downloads use the server's updated_at
+ * as the cursor, so a wrong clock on the phone cannot skip rows, and edits made on another
+ * device (rating, notes) come through too.
  */
-function toRow(s: Session, userId: string) {
-  return {
-    id: s.id,
-    user_id: userId,
-    started_at: s.startedAt,
-    duration_sec: s.durationSec,
-    plan_id: s.planId,
-    plan_name: s.planName,
-    source: s.source,
-    program_id: s.programId ?? null,
-    week: s.week ?? null,
-    day: s.day ?? null,
-    feeling: s.feeling,
-    notes: s.notes ?? null,
-    results: s.results,
-  };
-}
-
-function fromRow(r: Record<string, any>): Session {
-  return {
-    id: r.id,
-    startedAt: r.started_at,
-    durationSec: r.duration_sec,
-    planId: r.plan_id,
-    planName: r.plan_name,
-    source: r.source,
-    programId: r.program_id ?? undefined,
-    week: r.week ?? undefined,
-    day: r.day ?? undefined,
-    feeling: r.feeling ?? 0,
-    notes: r.notes ?? undefined,
-    results: r.results ?? [],
-    synced: true,
-  };
-}
 
 export function useBackgroundServices() {
   const { ready, data, settings, markSynced, mergeRemoteSessions } = useApp();
@@ -76,34 +47,65 @@ export function useBackgroundServices() {
 
   const canSync = Boolean(supabase && user && cloudOk && (isPremium || linked));
 
-  async function sync() {
-    if (!canSync || running.current || !supabase || !user) return;
+  // The latest data, for rounds that start after an await. Declared before the effects that
+  // call sync(), so it is up to date when they run.
+  const dataRef = useRef(data);
+  useEffect(() => {
+    dataRef.current = data;
+  }, [data]);
+  const again = useRef<{ pull: boolean } | null>(null);
+
+  async function sync(pull: boolean) {
+    if (!canSync || !supabase || !user) return;
+    if (running.current) {
+      // Run once more when the current round ends.
+      again.current = { pull: pull || Boolean(again.current?.pull) };
+      return;
+    }
     running.current = true;
     try {
-      const pending = data.sessions.filter((s) => !s.synced);
-      if (pending.length) {
-        const { error } = await supabase.from('sessions').upsert(pending.map((s) => toRow(s, user.id)));
-        if (!error) markSynced(pending.map((s) => s.id));
+      let round: { pull: boolean } | null = { pull };
+      while (round) {
+        again.current = null;
+        const pending = dataRef.current.sessions.filter((s) => !s.synced);
+        if (pending.length) {
+          const { error } = await supabase.from('sessions').upsert(pending.map((s) => toRow(s, user.id)));
+          if (!error) markSynced(pending);
+        }
+        if (round.pull) {
+          const cursor = dataRef.current.lastPullAt;
+          let q = supabase.from('sessions').select('*').eq('user_id', user.id).order('updated_at');
+          const from = pullFrom(cursor);
+          if (from) q = q.gte('updated_at', from);
+          const { data: rows, error } = await q;
+          if (!error && rows) mergeRemoteSessions(rows.map(fromRow), nextCursor(rows, cursor));
+        }
+        round = again.current;
       }
-      const pulledAt = new Date().toISOString();
-      let q = supabase.from('sessions').select('*').eq('user_id', user.id).order('started_at');
-      if (data.lastPullAt) q = q.gte('created_at', data.lastPullAt);
-      const { data: rows } = await q;
-      if (rows) mergeRemoteSessions(rows.map(fromRow), pulledAt);
+    } catch {
+      /* offline: the next round retries */
     } finally {
       running.current = false;
     }
   }
 
-  // After every change to sessions and when returning to the app.
+  const pendingSig = useMemo(() => pendingSignature(data.sessions), [data.sessions]);
+
+  // On start, when sync becomes possible, and when returning to the app: upload and download.
   useEffect(() => {
-    if (ready) sync();
+    if (ready) sync(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [ready, canSync, data.sessions.length]);
+  }, [ready, canSync]);
+
+  // After a session is added or edited (rating, notes): upload.
+  useEffect(() => {
+    if (ready && pendingSig) sync(false);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [pendingSig]);
 
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => {
-      if (s === 'active') sync();
+      if (s === 'active') sync(true);
     });
     return () => sub.remove();
   });

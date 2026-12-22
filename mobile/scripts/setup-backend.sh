@@ -71,9 +71,11 @@ EXPO_PUBLIC_REVENUECAT_IOS_KEY=$RC_IOS
 EXPO_PUBLIC_REVENUECAT_ANDROID_KEY=$RC_ANDROID
 ENV
 
-say "Done. Two things left in the dashboards:"
+say "Done. Three things left in the dashboards:"
 cat <<MSG
   • Supabase → Authentication → Sign In / Providers: turn ON "Allow anonymous sign-ins".
+  • Supabase → Authentication → URL Configuration → Redirect URLs: add ttcoach://auth-callback
+    (password-reset and address-confirmation links open the app there).
   • RevenueCat → Integrations → Webhooks: URL
       https://$REF.supabase.co/functions/v1/revenuecat-webhook
     Authorization header value:

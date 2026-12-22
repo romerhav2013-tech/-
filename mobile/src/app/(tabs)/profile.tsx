@@ -1,5 +1,5 @@
 import { Fragment, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import { router } from 'expo-router';
 import { Button, Card, Header, ListGroup, ListItem, Notice, Num, Row, Screen, Section, ToggleRow, Txt } from '@/components/ui';
@@ -182,7 +182,16 @@ export default function Profile() {
 
       <Section title={t('prof.account')}>
         <ListGroup>
-          {user && !isAnonymous ? <ListItem title={t('prof.signOut')} icon="back" onPress={() => signOut()} /> : null}
+          {user && !isAnonymous ? <ListItem
+              title={t('prof.signOut')}
+              icon="back"
+              onPress={() =>
+                Alert.alert(t('prof.signOut'), t('prof.signOutBody'), [
+                  { text: t('common.cancel'), style: 'cancel' },
+                  { text: t('prof.signOut'), style: 'destructive', onPress: () => signOut() },
+                ])
+              }
+            /> : null}
           <ListItem title={user ? t('acct.title') : t('acct.titleLocal')} icon="trash" danger onPress={() => router.push('/account')} />
         </ListGroup>
       </Section>

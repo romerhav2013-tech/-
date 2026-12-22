@@ -3,7 +3,8 @@ import { Platform } from 'react-native';
 import type { Locale, Plan, ProgramProgress, Session } from '@/domain/types';
 import { DEFAULT_REMINDER_PREFS, type ReminderPrefs } from '@/domain/reminders';
 import { newBadges, type BadgeDef } from '@/domain/gamification';
-import { sessionCounts } from '@/domain/workoutEngine';
+import { planDone, sessionCounts } from '@/domain/workoutEngine';
+import { markSyncedIn, mergeRemoteIn } from '@/domain/syncRules';
 import { sessionKey, getProgram, programCompletion } from '@/domain/programs';
 import { applyDirection, deviceLocale, reloadApp, setI18nLocale } from '@/lib/i18n';
 import { KEYS, loadJSON, saveJSON, clearAll } from '@/lib/storage';
@@ -115,8 +116,12 @@ interface AppContextValue {
   /** Save a finished workout; returns newly earned badges. */
   addSession: (s: Session) => WorkoutOutcome;
   updateSession: (id: string, patch: Partial<Session>) => void;
-  mergeRemoteSessions: (remote: Session[], pulledAt: string) => void;
-  markSynced: (ids: string[]) => void;
+  /** Add sessions from other devices; `cursor` is the server time of the newest row seen. */
+  mergeRemoteSessions: (remote: Session[], cursor: string | null) => void;
+  /** Mark these uploaded sessions as synced, unless they changed while the upload ran. */
+  markSynced: (uploaded: Session[]) => void;
+  /** Remove the training data of the signed-in account from this device (on sign-out). */
+  clearAccountData: () => void;
   startProgram: (programId: string) => void;
   stopProgram: () => void;
   markPaywallShown: () => void;
@@ -191,7 +196,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         return prog && programCompletion(prog, p) >= 1;
       }).length;
 
-      if (session.programId && session.week && session.day && cur.programs[session.programId]) {
+      if (session.programId && session.week && session.day && cur.programs[session.programId] && planDone(session)) {
         const p = cur.programs[session.programId];
         const key = sessionKey(session.week, session.day);
         const updated = { ...p, completed: p.completed.includes(key) ? p.completed : [...p.completed, key] };
@@ -219,21 +224,19 @@ export function AppProvider({ children }: { children: ReactNode }) {
     }));
   }, []);
 
-  const mergeRemoteSessions = useCallback((remote: Session[], pulledAt: string) => {
-    setState((s) => {
-      const byId = new Map(s.data.sessions.map((x) => [x.id, x]));
-      for (const r of remote) if (!byId.has(r.id)) byId.set(r.id, { ...r, synced: true });
-      const sessions = [...byId.values()].sort((a, b) => Date.parse(a.startedAt) - Date.parse(b.startedAt));
-      return { ...s, data: { ...s.data, sessions, lastPullAt: pulledAt } };
-    });
-  }, []);
-
-  const markSynced = useCallback((ids: string[]) => {
-    const set = new Set(ids);
+  const mergeRemoteSessions = useCallback((remote: Session[], cursor: string | null) => {
     setState((s) => ({
       ...s,
-      data: { ...s.data, sessions: s.data.sessions.map((x) => (set.has(x.id) ? { ...x, synced: true } : x)) },
+      data: { ...s.data, sessions: mergeRemoteIn(s.data.sessions, remote), lastPullAt: cursor ?? s.data.lastPullAt },
     }));
+  }, []);
+
+  const markSynced = useCallback((uploaded: Session[]) => {
+    setState((s) => ({ ...s, data: { ...s.data, sessions: markSyncedIn(s.data.sessions, uploaded) } }));
+  }, []);
+
+  const clearAccountData = useCallback(() => {
+    setState((s) => ({ ...s, data: defaultData() }));
   }, []);
 
   const startProgram = useCallback((programId: string) => {
@@ -273,6 +276,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
     updateSession,
     mergeRemoteSessions,
     markSynced,
+    clearAccountData,
     startProgram,
     stopProgram,
     markPaywallShown,

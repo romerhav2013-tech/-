@@ -93,6 +93,17 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
   return (
     <View onLayout={onLayout}>
       {w > 0 && (
+        // One touch area over the whole chart picks the nearest bar: bars are too thin to hit,
+        // and press handlers on SVG shapes are not supported on the web.
+        <Pressable
+          accessibilityRole="image"
+          accessibilityLabel={data.map((p) => `${p.label}: ${p.value}${suffix}`).join(', ')}
+          onPress={(e) => {
+            if (!slot) return;
+            const idx = Math.min(data.length - 1, Math.max(0, Math.floor(e.nativeEvent.locationX / slot)));
+            setSel(rtl ? data.length - 1 - idx : idx);
+          }}
+        >
         <Svg width={w} height={height}>
           <Line x1={0} x2={w} y1={pad.top + innerH} y2={pad.top + innerH} stroke={colors.border} strokeWidth={1} />
           {data.map((d, i) => {
@@ -109,7 +120,6 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
                 rx={4}
                 fill={i === active ? colors.live : colors.accent}
                 fillOpacity={i === active ? 1 : 0.55}
-                onPress={() => setSel(i)}
               />
             );
           })}
@@ -122,6 +132,7 @@ export function BarChart({ data, height = 160, suffix = '' }: { data: Point[]; h
             );
           })}
         </Svg>
+        </Pressable>
       )}
       {data[active] && (
         <Txt v="caption" dim center>

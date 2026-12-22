@@ -14,6 +14,7 @@ import { space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
+import { MAX_ASSIGNED_ITEMS } from '@/domain/assigned';
 
 /** One athlete: stats, recent workouts, assigned plans and a simple plan composer. */
 export default function AthleteDetail() {
@@ -192,6 +193,7 @@ function PlanComposer({
 
   const add = (id: string) => {
     const d = catalog.get(id)!;
+    if (items.length >= MAX_ASSIGNED_ITEMS) return; // the database accepts up to 30
     setItems([...items, { drillId: id, sec: d.reps ? 0 : d.durationSec, reps: d.reps ?? 0, restSec: 30 }]);
   };
   const change = (i: number, deltaMin: number) =>

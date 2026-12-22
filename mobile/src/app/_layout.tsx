@@ -9,7 +9,7 @@ import { SubscriptionProvider } from '@/providers/Subscription';
 import { useTheme } from '@/lib/theme';
 import { initSounds } from '@/lib/sounds';
 import { useBackgroundServices } from '@/lib/sync';
-import { Notifications } from '@/lib/notifications';
+import { onNotificationTap } from '@/lib/notifications';
 import { useFonts } from 'expo-font';
 import { Assistant_400Regular, Assistant_500Medium, Assistant_600SemiBold, Assistant_700Bold, Assistant_800ExtraBold } from '@expo-google-fonts/assistant';
 
@@ -62,11 +62,7 @@ function RootStack() {
   useEffect(() => {
     initSounds();
     // Open the screen a tapped notification points to (e.g. the weekly summary).
-    const sub = Notifications.addNotificationResponseReceivedListener((r) => {
-      const url = r.notification.request.content.data?.url;
-      if (typeof url === 'string') router.push(url as never);
-    });
-    return () => sub.remove();
+    return onNotificationTap((url) => router.push(url as never));
   }, []);
 
   const base = isDark ? DarkTheme : DefaultTheme;

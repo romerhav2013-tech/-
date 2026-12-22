@@ -34,10 +34,24 @@ export default function JoinCoach() {
     try {
       const u = await ensureUser();
       if (name.trim()) await supabase.from('profiles').update({ display_name: name.trim().slice(0, 60) }).eq('id', u.id);
-      const { error } = await supabase.rpc('join_coach', { invite_code: code });
+      const { data: coachId, error } = await supabase.rpc('join_coach', { invite_code: code });
+      // A wrong code returns null (the attempt is counted against guessing).
+      if (!error && !coachId) throw new Error('join.errCode');
       if (error) {
         const m = error.message;
-        throw new Error(/limit/.test(m) ? 'join.errFull' : /invalid|expired/.test(m) ? 'join.errCode' : /inactive/.test(m) ? 'join.errInactive' : 'join.errGeneric');
+        throw new Error(
+          /limit/.test(m)
+            ? 'join.errFull'
+            : /invalid|expired/.test(m)
+              ? 'join.errCode'
+              : /inactive/.test(m)
+                ? 'join.errInactive'
+                : /consent/.test(m)
+                  ? 'join.errConsent'
+                  : /too many/.test(m)
+                    ? 'join.errTooMany'
+                    : 'join.errGeneric',
+        );
       }
       setResult({ ok: true, text: t('join.okBody') });
       setCode('');

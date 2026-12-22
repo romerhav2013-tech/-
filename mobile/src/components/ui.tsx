@@ -193,6 +193,8 @@ export function Button({
       accessibilityLabel={accessibilityLabel ?? title}
       accessibilityState={{ disabled: disabled || loading }}
       disabled={disabled || loading}
+      // The small pill is 36 tall; its touch area reaches 44.
+      hitSlop={size === 'sm' ? { top: 4, bottom: 4 } : undefined}
       onPress={() => {
         haptic('light');
         onPress?.();
@@ -310,7 +312,7 @@ export function Section({ title, action, children, eyebrow }: { title: string; a
 export function LinkAction({ label, onPress }: { label: string; onPress: () => void }) {
   const { colors } = useTheme();
   return (
-    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={10} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
+    <Pressable accessibilityRole="button" onPress={onPress} hitSlop={{ top: 14, bottom: 14, left: 10, right: 10 }} style={({ pressed }) => ({ opacity: pressed ? 0.5 : 1 })}>
       <Row gap={2}>
         <Txt v="caption" bold color={colors.accent} style={{ fontSize: 14 }}>
           {label}
@@ -330,6 +332,8 @@ export function Chip({ label, active, onPress, icon, color }: { label: string; a
       accessibilityRole="button"
       accessibilityState={{ selected: active }}
       onPress={onPress}
+      // The pill is 38 tall; the touch area reaches 46.
+      hitSlop={{ top: 4, bottom: 4, left: 2, right: 2 }}
       style={({ pressed }) => ({
         flexDirection: 'row',
         alignItems: 'center',
@@ -481,25 +485,34 @@ export function ListGroup({ children }: { children: ReactNode }) {
 
 export function ToggleRow({ title, subtitle, value, onChange }: { title: string; subtitle?: string; value: boolean; onChange: (v: boolean) => void }) {
   const { colors } = useTheme();
+  // The whole row is the switch: a bigger target, and one control for screen readers.
   return (
-    <ListItem
-      title={title}
-      subtitle={subtitle}
-      right={
-        // react-native-web positions the thumb with a left-to-right transform, so it slides out of
-        // the track in RTL unless the switch itself is laid out LTR.
-        <View style={Platform.OS === 'web' ? { direction: 'ltr' } : undefined}>
-          <Switch
-            value={value}
-            onValueChange={onChange}
-            trackColor={{ true: colors.accent, false: colors.surface3 }}
-            thumbColor={colors.white}
-            {...(Platform.OS === 'web' ? { activeThumbColor: colors.white } : {})}
-            accessibilityLabel={title}
-          />
-        </View>
-      }
-    />
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityLabel={title}
+      accessibilityHint={subtitle}
+      accessibilityState={{ checked: value }}
+      onPress={() => onChange(!value)}
+      style={({ pressed }) => ({ opacity: pressed ? 0.7 : 1 })}
+    >
+      <ListItem
+        title={title}
+        subtitle={subtitle}
+        right={
+          // Drawn only: touches and screen readers go to the row.
+          <View aria-hidden accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={{ pointerEvents: 'none' }}>
+            {Platform.OS === 'web' ? (
+              // On the web a real <input> would be one more keyboard stop with no name.
+              <View style={{ width: 40, height: 22, borderRadius: 11, padding: 2, backgroundColor: value ? colors.accent : colors.surface3 }}>
+                <View style={{ width: 18, height: 18, borderRadius: 9, backgroundColor: colors.white, alignSelf: value ? 'flex-end' : 'flex-start' }} />
+              </View>
+            ) : (
+              <Switch value={value} trackColor={{ true: colors.accent, false: colors.surface3 }} thumbColor={colors.white} />
+            )}
+          </View>
+        }
+      />
+    </Pressable>
   );
 }
 

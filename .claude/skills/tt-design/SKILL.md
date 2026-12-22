@@ -175,6 +175,24 @@ Also new: locked premium drills must show their names in store builds without a 
 they come from `src/domain/drills/teasers.json` (public columns only, written by
 `npm run seed:build`).
 
+
+**Status after the defects pass (22 December 2026):** copy counters all 0 (dashes, `!`
+outside spoken cues, slash forms, masculine labels). The drill content is fixed: 244 tips and
+descriptions moved from masculine singular commands (`שמור`, `חזור`, `ואתה משחק`) to the plural
+present the descriptions already used (`שומרים`, `חוזרים`, `ומשחקים`), and em dashes left the
+drill texts in both languages. Words that only look like commands stay (`מחבט סגור`, `לחץ`,
+`תנועת המשך`). `Alert.alert`: 6, all destructive confirmations (sign-out now asks first,
+because it clears the account's data from the device). New rules found:
+- A toggle row is one control: the whole row is a `switch` for touch and screen readers;
+  the switch inside is drawn only (`pointerEvents: 'none'`, hidden from accessibility). On
+  the web it is drawn with two views, because a real `<input>` would be a nameless keyboard stop.
+- On the web, `hitSlop` does nothing and `Alert.alert` does nothing: "small target" flags in
+  web sweeps under 44 pt are expected when the control has `hitSlop`, and dialogs can only
+  be checked on a device. The web build is a dev tool, not a product.
+- The web build gets `src/lib/notifications.web.ts` (no-ops), so expo-notifications is not
+  loaded there.
+- A summary title must not say "complete" when the plan was not: "האימון נשמר" when fewer
+  than 60% of the items were done (`planDone`).
 Re-run the audit after every pass. Update this list when an item is fixed or a new one
 is found, with the date.
 

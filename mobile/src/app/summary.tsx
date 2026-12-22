@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Pressable, View } from 'react-native';
 import { router, useLocalSearchParams } from 'expo-router';
-import { Button, Card, Eyebrow, Figures, Input, Num, Row, Screen, Section, Txt } from '@/components/ui';
+import { Button, Card, Eyebrow, Figures, Input, Notice, Num, Row, Screen, Section, Txt } from '@/components/ui';
 import { Face, Medal, Ring } from '@/components/brand';
 import { Icon } from '@/components/Icon';
 import { BADGES } from '@/domain/gamification';
@@ -9,6 +9,7 @@ import { sessionTotals } from '@/domain/stats';
 import { shouldShowPostWorkoutPaywall } from '@/domain/paywall';
 import { adaptPlan } from '@/domain/adaptive';
 import { getProgram, expandSession, nextSession } from '@/domain/programs';
+import { planDone } from '@/domain/workoutEngine';
 import { L, t } from '@/lib/i18n';
 import { mmss } from '@/lib/format';
 import { markAssignedDone } from '@/lib/plans';
@@ -25,6 +26,7 @@ export default function Summary() {
   const [feeling, setFeeling] = useState(session?.feeling ?? 0);
   const [good, setGood] = useState(session?.notes?.good ?? '');
   const [improve, setImprove] = useState(session?.notes?.improve ?? '');
+  const [saving, setSaving] = useState(false);
 
   const earned = (badges ?? '').split(',').filter(Boolean).map((b) => BADGES.find((x) => x.id === b)).filter(Boolean);
 
@@ -53,9 +55,16 @@ export default function Summary() {
   }
   const totals = sessionTotals(session);
 
-  function done() {
+  // A program day or a coach plan is ticked only when most of it was done.
+  const counted = planDone(session);
+  const inPlan = Boolean(session.programId) || session.source === 'coach';
+
+  async function done() {
+    if (saving) return;
+    setSaving(true);
     updateSession(session!.id, { feeling, notes: good || improve ? { good, improve } : undefined });
-    markAssignedDone(session!.planId);
+    // Wait (briefly) so Home does not show the coach plan again.
+    if (counted) await markAssignedDone(session!.planId);
     if (shouldShowPostWorkoutPaywall({ completedWorkouts, alreadyShown: data.paywallShown, isPremium })) {
       markPaywallShown();
       router.replace({ pathname: '/paywall', params: { trigger: 'workout' } });
@@ -65,7 +74,7 @@ export default function Summary() {
   }
 
   return (
-    <Screen edges={['top', 'bottom']} footer={<Button title={t('sum.save')} onPress={done} />}>
+    <Screen edges={['top', 'bottom']} footer={<Button title={t('sum.save')} onPress={done} loading={saving} />}>
       <View style={{ alignItems: 'center', gap: space.md, marginTop: space.lg }}>
         <Ring value={totals.pct !== null ? totals.pct / 100 : 1} size={176} stroke={10} color={colors.live}>
           {totals.pct !== null ? (
@@ -82,7 +91,8 @@ export default function Summary() {
         <View style={{ alignItems: 'center', gap: 2 }}>
           <Eyebrow>{L(session.planName)}</Eyebrow>
           <Txt v="h1" center>
-            {t('sum.title')}
+            {/* "Complete" only when most of the plan was done; the session is saved either way. */}
+            {counted ? t('sum.title') : t('sum.titleSaved')}
           </Txt>
         </View>
       </View>
@@ -96,6 +106,12 @@ export default function Summary() {
           ]}
         />
       </View>
+
+      {inPlan && !counted ? (
+        <View style={{ marginTop: space.lg }}>
+          <Notice body={t('sum.notCounted')} />
+        </View>
+      ) : null}
 
       {programDone ? (
         <Card style={{ marginTop: space.lg }}>
@@ -177,8 +193,8 @@ export default function Summary() {
 
       <Section title={t('sum.notes')}>
         <View style={{ gap: space.md }}>
-          <Input label={t('sum.good')} value={good} onChangeText={setGood} multiline style={{ minHeight: 70, paddingTop: 12 }} />
-          <Input label={t('sum.improve')} value={improve} onChangeText={setImprove} multiline style={{ minHeight: 70, paddingTop: 12 }} />
+          <Input label={t('sum.good')} value={good} onChangeText={setGood} multiline maxLength={500} style={{ minHeight: 70, paddingTop: 12 }} />
+          <Input label={t('sum.improve')} value={improve} onChangeText={setImprove} multiline maxLength={500} style={{ minHeight: 70, paddingTop: 12 }} />
         </View>
       </Section>
 

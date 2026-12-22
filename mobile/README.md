@@ -12,7 +12,7 @@ storage) · RevenueCat (App Store / Google Play subscriptions) · Claude for the
 
 | Free | Premium (29.90 ₪/mo · 199 ₪/yr, 7-day trial) | Coach (79.90 ₪/mo) |
 | --- | --- | --- |
-| 10 basic drills with animated demos | Full drill library (152) with animated demos | Everything in Premium |
+| 10 basic drills with animated demos | Full drill library (172) with animated demos | Everything in Premium |
 | Workout timer with voice cues, beeps, haptics | 4–12 week programs (Zero to League, Winning Serves, Competition Prep) | Up to 30 athletes |
 | History for the last 7 days | AI technique feedback from a clip | Send personal plans, track each athlete |
 | Streak, badges, reminders, weekly summary | Adaptive next workout · advanced stats · cloud sync & backup | |
@@ -88,7 +88,9 @@ Key design choices:
    psql "$DATABASE_URL" -f supabase/seed.sql
    ```
 3. In the dashboard: **Authentication → Sign In / Providers → allow anonymous sign-ins**, and
-   keep Email enabled. Set the Site URL for password-reset emails.
+   keep Email enabled. Under **Authentication → URL Configuration → Redirect URLs**, add
+   `ttcoach://auth-callback`: password-reset and confirmation links open the app on that
+   screen (`src/app/auth-callback.tsx`).
 4. Set the Edge Function secrets and deploy:
    ```bash
    supabase secrets set \
@@ -109,12 +111,16 @@ Key design choices:
 6. Upload demo videos to the private `drill-videos` bucket, using the paths in each drill's
    `video_path`.
 
-**Testing the RLS rules on a local Postgres** (no Supabase needed):
+**Testing the database rules on a local Postgres** (no Supabase needed):
 
 ```bash
-psql -d test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_init.sql \
-     -f supabase/seed.sql -f supabase/tests/rls_test.sql     # prints ALL RLS TESTS PASSED
+PGHOST=/tmp PGUSER=postgres bash scripts/test-db.sh    # prints "All database checks passed."
 ```
+
+It loads a stand-in for Supabase's auth and storage schemas (`supabase/tests/supabase_stub.sql`)
+and every migration into a fresh database, then runs `rls_test.sql` (who can read and write
+what) and `behaviour.sql` (the 16+ age gate, the AI coach daily limit, consent attempts, size
+limits, server-set `updated_at`, coach invite codes and the limit on guessing them).
 
 ### Edge Functions
 
@@ -182,7 +188,7 @@ Before release, set a real `ios.bundleIdentifier` / `android.package` in `app.js
 
 This is a complete codebase, not a finished product. Still to do:
 
-- **Content:** 152 drills are included (10 free + 142 premium) with text, tips and common
+- **Content:** 172 drills are included (10 free + 162 premium) with text, tips and common
   mistakes in both languages, and every drill has an animated top-down demo
   (`src/domain/drills/animSpecs.ts`, drawn by `src/components/DrillAnimation.tsx`). Filmed videos
   are optional: upload one to the `drill-videos` bucket at the drill's `videoPath` and premium
@@ -190,7 +196,8 @@ This is a complete codebase, not a finished product. Still to do:
 - **Legal:** `src/content/legal.ts` holds Terms and Privacy **templates** with `[placeholders]`
   (company name, address, contact). Have a lawyer review them before release, and publish the
   same texts on a website (the stores require a privacy-policy URL).
-- **Testing on devices:** typecheck, unit tests, RLS SQL tests and a web walkthrough were run.
+- **Testing on devices:** typecheck, unit tests, the SQL tests (`scripts/test-db.sh`) and web
+  walkthroughs were run.
   Native builds, real purchases, notifications and camera have not been tested on phones yet.
 - **Store setup:** products, trial, screenshots and review notes (explain the free tier and
   the anonymous purchase flow).
@@ -206,3 +213,4 @@ This is a complete codebase, not a finished product. Still to do:
 | `npm run typecheck` | TypeScript |
 | `npm test` | Unit tests (domain logic, i18n completeness) |
 | `npm run seed:build` | Build `supabase/seed.sql` from `supabase/seed/drills.premium.json` |
+| `bash scripts/test-db.sh` | SQL tests for the RLS rules and limits on a local Postgres |

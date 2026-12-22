@@ -4,7 +4,7 @@
  * The phone extracts ~6 still frames from the athlete's clip (the video itself never
  * leaves the device) and sends them here as base64 JPEGs. This function:
  *   1. authenticates the user and checks the premium entitlement and the age gate,
- *   2. rate-limits (AI_DAILY_LIMIT analyses per 24 h),
+ *   2. reserves one of the user's AI_DAILY_LIMIT analyses per 24 h (atomically, in SQL),
  *   3. asks Claude for structured feedback on stance, grip and arm motion,
  *   4. stores the result in ai_feedback and returns it.
  *
@@ -121,20 +121,26 @@ Deno.serve(async (req) => {
   if (!(await rpcBool(admin, 'has_premium', { uid: user.id }))) return error('premium_required', 403);
   if (!(await rpcBool(admin, 'cloud_allowed', { uid: user.id }))) return error('consent_required', 403);
 
-  const since = new Date(Date.now() - 86_400_000).toISOString();
-  const { count } = await admin
-    .from('ai_feedback')
-    .select('id', { count: 'exact', head: true })
-    .eq('user_id', user.id)
-    .gte('created_at', since);
-  if ((count ?? 0) >= DAILY_LIMIT) return error('rate_limited', 429, `Daily limit of ${DAILY_LIMIT} analyses reached`);
-
   let body: z.infer<typeof Body>;
   try {
     body = Body.parse(await req.json());
   } catch (e) {
     return error('bad_request', 400, e instanceof Error ? e.message : 'invalid body');
   }
+
+  // Reserve today's slot before calling the model, in one locked step (reserve_ai_slot),
+  // so parallel requests cannot pass the limit. The row is filled in below.
+  const { data: slot, error: slotError } = await admin.rpc('reserve_ai_slot', {
+    uid: user.id,
+    stroke: body.stroke,
+    daily_limit: DAILY_LIMIT,
+  });
+  if (slotError) {
+    console.error('reserve_ai_slot failed', slotError);
+    return error('server_error', 500);
+  }
+  if (!slot) return error('rate_limited', 429, `Daily limit of ${DAILY_LIMIT} analyses reached`);
+  const finish = (patch: Record<string, unknown>) => admin.from('ai_feedback').update(patch).eq('id', slot as string);
 
   const allowed = RECOMMENDABLE[body.stroke];
   const anthropic = new Anthropic({ apiKey: env('ANTHROPIC_API_KEY') });
@@ -164,7 +170,7 @@ Deno.serve(async (req) => {
     });
 
     if (response.stop_reason === 'refusal') {
-      await admin.from('ai_feedback').insert({ user_id: user.id, stroke: body.stroke, status: 'refused' });
+      await finish({ status: 'refused' });
       return error('refused', 422, 'The analysis could not be completed for this clip.');
     }
     if (response.stop_reason === 'max_tokens') throw new Error('response truncated');
@@ -174,7 +180,7 @@ Deno.serve(async (req) => {
     feedback = Feedback.parse(JSON.parse(text.text));
   } catch (e) {
     console.error('ai-coach failed', e);
-    await admin.from('ai_feedback').insert({ user_id: user.id, stroke: body.stroke, status: 'error' });
+    await finish({ status: 'error' });
     return error('analysis_failed', 502, 'The analysis failed. Please try again.');
   }
 
@@ -182,12 +188,8 @@ Deno.serve(async (req) => {
   feedback.overall = Math.min(10, Math.max(1, Math.round(feedback.overall)));
   feedback.drills = feedback.drills.filter((d) => allowed.includes(d)).slice(0, 3);
 
-  const { data, error: insertError } = await admin
-    .from('ai_feedback')
-    .insert({ user_id: user.id, stroke: body.stroke, result: feedback, status: 'ok' })
-    .select('id, created_at')
-    .single();
-  if (insertError) console.error('ai_feedback insert failed', insertError);
+  const { data, error: saveError } = await finish({ result: feedback, status: 'ok' }).select('id, created_at').single();
+  if (saveError) console.error('ai_feedback update failed', saveError);
 
   return json({ id: data?.id ?? null, createdAt: data?.created_at ?? new Date().toISOString(), stroke: body.stroke, feedback });
 });

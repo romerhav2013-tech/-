@@ -2,6 +2,8 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useState, t
 import type { Session as AuthSession, User } from '@supabase/supabase-js';
 import { ageStatus, cloudAllowed, type AgeStatus, type ConsentStatus } from '@/domain/age';
 import { supabase } from '@/lib/supabase';
+import { toRow } from '@/lib/sessionRows';
+import { AUTH_CALLBACK_URL } from '@/lib/authLink';
 import { useApp } from './AppState';
 
 /**
@@ -40,13 +42,14 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   /** Returns a user, creating an anonymous one if needed. */
   ensureUser: () => Promise<User>;
-  refreshProfile: () => Promise<void>;
+  /** Reload the profile (of `u`, or of the signed-in user). */
+  refreshProfile: (u?: User) => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
 export function AuthProvider({ children }: { children: ReactNode }) {
-  const { settings, ready } = useApp();
+  const { settings, ready, data, clearAccountData } = useApp();
   const [session, setSession] = useState<AuthSession | null>(null);
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(Boolean(supabase));
@@ -63,29 +66,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const user = session?.user ?? null;
 
-  const refreshProfile = useCallback(async () => {
-    if (!supabase || !user) {
-      setProfile(null);
-      return;
-    }
-    const { data } = await supabase
-      .from('profiles')
-      .select('display_name, birth_date, consent_status, parent_email')
-      .eq('id', user.id)
-      .maybeSingle();
-    let p = (data as Profile | null) ?? null;
-    // Copy the onboarding birth date to the profile the first time.
-    if (p && !p.birth_date && settings.birthDate) {
-      const { data: updated } = await supabase
+  /**
+   * Load a user's profile. The first time, copy the onboarding birth date to it; the
+   * database then decides whether parental consent is needed. Takes the user explicitly,
+   * because right after an anonymous sign-in the new user is not in state yet.
+   */
+  const loadProfile = useCallback(
+    async (u: User | null): Promise<Profile | null> => {
+      if (!supabase || !u) {
+        setProfile(null);
+        return null;
+      }
+      const { data } = await supabase
         .from('profiles')
-        .update({ birth_date: settings.birthDate, locale: settings.locale })
-        .eq('id', user.id)
         .select('display_name, birth_date, consent_status, parent_email')
+        .eq('id', u.id)
         .maybeSingle();
-      if (updated) p = updated as Profile;
-    }
-    setProfile(p);
-  }, [user, settings.birthDate, settings.locale]);
+      let p = (data as Profile | null) ?? null;
+      if (p && !p.birth_date && settings.birthDate) {
+        const { data: updated } = await supabase
+          .from('profiles')
+          .update({ birth_date: settings.birthDate, locale: settings.locale })
+          .eq('id', u.id)
+          .select('display_name, birth_date, consent_status, parent_email')
+          .maybeSingle();
+        if (updated) p = updated as Profile;
+      }
+      setProfile(p);
+      return p;
+    },
+    [settings.birthDate, settings.locale],
+  );
+
+  const refreshProfile = useCallback(
+    async (u?: User) => {
+      await loadProfile(u ?? user);
+    },
+    [loadProfile, user],
+  );
 
   useEffect(() => {
     if (ready) refreshProfile();
@@ -110,7 +128,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const { data, error } = await supabase.auth.signUp({
         email: email.trim(),
         password,
-        options: { data: { locale: settings.locale }, emailRedirectTo: 'ttcoach://auth-callback' },
+        options: { data: { locale: settings.locale }, emailRedirectTo: AUTH_CALLBACK_URL },
       });
       if (error) throw error;
       return { needsConfirmation: !data.session };
@@ -120,29 +138,50 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const linkEmail = useCallback(async (email: string, password: string) => {
     if (!supabase) throw new Error('not_configured');
-    const { error } = await supabase.auth.updateUser({ email: email.trim(), password });
+    const { error } = await supabase.auth.updateUser({ email: email.trim(), password }, { emailRedirectTo: AUTH_CALLBACK_URL });
     if (error) throw error;
   }, []);
 
   const resetPassword = useCallback(async (email: string) => {
     if (!supabase) throw new Error('not_configured');
-    const { error } = await supabase.auth.resetPasswordForEmail(email.trim());
+    // The email's link opens the app's "new password" screen (src/app/auth-callback.tsx).
+    const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: AUTH_CALLBACK_URL });
     if (error) throw error;
   }, []);
 
+  /**
+   * Sign out and remove this account's training data from the device, so the next person
+   * to sign in neither sees it nor uploads it to their own account. Unsent sessions get one
+   * last upload first (the database refuses it when sync is not allowed).
+   */
   const signOut = useCallback(async () => {
     if (!supabase) return;
+    const pending = data.sessions.filter((s) => !s.synced);
+    if (user && pending.length) {
+      // Best effort, and never more than a few seconds: a bad network must not block sign-out.
+      const upload = supabase
+        .from('sessions')
+        .upsert(pending.map((s) => toRow(s, user.id)))
+        .then(
+          () => undefined,
+          () => undefined,
+        );
+      await Promise.race([upload, new Promise((resolve) => setTimeout(resolve, 5000))]);
+    }
     await supabase.auth.signOut();
+    clearAccountData();
     setProfile(null);
-  }, []);
+  }, [data.sessions, user, clearAccountData]);
 
   const ensureUser = useCallback(async (): Promise<User> => {
     if (!supabase) throw new Error('not_configured');
     if (user) return user;
     const { data, error } = await supabase.auth.signInAnonymously({ options: { data: { locale: settings.locale } } });
     if (error || !data.user) throw error ?? new Error('anonymous_sign_in_failed');
+    // Before any server call that checks the age gate (consent request, join a coach, purchase).
+    await loadProfile(data.user);
     return data.user;
-  }, [user, settings.locale]);
+  }, [user, settings.locale, loadProfile]);
 
   const value = useMemo<AuthContextValue>(
     () => ({

@@ -143,23 +143,31 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
   // --- Catalog --------------------------------------------------------------
   const isPremium = hasFeature(entitlements, 'fullLibrary');
 
+  /**
+   * Full premium drill rows. The database returns them only with an active entitlement, so
+   * an empty answer means "not yet" (for example right after a purchase, before the server
+   * has the entitlement) and never replaces drills already on the device.
+   */
+  const fetchPremiumDrills = useCallback(async () => {
+    if (!supabase) return false;
+    const { data: d, error } = await supabase.from('drills').select('*').eq('premium', true).order('sort');
+    if (error || !d?.length) return false;
+    const list = d.map(drillFromRow);
+    setPremiumDrills(list);
+    saveJSON(KEYS.premiumDrills, list);
+    return true;
+  }, []);
+
   const refreshCatalog = useCallback(async () => {
     if (!supabase) return;
     const { data: t } = await supabase.from('drill_teasers').select('id, category, level, name, premium').order('sort');
-    if (t) {
+    if (t?.length) {
       const list = t.filter((r) => r.premium) as DrillTeaser[];
       setTeasers(list);
       saveJSON(KEYS.teasers, list);
     }
-    if (isPremium && user) {
-      const { data: d } = await supabase.from('drills').select('*').eq('premium', true).order('sort');
-      if (d) {
-        const list = d.map(drillFromRow);
-        setPremiumDrills(list);
-        saveJSON(KEYS.premiumDrills, list);
-      }
-    }
-  }, [isPremium, user]);
+    if (isPremium) await fetchPremiumDrills();
+  }, [isPremium, fetchPremiumDrills]);
 
   useEffect(() => {
     (async () => {
@@ -204,9 +212,11 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
       const { customerInfo } = await Purchases.purchasePackage(pkg);
       setInfo(customerInfo);
       await syncServer();
+      // Now the server knows: load the drills (the catalog effect may have run too early).
+      await fetchPremiumDrills().catch(() => false);
       return entitlementsFrom(customerInfo).length > 0;
     },
-    [cloudOk, ensureUser, syncServer],
+    [cloudOk, ensureUser, syncServer, fetchPremiumDrills],
   );
 
   const restore = useCallback(async () => {
@@ -218,8 +228,9 @@ export function SubscriptionProvider({ children }: { children: ReactNode }) {
     const ci = await Purchases.restorePurchases();
     setInfo(ci);
     await syncServer();
+    await fetchPremiumDrills().catch(() => false);
     return entitlementsFrom(ci).length > 0;
-  }, [cloudOk, ensureUser, syncServer]);
+  }, [cloudOk, ensureUser, syncServer, fetchPremiumDrills]);
 
   const value: SubscriptionContextValue = {
     entitlements,

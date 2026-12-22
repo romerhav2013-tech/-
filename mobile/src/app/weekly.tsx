@@ -15,24 +15,33 @@ export default function Weekly() {
   const now = new Date();
   const w = weeklySummary(data.sessions, now);
   const streak = currentStreak(data.sessions, now);
-  const diff = w.minutes - w.previous.minutes;
+  // The hero is a count of workouts in the last 7 days, so the note compares the same thing.
+  const diff = w.sessions - w.previous.sessions;
   const message =
-    w.sessions === 0 ? t('week.msgNone') : diff > 0 ? t('week.msgUp', { n: diff }) : diff < 0 ? t('week.msgDown') : t('week.msgSame');
+    w.sessions === 0
+      ? t('week.msgNone')
+      : diff === 1
+        ? t('week.msgUp1')
+        : diff > 1
+          ? t('week.msgUp', { n: diff })
+          : diff < 0
+            ? t('week.msgDown')
+            : t('week.msgSame');
 
   return (
     <Screen footer={<Button title={t('week.cta')} onPress={() => router.replace('/')} />}>
       <ModalHeader onClose={() => (router.canGoBack() ? router.back() : router.replace('/'))} />
       <Txt v="h1">{t('week.title')}</Txt>
 
-      {/* One hero figure: sessions this week, and how it compares */}
+      {/* One hero figure: workouts in the last 7 days (not the calendar week of the Progress tab), and how it compares */}
       <View style={{ marginTop: space.xl }}>
-        <HeroFigure value={w.sessions} label={t('prog.workoutsThisWeek')} note={message} />
+        <HeroFigure value={w.sessions} label={t('week.sessions7')} note={message} />
       </View>
 
       <View style={{ marginTop: space.md }}>
         <Figures
           items={[
-            { value: w.minutes, label: t('prog.minutesThisWeek') },
+            { value: w.minutes, label: t('week.minutes') },
             { value: w.pct !== null ? `${w.pct}%` : '-', label: t('prog.success') },
             { value: streak, label: t('prog.streak') },
           ]}

@@ -1,6 +1,5 @@
--- Row Level Security tests. Run on a throwaway database after the migration + seed:
---   psql -d test -f supabase/tests/supabase_stub.sql -f supabase/migrations/0001_init.sql \
---        -f supabase/seed.sql -f supabase/tests/rls_test.sql
+-- Row Level Security tests. Run by scripts/test-db.sh on a throwaway database after the
+-- stub, every migration and the seed.
 -- Every check raises an exception on failure; success prints "ALL RLS TESTS PASSED".
 \set ON_ERROR_STOP 1
 
@@ -136,14 +135,14 @@ select pg_temp.as_user('00000000-0000-0000-0000-00000000000c');
 select pg_temp.check((select count(*) from sessions) = 1, 'coach sees athlete session');
 select pg_temp.check((select count(*) from profiles) = 2, 'coach sees own + athlete profile');
 insert into assigned_plans (coach_id, athlete_id, plan, note)
-  values (auth.uid(), '00000000-0000-0000-0000-00000000000b', '{"id":"x","items":[]}', 'Focus on serves');
+  values (auth.uid(), '00000000-0000-0000-0000-00000000000b', '{"id":"coach","name":{"he":"הגשות","en":"Serves"},"source":"coach","items":[{"drillId":"sv_short","sec":300,"reps":0,"restSec":0}]}', 'Focus on serves');
 commit;
 do $$ begin  -- coach cannot assign to someone who is not their athlete
   begin
     perform set_config('request.jwt.claim.sub', '00000000-0000-0000-0000-00000000000c', true);
     set local role authenticated;
     insert into assigned_plans (coach_id, athlete_id, plan)
-      values (auth.uid(), '00000000-0000-0000-0000-00000000000a', '{}');
+      values (auth.uid(), '00000000-0000-0000-0000-00000000000a', '{"id":"coach","name":{"he":"הגשות","en":"Serves"},"source":"coach","items":[{"drillId":"sv_short","sec":300,"reps":0,"restSec":0}]}');
     raise exception 'FAILED: coach assigned to a stranger';
   exception when insufficient_privilege then null; end;
 end $$;
