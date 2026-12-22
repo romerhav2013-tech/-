@@ -56,7 +56,12 @@ bold move on this screen: <the one expressive element, or "none">
 > (`assets/drill-thumbs`, rendered from its demo in the dark hall) and no two look alike:
 > each category has its own camera, the drill's shots are drawn over the table, and drills
 > of a category take turns between angles (`SHOTS` in `scripts/drill-videos/entry.ts`).
-> Never go back to one angle for all pictures: the list read as the same picture 152 times. Library: a filter card
+> Never go back to one angle for all pictures: the list read as the same picture 152 times.
+> Drill videos (section 20 of `DESIGN-HE.md`, 22 December 2026): the whole frame is the hall, no white
+> bars; the title and the caption sit on dark fades. Two camera places per category (`VIDEO_ANGLES`),
+> mostly looking along the table because the frame is tall; the camera circles from the first (near
+> real speed) to the second (slow motion) instead of cutting. Check framing with `render.js --check`
+> before any full render. Library: a filter card
 > (search, "filter by" with technique/level and clear all) and picture cards with a PRO badge,
 > a level dot (green, orange, red) and an outlined "view" pill. Main tabs open with an app bar:
 > our mark (the app icon's table and ball) and "TT Coach", a round settings button.

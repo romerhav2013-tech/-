@@ -1,6 +1,6 @@
 // Browser bundle for render.js: draws one video frame, or one still picture, of a drill onto a
 // canvas. Bundle with esbuild (see README.md). Pure domain code only: no React Native.
-import { frameAt, cycleLength, TABLE_H, TABLE_L, TABLE_W, type Caption, type Kind } from '@/domain/drills/anim';
+import { frameAt, cycleLength, TABLE_H, TABLE_L, TABLE_W, TOSS_SEC, type Caption, type Kind } from '@/domain/drills/anim';
 import { animFor } from '@/domain/drills/animSpecs';
 import { FREE_DRILLS } from '@/domain/drills/free';
 import { buildScene, makeCamera, project, staticScene, toWorld, HALL, PALETTE_HALL, L_BEHIND_NET, L_FLOOR, L_FRONT, L_UNDER, type Camera, type Palette, type Prim, type V3, type ViewId } from '@/domain/drills/rig';
@@ -11,19 +11,6 @@ const drills: any[] = [...FREE_DRILLS, ...(premium as any[])];
 const tr = (k: string) => (he as Record<string, string>)[k] ?? k;
 const find = (id: string) => drills.find((x) => x.id === id);
 
-// The app's "clean cards" look around the picture: white bands, dark bold type, the table blue.
-export const CHROME = {
-  white: '#FFFFFF',
-  border: '#E2E7EF',
-  ink: '#0E1726',
-  dim: '#5A6578',
-  faint: '#8F9AAE',
-  blue: '#1F66E0',
-  me: HALL.me,
-  opp: '#8F9AAE',
-};
-
-const SLOW_ME = 0.2, SLOW_OPP = 0.45;
 const SHOW_DEPTH: Kind[] = ['serve', 'push', 'drop'];
 
 function captionText(c: Caption | null): string {
@@ -110,10 +97,6 @@ function scene(ctx: CanvasRenderingContext2D, d: any, t: number, view: ViewId, c
   return frame;
 }
 
-// Video size and layout (4:5). The scene is drawn in view units (SW x SH) and scaled by K.
-const W = 720, H = 900, HEAD = 112, BAND = 124, K = 2;
-const SW = W / K, SH = (H - HEAD - BAND) / K;
-
 /** A fixed camera for the view, `zoom` times closer, moved up by `lift` and sideways by `shift` (view units). */
 function camera(view: ViewId, w: number, h: number, zoom = 1, lift = 0, shift = 0) {
   const c = makeCamera(view, w, h, false, view === 'top' ? 10 : 8);
@@ -124,10 +107,6 @@ function camera(view: ViewId, w: number, h: number, zoom = 1, lift = 0, shift = 
   }
   return c;
 }
-const cams: Record<string, Camera> = {};
-// From the side the picture is wide and short: come closer, so the floor under it is not empty.
-const videoCam = (view: ViewId) => (cams[view] ??= view === 'side' ? camera('side', SW, SH, 1.22, 8) : camera(view, SW, SH));
-
 /** Our mark, as on the app icon and in the app bar: the table and the ball on a dark tile. */
 function logo(ctx: CanvasRenderingContext2D, x: number, y: number, s: number) {
   ctx.save(); ctx.translate(x, y); ctx.scale(s / 1024, s / 1024);
@@ -145,17 +124,6 @@ function fit(ctx: CanvasRenderingContext2D, text: string, family: string, size: 
   let fs = size; ctx.font = `${fs}px ${family}`;
   while (ctx.measureText(text).width > maxW && fs > min) { fs -= 2; ctx.font = `${fs}px ${family}`; }
   return fs;
-}
-
-function pill(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, align: 'left' | 'right', dot?: string) {
-  ctx.font = '21px AS';
-  const tw = ctx.measureText(text).width, padX = 16, h = 38, dw = dot ? 18 : 0;
-  const w = tw + padX * 2 + dw;
-  const x0 = align === 'right' ? x - w : x;
-  ctx.fillStyle = 'rgba(14,23,38,0.62)'; ctx.beginPath(); ctx.roundRect(x0, y, w, h, h / 2); ctx.fill();
-  ctx.fillStyle = CHROME.white; ctx.textAlign = 'right';
-  ctx.fillText(text, x0 + w - padX, y + 26);
-  if (dot) { ctx.fillStyle = dot; ctx.beginPath(); ctx.arc(x0 + padX + 5, y + h / 2, 6, 0, Math.PI * 2); ctx.fill(); }
 }
 
 /** The first moment `who` meets the ball (by default the player), for a still that shows the stroke. */
@@ -351,6 +319,303 @@ function card(ctx: CanvasRenderingContext2D, d: any, shotKey: string, w: number,
   draw(ctx, L(L_BEHIND_NET)); draw(ctx, st.net); draw(ctx, L(L_FRONT));
 }
 
+// --- Drill videos ----------------------------------------------------------------------
+// 720 x 900 (4:5). The whole frame is the hall: the drill's name sits on a dark fade at the top,
+// the moment (who is on the ball, which stroke) on one at the bottom. Each category has two camera
+// places. The first shows the drill at almost real speed, then the camera glides around the table
+// to the second, where the player's strokes play in slow motion. The scene is drawn at twice the
+// size and scaled down, so thin lines (the net, the table's edges) stay smooth when the camera moves.
+
+const VW = 720, VH = 900;
+/** Pixels per scene unit in the video; the scene is drawn SS times larger and scaled down. */
+const U = 2, SS = 2;
+const UW = VW / U, UH = VH / U;
+/** Where the players, the table and the ball stay, clear of the title and the caption (scene units). */
+const SAFE = { x0: 14, x1: UW - 14, y0: 80, y1: UH - 60 };
+const FPS = 30;
+/** Speed of the drill near each player's contact: almost real speed first, slow motion after the glide. */
+const SPEED_A = { me: 0.6, opp: 0.85 };
+const SPEED_B = { me: 0.24, opp: 0.55 };
+const FADE = 8, FADE_IN = 6, MAX_FRAMES = 13 * FPS, LABELS = 2.2 * FPS;
+const INK = 'rgba(6,9,17,';
+
+type AngleKey = 'behind' | 'behindSide' | 'side' | 'frontSide' | 'front' | 'high' | 'overhead';
+/** A camera place; `far` is how far up the table the picture must reach (m from the net, + towards the partner). */
+interface Angle { eye: V3; target: V3; far: number }
+const WHOLE = TABLE_L / 2;
+
+/**
+ * Camera places in metres, for a drill played mostly on side s (1 forehand, -1 backhand). The
+ * table's centre is 0,0 and the player stands at -y. The picture is tall, so most places look
+ * along the table; the side places come close to the player and show their half only.
+ */
+function angleOf(k: AngleKey, s: number): Angle {
+  switch (k) {
+    // The broadcast camera, high behind the player: rhythm and where every ball goes.
+    case 'behind': return { eye: [1.0 * s, -6.6, 4.0], target: [0, 0.5, 0.5], far: WHOLE };
+    // Behind the player's corner: the stroke from behind and the line of the ball.
+    case 'behindSide': return { eye: [2.6 * s, -4.9, 2.6], target: [0.2 * s, 0, 0.8], far: WHOLE };
+    // From the side at chest height, close: the swing from low to high.
+    case 'side': return { eye: [3.9 * s, -2.3, 1.55], target: [0.1 * s, -1.2, 0.95], far: -0.45 };
+    // In front of the player and to the side, past the corner of the table: the feet and every step.
+    case 'frontSide': return { eye: [2.8 * s, -0.9, 1.5], target: [0, -1.9, 0.8], far: -0.9 };
+    // From the far end: the player faces the camera (only when no partner stands there).
+    case 'front': return { eye: [1.3 * s, 5.8, 3.0], target: [0, -0.9, 0.8], far: WHOLE };
+    // Steep from behind and above: short balls near the net and where they land.
+    case 'high': return { eye: [0.8 * s, -4.9, 4.4], target: [0, 0.35, 0.5], far: WHOLE };
+    // Steeper still, over the player: steps to the sides and the marks on the floor.
+    case 'overhead': return { eye: [0.3 * s, -4.8, 6.0], target: [0, -1.3, 0.3], far: 0.3 };
+  }
+}
+
+/** The two camera places of each category: alone at the table, and with a partner at the far end. */
+const VIDEO_ANGLES: Record<string, { solo: [AngleKey, AngleKey]; pair: [AngleKey, AngleKey] }> = {
+  fh: { solo: ['behindSide', 'side'], pair: ['behindSide', 'side'] },
+  bh: { solo: ['behindSide', 'side'], pair: ['behindSide', 'side'] },
+  ts: { solo: ['side', 'behind'], pair: ['side', 'behind'] },
+  bl: { solo: ['behind', 'side'], pair: ['behind', 'side'] },
+  sv: { solo: ['front', 'side'], pair: ['behind', 'side'] },
+  rc: { solo: ['behind', 'side'], pair: ['behind', 'side'] },
+  ch: { solo: ['high', 'side'], pair: ['high', 'side'] },
+  fw: { solo: ['overhead', 'frontSide'], pair: ['overhead', 'behindSide'] },
+};
+
+interface VFrame { t: number; p: number; slow: number; cap: string; who: 'me' | 'opp' | null }
+interface VPlan { d: any; A: Angle; B: Angle; fitA: V3[]; fitB: V3[]; frames: VFrame[] }
+
+/** Points that must stay in the picture over the whole video: the table, the players, the ball. */
+function videoFit(spec: ReturnType<typeof animFor>, a: Angle, t0: number, t1: number): V3[] {
+  const hw = TABLE_W / 2, hl = TABLE_L / 2;
+  const yFar = a.far;
+  const whole = a.far >= hl;
+  const pts: V3[] = [[-hw, -hl, TABLE_H], [hw, -hl, TABLE_H], [-hw, yFar, TABLE_H], [hw, yFar, TABLE_H]];
+  const body = (x: number, y: number, top: number) => {
+    const m = toWorld(x, y, -TABLE_H);
+    for (const dx of [-0.5, 0.5]) for (const dy of [-0.4, 0.4]) for (const z of [0, top]) pts.push([m[0] + dx, m[1] + dy, z]);
+  };
+  for (let t = t0; t <= t1; t += 0.08) {
+    const f = frameAt(spec, t);
+    body(f.me.x, f.me.y, 2.0 + 0.13 * f.me.hop);
+    if (f.opp && whole) body(f.opp.x, f.opp.y, 2.0);
+    // The marks on the floor of a footwork drill.
+    for (const m of f.markers) { const q = toWorld(m.x, m.y, -TABLE_H); pts.push([q[0] - 0.25, q[1] - 0.25, 0], [q[0] + 0.25, q[1] + 0.25, 0]); }
+    if (f.ball && f.ball.opacity > 0.5) {
+      // A lob may leave the top of the picture, as on television: only its lower part counts.
+      const b = toWorld(f.ball.x, f.ball.y, Math.min(f.ball.h, 0.9));
+      if (whole || b[1] < yFar) pts.push(b);
+    }
+  }
+  return pts;
+}
+
+/** A camera at eye looking at target, its lens set so `pts` fill the safe part of the picture. */
+function fitCamera(eye: V3, target: V3, pts: V3[]): Camera {
+  const f = vnorm(vsub(target, eye));
+  const r = vnorm(vcross(f, [0, 0, 1]));
+  const u = vcross(r, f);
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  for (const p of pts) {
+    const v = vsub(p, eye); const z = vdot(v, f);
+    const x = vdot(v, r) / z, y = vdot(v, u) / z;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  // The points carry half a metre of room on each side of a player, so when the height has room
+  // to spare the sides may be cropped a little: the picture is tall, the table and the players wide.
+  const focal = Math.min((1.15 * (SAFE.x1 - SAFE.x0)) / (x1 - x0), (SAFE.y1 - SAFE.y0) / (y1 - y0));
+  const cx = (SAFE.x0 + SAFE.x1) / 2 - (focal * (x0 + x1)) / 2;
+  const cy = (SAFE.y0 + SAFE.y1) / 2 + (focal * (y0 + y1)) / 2;
+  return { view: 'top', eye, f, r, u, focal, cx, cy, W: UW, H: UH, mirror: false };
+}
+
+/** Direction of the camera from what it looks at, seen from above (radians). */
+const azimuth = (a: Angle) => Math.atan2(a.eye[1] - a.target[1], a.eye[0] - a.target[0]);
+const easeInOut = (p: number) => (p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+
+/** The camera at glide position p (0 = first place, 1 = second): it circles the table, it does not cut across it. */
+function videoCamera(plan: VPlan, p: number): Camera {
+  const { A, B } = plan;
+  if (p <= 0) return fitCamera(A.eye, A.target, plan.fitA);
+  if (p >= 1) return fitCamera(B.eye, B.target, plan.fitB);
+  const target: V3 = [0, 1, 2].map((i) => A.target[i] + (B.target[i] - A.target[i]) * p) as V3;
+  const ra = [A.eye[0] - A.target[0], A.eye[1] - A.target[1]];
+  const rb = [B.eye[0] - B.target[0], B.eye[1] - B.target[1]];
+  const fa = Math.atan2(ra[1], ra[0]);
+  let fb = Math.atan2(rb[1], rb[0]);
+  if (fb - fa > Math.PI) fb -= 2 * Math.PI;
+  if (fa - fb > Math.PI) fb += 2 * Math.PI;
+  const phi = fa + (fb - fa) * p;
+  const rho = Math.hypot(ra[0], ra[1]) + (Math.hypot(rb[0], rb[1]) - Math.hypot(ra[0], ra[1])) * p;
+  const eye: V3 = [target[0] + rho * Math.cos(phi), target[1] + rho * Math.sin(phi), A.eye[2] + (B.eye[2] - A.eye[2]) * p];
+  // Frame with both places' points and blend the two lenses, so the picture neither jumps nor breathes.
+  const ca = fitCamera(eye, target, plan.fitA), cb = fitCamera(eye, target, plan.fitB);
+  const k = (a: number, b: number) => a + (b - a) * p;
+  return { ...ca, focal: k(ca.focal, cb.focal), cx: k(ca.cx, cb.cx), cy: k(ca.cy, cb.cy) };
+}
+
+const plans: Record<string, VPlan> = {};
+function planVideo(id: string): VPlan {
+  if (plans[id]) return plans[id];
+  const d = find(id);
+  const spec = animFor(d);
+  const C = cycleLength(spec);
+  const point = !spec.loop && !spec.moves?.length;
+  // A point starts with the toss; a rally or a footwork pattern with its first move.
+  const start = point ? -(TOSS_SEC + 0.25) : 0;
+  const span = Math.max(2.4, Math.min(6, C));
+  const speed = (t: number, k: { me: number; opp: number }) => {
+    const c = frameAt(spec, t).contact;
+    return Math.min(1 - (1 - k.me) * c.me, 1 - (1 - k.opp) * c.opp);
+  };
+  const frames: VFrame[] = [];
+  const push = (t: number, p: number, slow: number) => {
+    const c = frameAt(spec, t).caption;
+    frames.push({ t, p, slow, cap: captionText(c), who: c?.who ?? null });
+  };
+  // Which side of the table the drill is played on: the camera goes to the side of most strokes.
+  let fh = 0, bh = 0;
+  for (let t = start; t < start + 2 * span; t += 1 / FPS) {
+    const c = frameAt(spec, t).caption;
+    if (c?.who === 'me' && c.stroke && c.kind !== 'serve') {
+      if (c.stroke === 'fh') fh++;
+      else bh++;
+    }
+  }
+  const s = bh > fh ? -1 : 1;
+  let hasOpp = false;
+  for (let t = start; t < start + 2 * span && !hasOpp; t += 0.1) hasOpp = !!frameAt(spec, t).opp;
+  const keys = (VIDEO_ANGLES[d.category] ?? VIDEO_ANGLES.fh)[hasOpp ? 'pair' : 'solo'];
+  const A = angleOf(keys[0], s), B = angleOf(keys[1], s);
+  // The glide takes longer the further the camera goes round: 1.2 s, up to 2 s for half a turn.
+  const turn = Math.abs(Math.atan2(Math.sin(azimuth(B) - azimuth(A)), Math.cos(azimuth(B) - azimuth(A))));
+  const glide = Math.round(FPS * (1.2 + 0.8 * (turn / Math.PI)));
+
+  let t = start;
+  while (t < start + span) { push(t, 0, 0); t += speed(t, SPEED_A) / FPS; }
+  for (let i = 1; i <= glide; i++) { push(t, easeInOut(i / glide), 0); t += 0.8 / FPS; }
+  const tB = t;
+  while (t < tB + span && frames.length < MAX_FRAMES) {
+    const s = speed(t, SPEED_B);
+    push(t, 1, Math.max(0, Math.min(1, (1 - s) / 0.45)));
+    t += s / FPS;
+  }
+  const tEnd = frames[frames.length - 1].t;
+  plans[id] = { d, A, B, fitA: videoFit(spec, A, start, tEnd), fitB: videoFit(spec, B, start, tEnd), frames };
+  return plans[id];
+}
+
+/** The lamp over the table: a soft light on the table top. */
+function tableLight(ctx: CanvasRenderingContext2D, cam: Camera) {
+  const hw = TABLE_W / 2, hl = TABLE_L / 2;
+  const q = [[-hw, -hl], [hw, -hl], [hw, hl], [-hw, hl]].map(([x, y]) => project(cam, [x, y, TABLE_H]));
+  const c = project(cam, [0, 0, TABLE_H]);
+  const r = Math.max(...q.map((p) => Math.hypot(p.x - c.x, p.y - c.y)));
+  ctx.save();
+  ctx.beginPath(); q.forEach((p, i) => (i ? ctx.lineTo(p.x, p.y) : ctx.moveTo(p.x, p.y))); ctx.closePath(); ctx.clip();
+  const g = ctx.createRadialGradient(c.x, c.y, 0, c.x, c.y, r);
+  g.addColorStop(0, 'rgba(255,255,255,0.13)'); g.addColorStop(0.6, 'rgba(255,255,255,0.04)'); g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g; ctx.fillRect(0, 0, UW, UH);
+  ctx.restore();
+}
+
+let big: HTMLCanvasElement | null = null;
+
+/** Frame i of a drill's video onto a 720 x 900 canvas. */
+function videoFrame(out: HTMLCanvasElement, id: string, i: number) {
+  const plan = planVideo(id);
+  const fr = plan.frames[i];
+  const d = plan.d;
+  const spec = animFor(d);
+  const cam = videoCamera(plan, fr.p);
+
+  // The hall, the table and the players, drawn large.
+  big ??= document.createElement('canvas');
+  if (big.width !== VW * SS) { big.width = VW * SS; big.height = VH * SS; }
+  const b = big.getContext('2d')!;
+  b.setTransform(U * SS, 0, 0, U * SS, 0, 0);
+  const frame = frameAt(spec, fr.t);
+  const who = frame.caption?.who ?? null;
+  const pal: Palette = { ...PALETTE_HALL, path: who === 'opp' ? HALL.oppPath : HALL.mePath, hit: who === 'opp' ? HALL.opp : HALL.me };
+  room(b, cam, UW, UH);
+  const st = staticScene(cam, pal, spec.zones);
+  const sc = buildScene(spec, fr.t, { frame, view: 'top', cam, pal, labels: { me: tr('anim.me'), opp: tr('anim.opp') } });
+  const L = (l: number) => sc.prims.filter((p) => p.layer === l);
+  draw(b, st.under); draw(b, L(L_FLOOR)); draw(b, L(L_UNDER)); draw(b, st.table); tableLight(b, cam);
+  draw(b, L(L_BEHIND_NET)); draw(b, st.net); draw(b, L(L_FRONT));
+
+  const ctx = out.getContext('2d')!;
+  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(big, 0, 0, VW, VH);
+  ctx.direction = 'rtl';
+
+  // Who is who, for the first seconds: the name over each player's head.
+  const la = i < LABELS ? 1 : Math.max(0, 1 - (i - LABELS) / 12);
+  if (la > 0) {
+    ctx.font = '22px AB'; ctx.textAlign = 'center';
+    ctx.shadowColor = 'rgba(0,0,0,0.55)'; ctx.shadowBlur = 6;
+    for (const l of sc.labels) {
+      ctx.globalAlpha = la;
+      ctx.fillStyle = l.text === tr('anim.me') ? HALL.me : HALL.labelOpp;
+      ctx.fillText(l.text, l.x * U, l.y * U - 4);
+    }
+    ctx.globalAlpha = 1; ctx.shadowBlur = 0;
+  }
+
+  // A soft darkening at the edges, and the two fades that carry the text.
+  const v = ctx.createRadialGradient(VW / 2, VH * 0.52, VH * 0.3, VW / 2, VH * 0.52, VH * 0.78);
+  v.addColorStop(0, `${INK}0)`); v.addColorStop(1, `${INK}0.32)`);
+  ctx.fillStyle = v; ctx.fillRect(0, 0, VW, VH);
+  const top = ctx.createLinearGradient(0, 0, 0, 230);
+  top.addColorStop(0, `${INK}0.86)`); top.addColorStop(0.55, `${INK}0.5)`); top.addColorStop(1, `${INK}0)`);
+  ctx.fillStyle = top; ctx.fillRect(0, 0, VW, 230);
+  const bot = ctx.createLinearGradient(0, VH - 230, 0, VH);
+  bot.addColorStop(0, `${INK}0)`); bot.addColorStop(0.5, `${INK}0.55)`); bot.addColorStop(1, `${INK}0.9)`);
+  ctx.fillStyle = bot; ctx.fillRect(0, VH - 230, VW, 230);
+
+  // Title: the drill's name (800, as the app's screen titles), then its category and level, and our mark.
+  ctx.textAlign = 'right'; ctx.fillStyle = '#FFFFFF';
+  fit(ctx, d.name.he, 'AX', 38, 24, VW - 64 - 72);
+  ctx.fillText(d.name.he, VW - 32, 66);
+  ctx.font = '20px AS'; ctx.fillStyle = 'rgba(255,255,255,0.72)';
+  ctx.fillText(`${tr(`cat.${d.category}`)} · ${tr(`level.${d.level}`)}`, VW - 32, 100);
+  logo(ctx, 32, 34, 44);
+
+  // The moment, at the bottom: a dot in the colour of the player on the ball, then the caption.
+  // When it changes, the old one fades out, then the new one fades in.
+  const caption = (text: string, w: 'me' | 'opp' | null, a: number) => {
+    if (a <= 0) return;
+    ctx.globalAlpha = a;
+    const x1 = w ? VW - 62 : VW - 32;
+    if (w) { ctx.fillStyle = w === 'opp' ? HALL.opp : HALL.me; ctx.beginPath(); ctx.arc(VW - 41, VH - 56, 9, 0, Math.PI * 2); ctx.fill(); }
+    ctx.fillStyle = '#FFFFFF'; ctx.textAlign = 'right';
+    fit(ctx, text, 'AB', 32, 22, x1 - 230);
+    ctx.fillText(text, x1, VH - 45);
+    ctx.globalAlpha = 1;
+  };
+  let since = 0;
+  while (since < 6 && i - since - 1 >= 0 && plan.frames[i - since - 1].cap === fr.cap) since++;
+  const prev = i - since - 1 >= 0 ? plan.frames[i - since - 1] : null;
+  const step = since + 1;
+  if (step <= 3 && prev) caption(prev.cap, prev.who, 1 - step / 3);
+  else if (step <= 6 && prev) caption(fr.cap, fr.who, (step - 3) / 3);
+  else caption(fr.cap, fr.who, 1);
+
+  // Slow motion, said only while it is on.
+  if (fr.slow > 0.02) {
+    ctx.globalAlpha = Math.min(1, fr.slow * 1.4);
+    ctx.font = '21px AS'; ctx.textAlign = 'left'; ctx.fillStyle = 'rgba(255,255,255,0.86)';
+    ctx.fillText('הילוך איטי', 56, VH - 47);
+    ctx.fillStyle = HALL.me; ctx.beginPath(); ctx.arc(40, VH - 54, 6, 0, Math.PI * 2); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+
+  // The last frames fade to the dark of the hall and the first ones come out of it, so the loop
+  // dips to dark instead of jumping back to the start.
+  const n = plan.frames.length;
+  const dark = i >= n - FADE ? (i - (n - FADE) + 1) / FADE : i < FADE_IN ? 1 - (i + 1) / (FADE_IN + 1) : 0;
+  if (dark > 0) { ctx.fillStyle = `${INK}${dark.toFixed(3)})`; ctx.fillRect(0, 0, VW, VH); }
+}
+
 (window as any).TT = {
   list: () => drills.map((d) => ({ id: d.id, he: d.name.he, en: d.name.en, cat: d.category })),
   /** A drill's picture from a shot in SHOTS (by default its category's), `zoom` times closer on the player. */
@@ -364,62 +629,10 @@ function card(ctx: CanvasRenderingContext2D, d: any, shotKey: string, w: number,
   },
   /** The [shot, zoom, moment] to try for a drill's picture, best first. */
   candidates: (id: string) => candidates(find(id).category),
-  /** Sim times at 30 fps, slowed around hits as in the app, and where the camera cuts. */
-  times(id: string) {
-    const spec = animFor(find(id));
-    const cyc = cycleLength(spec);
-    const end = -1 + Math.max(5, Math.min(14, cyc * 2));
-    const cut = -1 + Math.max(2.5, Math.min(7, cyc));
-    const out: { t: number; view: ViewId }[] = []; let t = -1;
-    while (t < end && out.length < 1000) {
-      out.push({ t, view: t < cut ? 'side' : 'top' });
-      const c = frameAt(spec, t).contact;
-      t += (1 / 30) * Math.min(1 - (1 - SLOW_ME) * c.me, 1 - (1 - SLOW_OPP) * c.opp);
-    }
-    return out;
-  },
-  render(canvas: HTMLCanvasElement, id: string, view: ViewId, t: number, sinceCut: number, hits: number) {
-    const d = find(id);
-    const ctx = canvas.getContext('2d')!;
-    ctx.setTransform(1, 0, 0, 1, 0, 0);
-    ctx.direction = 'rtl';
-
-    // Header: our mark and the drill's name, bold, on white; its category and level under it.
-    ctx.fillStyle = CHROME.white; ctx.fillRect(0, 0, W, HEAD);
-    ctx.textAlign = 'right'; ctx.fillStyle = CHROME.ink;
-    fit(ctx, d.name.he, 'AX', 40, 24, W - 170);
-    ctx.fillText(d.name.he, W - 32, 56);
-    ctx.font = '21px AR'; ctx.fillStyle = CHROME.dim;
-    ctx.fillText(`${tr(`cat.${d.category}`)} · ${tr(`level.${d.level}`)}`, W - 32, 90);
-    logo(ctx, 32, 34, 44);
-
-    // The room and the drill.
-    ctx.save(); ctx.translate(0, HEAD); ctx.beginPath(); ctx.rect(0, 0, W, H - HEAD - BAND); ctx.clip(); ctx.scale(K, K);
-    const frame = scene(ctx, d, t, view, videoCam(view), SW, SH, true);
-    ctx.restore();
-    const who = frame.caption?.who ?? null;
-
-    // Notes over the picture, as on a broadcast: the camera after a cut, slow motion at a hit.
-    const c = frame.contact; const slow = Math.max(c.me, c.opp) > 0.4;
-    if (sinceCut < 1.6) { ctx.globalAlpha = Math.min(1, (1.6 - sinceCut) * 2); pill(ctx, view === 'side' ? 'מהצד' : 'מלמעלה', W - 24, HEAD + 20, 'right'); ctx.globalAlpha = 1; }
-    if (slow) pill(ctx, 'הילוך איטי', 24, HEAD + 20, 'left', HALL.me);
-
-    // The moment: white band, a dot in the colour of the player on the ball, the caption in bold.
-    const y0 = H - BAND;
-    ctx.fillStyle = CHROME.white; ctx.fillRect(0, y0, W, BAND);
-    ctx.fillStyle = CHROME.border; ctx.fillRect(0, y0, W, 2);
-    const cap = captionText(frame.caption);
-    const x1 = who ? W - 62 : W - 32;
-    if (who) { ctx.fillStyle = who === 'opp' ? CHROME.opp : CHROME.me; ctx.beginPath(); ctx.arc(W - 40, y0 + BAND / 2, 9, 0, Math.PI * 2); ctx.fill(); }
-    ctx.fillStyle = CHROME.ink; ctx.textAlign = 'right';
-    const cf = fit(ctx, cap, 'AB', 34, 22, x1 - 170);
-    ctx.fillText(cap, x1, y0 + BAND / 2 + cf * 0.36);
-    if (hits > 0) {
-      ctx.textAlign = 'left'; ctx.font = '60px AX'; ctx.fillStyle = CHROME.blue;
-      ctx.fillText(String(hits).padStart(2, '0'), 32, y0 + BAND / 2 + 22);
-    }
-    return { contact: Math.max(c.me, c.opp) };
-  },
+  /** Plans a drill's video (camera places, timing, captions) and returns its number of frames. */
+  videoPlan: (id: string) => planVideo(id).frames.length,
+  /** Draws frame i of a drill's video onto a 720 x 900 canvas. */
+  videoFrame: (canvas: HTMLCanvasElement, id: string, i: number) => videoFrame(canvas, id, i),
   /** A plain still of the drill, the room only and no pattern, at the moment the player hits (the welcome picture). */
   poster(canvas: HTMLCanvasElement, id: string, view: ViewId, zoom = 1, lift = 0, shift = 0) {
     const d = find(id);

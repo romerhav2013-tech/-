@@ -215,7 +215,7 @@ export const en: Record<TKey, string> = {
   'drill.myVideoRemove': 'Remove',
   'drill.myVideoError': 'Couldn\'t save the video. Try again.',
   'drill.myVideoPrivacy': 'The video stays on this phone and is never uploaded.',
-  'drill.videoHint': 'The demo as a video: top view and side view, slowed down at every hit',
+  'drill.videoHint': 'The drill from two angles: first at almost real speed, then slowed down at every hit',
   'anim.title': 'Animated demo',
   'anim.video': 'Video',
   'anim.a11y': 'Animated 3D demo of the drill: the table, both players with rackets, and the ball. You can pick the camera angle.',

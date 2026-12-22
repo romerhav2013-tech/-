@@ -1,9 +1,19 @@
 # Drill demo videos and pictures
 
-Renders every drill's animation to a 720 x 900 MP4 in the app's "clean cards" style: a white header
-with our mark and the drill's name, the dark hall with the blue table, then a white caption band with a
-dot in the colour of the player on the ball (orange for me, grey for the partner) and the hit count in
-blue. One rally from the side, then one from above, slowed at each hit.
+Renders every drill's animation to a 720 x 900 MP4 (H.264, CRF 29). The whole frame is the hall: the
+drill's name, its category and level sit on a dark fade at the top, and at the bottom a dot in the colour
+of the player on the ball (orange for me, light grey for the partner) and what they play. The players'
+names show over their heads for the first two seconds.
+
+Each category has two camera places (`VIDEO_ANGLES` in `entry.ts`), on the side of the table where
+the drill is mostly played. The first shows the drill at almost real speed; then the camera circles the
+table to the second, where the strokes play in slow motion. The picture is tall, so most places look
+along the table (from behind the player, or from the far end in solo serves); the side places come
+close to the player for the stroke. Each place is framed so the table, both players, their steps, the
+marks on the floor and the ball (up to 90 cm over the table) stay clear of the text, over the whole
+video. The scene is drawn at twice the size and scaled down, so thin lines stay smooth while the camera
+moves. The video fades out to the dark of the hall at the end and back in at the start, so the loop
+dips to dark instead of jumping.
 
 The same scene gives each drill's picture (`assets/drill-thumbs`, 640 x 400) and the welcome picture.
 A picture shows the moment the player meets the ball, with every shot of one round of the drill drawn
@@ -20,6 +30,7 @@ cd mobile
 npx esbuild scripts/drill-videos/entry.ts --bundle --format=iife --alias:@=./src --outfile=scripts/drill-videos/tt.js
 node scripts/drill-videos/render.js assets/drill-videos            # all videos; existing files are kept
 node scripts/drill-videos/render.js assets/drill-videos fh_cross   # one drill
+node scripts/drill-videos/render.js --check /tmp/check              # 3 small frames of every video, to check the framing
 node scripts/drill-videos/render.js --posters assets/drill-thumbs  # all pictures, always all of them
 node scripts/drill-videos/render.js --still assets/images/hall-hero.jpg fh_cross side 1200 800 1.3 10
 node scripts/drill-videos/make-maps.mjs                            # the require maps in src/content

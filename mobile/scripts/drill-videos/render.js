@@ -2,18 +2,22 @@
 //   node scripts/drill-videos/render.js <outDir> [id,id,...]               videos
 //   node scripts/drill-videos/render.js --posters <outDir>                 drill pictures (640 x 400), all of them
 //   node scripts/drill-videos/render.js --still <file.jpg> <id> <view> <w> <h> [zoom] [lift]
+//   node scripts/drill-videos/render.js --check <outDir> [id,id,...]       3 small frames of each video (first place, glide, second place)
+/* global TT, Buffer, __dirname */
 const { chromium } = require('playwright');
 const { spawn } = require('child_process');
 const fs = require('fs');
 const path = require('path');
 
 const args = process.argv.slice(2);
-const mode = args[0] === '--posters' ? 'posters' : args[0] === '--still' ? 'still' : 'video';
+const mode = args[0] === '--posters' ? 'posters' : args[0] === '--still' ? 'still' : args[0] === '--check' ? 'check' : 'video';
 if (mode !== 'video') args.shift();
 const FONTS = path.join(__dirname, '../../node_modules/@expo-google-fonts/assistant');
 const face = (name, file) => `@font-face{font-family:${name};src:url(data:font/ttf;base64,${fs.readFileSync(path.join(FONTS, file)).toString('base64')})}`;
 const W = 720, H = 900;
 const POSTER = { w: 640, h: 400, q: 0.8 };
+// Video quality (x264 CRF): lower is sharper and larger.
+const CRF = process.env.CRF || '29';
 
 (async () => {
   const b = await chromium.launch();
@@ -48,6 +52,26 @@ const POSTER = { w: 640, h: 400, q: 0.8 };
   const only = args[1] ? args[1].split(',') : null;
   fs.mkdirSync(OUT, { recursive: true });
   const list = (await p.evaluate(() => TT.list())).filter((d) => !only || only.includes(d.id));
+
+  if (mode === 'check') {
+    for (const d of list) {
+      const n = await p.evaluate((id) => TT.videoPlan(id), d.id);
+      const shots = await p.evaluate(({ id, n }) => {
+        const o = document.getElementById('o');
+        const c = document.createElement('canvas'); c.width = 240; c.height = 300;
+        const x = c.getContext('2d');
+        return [Math.round(n * 0.2), Math.round(n * 0.42), Math.round(n * 0.8)].map((k) => {
+          TT.videoFrame(o, id, k);
+          x.drawImage(o, 0, 0, 240, 300);
+          return c.toDataURL('image/jpeg', 0.85).split(',')[1];
+        });
+      }, { id: d.id, n });
+      shots.forEach((j, k) => fs.writeFileSync(path.join(OUT, `${d.id}-${k}.jpg`), Buffer.from(j, 'base64')));
+    }
+    console.log('checked', list.length);
+    await b.close();
+    return;
+  }
 
   if (mode === 'posters') {
     // Drills of a category stand together in the library, so their pictures take turns between
@@ -95,31 +119,23 @@ const POSTER = { w: 640, h: 400, q: 0.8 };
   for (const d of list) {
     const file = path.join(OUT, d.id + '.mp4');
     if (fs.existsSync(file)) continue;
-    const times = await p.evaluate((id) => TT.times(id), d.id);
+    const n = await p.evaluate((id) => TT.videoPlan(id), d.id);
     const ff = spawn('ffmpeg', ['-y', '-loglevel', 'error', '-f', 'image2pipe', '-framerate', '30', '-c:v', 'mjpeg', '-i', '-',
-      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', '28', '-preset', 'slow', '-tune', 'animation', '-movflags', '+faststart', file + '.tmp.mp4']);
+      '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-crf', CRF, '-preset', 'slow', '-tune', 'animation', '-g', '60', '-movflags', '+faststart', file + '.tmp.mp4']);
     let err = '';
     ff.stderr.on('data', (x) => (err += x));
     const done = new Promise((r) => ff.on('close', r));
-    // Frame-by-frame state that lives across batches: time since the last cut, and hits so far.
-    let state = { lastView: null, cutAt: 0, hits: 0, inHit: false, n: 0 };
-    for (let i = 0; i < times.length; i += 30) {
-      const res = await p.evaluate(({ id, ts, state }) => {
+    for (let i = 0; i < n; i += 24) {
+      const out = await p.evaluate(({ id, i0, i1 }) => {
         const o = document.getElementById('o');
-        const out = [];
-        for (const { t, view } of ts) {
-          if (view !== state.lastView) { state.lastView = view; state.cutAt = state.n; }
-          const r = TT.render(o, id, view, t, (state.n - state.cutAt) / 30, state.hits);
-          // Count a hit once, when the contact peak passes.
-          if (r.contact > 0.9 && !state.inHit) { state.inHit = true; state.hits++; }
-          if (r.contact < 0.5) state.inHit = false;
-          state.n++;
-          out.push(o.toDataURL('image/jpeg', 0.92).split(',')[1]);
+        const r = [];
+        for (let k = i0; k < i1; k++) {
+          TT.videoFrame(o, id, k);
+          r.push(o.toDataURL('image/jpeg', 0.93).split(',')[1]);
         }
-        return { out, state };
-      }, { id: d.id, ts: times.slice(i, i + 30), state });
-      state = res.state;
-      for (const j of res.out) {
+        return r;
+      }, { id: d.id, i0: i, i1: Math.min(n, i + 24) });
+      for (const j of out) {
         if (!ff.stdin.write(Buffer.from(j, 'base64'))) await new Promise((r) => ff.stdin.once('drain', r));
       }
     }
@@ -130,7 +146,7 @@ const POSTER = { w: 640, h: 400, q: 0.8 };
       continue;
     }
     fs.renameSync(file + '.tmp.mp4', file);
-    console.log(d.id, times.length, (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
+    console.log(d.id, n, (n / 30).toFixed(1) + 's', (fs.statSync(file).size / 1024).toFixed(0) + 'KB');
   }
   await b.close();
 })();
