@@ -61,7 +61,9 @@ bold move on this screen: <the one expressive element, or "none">
 > bars; the title and the caption sit on dark fades. Two camera places per category (`VIDEO_ANGLES`),
 > mostly looking along the table because the frame is tall; the camera circles from the first (near
 > real speed) to the second (slow motion) instead of cutting. Check framing with `render.js --check`
-> before any full render. Library: a filter card
+> before any full render. The racket (section 21, 23 December 2026) is a slab: rubber, wood, rubber,
+> a thin wood rim on the face that is seen, a throat and a brown handle under the hand. Never go back
+> to a flat disc with a light outline: edge-on it read as a white hoop. Library: a filter card
 > (search, "filter by" with technique/level and clear all) and picture cards with a PRO badge,
 > a level dot (green, orange, red) and an outlined "view" pill. Main tabs open with an app bar:
 > our mark (the app icon's table and ball) and "TT Coach", a round settings button.

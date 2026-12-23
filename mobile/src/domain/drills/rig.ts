@@ -844,31 +844,108 @@ function figurePrims(cam: Camera, pose: Pose, shirt: string, pal: Palette, op: n
   return out;
 }
 
+/** The racket's look. A real blade is about 15 x 16 cm; this one is a little larger, so it reads in a wide shot. */
+const RACKET = {
+  red: '#CF1F2E',
+  black: '#24262C',
+  /** The blade's wood: its edge, the throat and the rim around the rubber. */
+  wood: '#D8AE74',
+  handle: '#A36A39',
+  handleEdge: '#5B391C',
+};
+/** Half the blade's height (towards the handle) and width, its thickness with both rubbers, one rubber. */
+const BLADE_A = 0.094;
+const BLADE_B = 0.088;
+const BLADE_T = 0.012;
+const RUBBER_T = 0.0025;
+
 function racketPrims(cam: Camera, pose: Pose): Prim[] {
   const out: Prim[] = [];
-  // Racket: handle, then the blade with the rubber colour that faces the camera.
   const { c, n, a, b } = pose.paddle;
-  const edge = add(c, mul(a, PADDLE_R));
-  out.push(segment(cam, edge, pose.handR, 0.035, '#C8925A', 1, 2));
-  const blade: P2[] = [];
-  for (let i = 0; i < 16; i++) {
-    const th = (i / 16) * Math.PI * 2;
-    // Slightly oval, like a real blade.
-    blade.push(xy(cam, add(c, add(mul(a, Math.cos(th) * PADDLE_R * 1.05), mul(b, Math.sin(th) * PADDLE_R)))));
-  }
-  const toCam = sub(cam.eye, c);
-  const redFaces = (dot(n, toCam) > 0) === pose.paddle.red;
+  const at = (u: number, v: number, z: number): V3 => add(add(add(c, mul(a, u)), mul(b, v)), mul(n, z));
   const pc = project(cam, c);
+  const layer = layerOf(cam, c);
+  // Keep the blade on top of the hand that holds it.
+  const d0 = pc.d - 0.02;
+
+  // The handle, from inside the throat into the hand, a little wider towards its end. It is a
+  // solid stick, so it keeps its width from any side: the width is laid across the screen.
+  const hand = add(c, mul(a, PADDLE_R + HANDLE));
+  const axis: [number, number][] = [
+    [BLADE_A - 0.01, 0.0125],
+    [BLADE_A + 0.06, 0.0125],
+    [PADDLE_R + HANDLE - 0.01, 0.015],
+    [PADDLE_R + HANDLE + 0.02, 0.0175],
+  ];
+  const ax = axis.map(([u, w]) => ({ p: project(cam, add(c, mul(a, u))), w }));
+  const h0 = ax[0].p, h1 = ax[ax.length - 1].p;
+  const hl = Math.hypot(h1.x - h0.x, h1.y - h0.y);
+  if (hl > 0.5) {
+    const px = -(h1.y - h0.y) / hl, py = (h1.x - h0.x) / hl;
+    const side = (k: number) => ax.map(({ p, w }) => [p.x + px * k * w * p.s, p.y + py * k * w * p.s] as P2);
+    const ph = project(cam, hand);
+    out.push({
+      k: 'poly',
+      pts: [...side(1), ...side(-1).reverse()],
+      fill: RACKET.handle,
+      stroke: RACKET.handleEdge,
+      sw: Math.max(0.6, 0.0025 * ph.s),
+      op: 1,
+      layer: layerOf(cam, hand),
+      // Under the hand that holds it.
+      d: Math.max(project(cam, mix(c, hand, 0.75)).d, ph.d) + 0.002,
+    });
+  }
+
+  // The throat: the blade narrows into the handle.
+  const throat: P2[] = [];
+  const t0 = BLADE_A - 0.03, t1 = BLADE_A + 0.016;
+  for (let i = 0; i <= 6; i++) {
+    const q = i / 6;
+    throat.push(xy(cam, at(t0 + (t1 - t0) * q, 0.0125 + 0.026 * (1 - q) * (1 - q), 0)));
+  }
+  for (let i = 6; i >= 0; i--) {
+    const q = i / 6;
+    throat.push(xy(cam, at(t0 + (t1 - t0) * q, -(0.0125 + 0.026 * (1 - q) * (1 - q)), 0)));
+  }
+  out.push({ k: 'poly', pts: throat, fill: RACKET.wood, op: 1, layer, d: d0 + 0.0004 });
+
+  // The blade, a slab: rubber, wood, rubber. Each layer's edge is drawn as the hull of its two
+  // faces, far side first, so a blade seen edge-on is a thin wooden bar between red and black.
+  const outline = (z: number): P2[] => {
+    const pts: P2[] = [];
+    for (let i = 0; i < 28; i++) {
+      const th = (i / 28) * Math.PI * 2;
+      const u = Math.cos(th) * BLADE_A;
+      // A little narrower towards the handle, like a real blade.
+      pts.push(xy(cam, at(u, Math.sin(th) * BLADE_B * (1 - 0.07 * (u / BLADE_A)), z)));
+    }
+    return pts;
+  };
+  const facing = dot(n, norm(sub(cam.eye, c)));
+  const s = facing >= 0 ? 1 : -1;
+  // The face towards the ball (n) is red for a forehand, black for a backhand.
+  const nColor = pose.paddle.red ? RACKET.red : RACKET.black;
+  const otherColor = pose.paddle.red ? RACKET.black : RACKET.red;
+  const near = s > 0 ? nColor : otherColor;
+  const far = s > 0 ? otherColor : nColor;
+  const rings = [-BLADE_T / 2, -BLADE_T / 2 + RUBBER_T, BLADE_T / 2 - RUBBER_T, BLADE_T / 2].map((z) => outline(s * z));
+  const fills = [far, RACKET.wood, near];
+  for (let k = 0; k < 3; k++) {
+    out.push({ k: 'poly', pts: hull([...rings[k], ...rings[k + 1]]), fill: fills[k], op: 1, layer, d: d0 - 0.0001 * k });
+  }
+  // The face that is seen, with a thin wooden rim, so a black face still shows on the dark floor.
+  // The rim fades as the blade turns edge-on, where the edges above take over.
+  const open = Math.max(0, Math.min(1, (Math.abs(facing) - 0.25) / 0.35));
   out.push({
     k: 'poly',
-    pts: blade,
-    fill: redFaces ? '#E11D48' : '#111827',
-    stroke: redFaces ? '#7F1D1D' : '#E5E7EB',
-    sw: Math.max(1.8, 0.014 * pc.s),
+    pts: rings[3],
+    fill: near,
+    stroke: open > 0 ? RACKET.wood : undefined,
+    sw: open > 0 ? Math.max(0.9, 0.0055 * pc.s) * open : undefined,
     op: 1,
-    layer: layerOf(cam, c),
-    // Keep the racket on top of the hand that holds it.
-    d: pc.d - 0.02,
+    layer,
+    d: d0 - 0.0004,
   });
   return out;
 }
