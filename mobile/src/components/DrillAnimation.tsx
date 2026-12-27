@@ -107,7 +107,8 @@ const StaticLayer = memo(function StaticLayer({ prims }: { prims: Prim[] }) {
   );
 });
 
-export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean }) {
+/** `steps`: the walkthrough built from the demo, for places with no written instructions. */
+export function DrillAnimation({ spec, lefty, steps = true }: { spec: AnimSpec; lefty: boolean; steps?: boolean }) {
   const { colors, isDark } = useTheme();
   const [view, setView] = useState<ViewId>('top');
   const [playing, setPlaying] = useState(true);
@@ -207,7 +208,7 @@ export function DrillAnimation({ spec, lefty }: { spec: AnimSpec; lefty: boolean
         </Txt>
       </View>
 
-      <DrillSteps spec={spec} />
+      {steps ? <DrillSteps spec={spec} /> : null}
     </View>
   );
 }

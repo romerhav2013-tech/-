@@ -21,6 +21,18 @@ export function useStartWorkout() {
   );
 }
 
+/** Open a drill's page; a locked drill opens the paywall instead. */
+export function useOpenDrill() {
+  const { getDrill, requireFeature } = useSubscription();
+  return useCallback(
+    (id: string) => {
+      if (getDrill(id)) router.push({ pathname: '/drill/[id]', params: { id } });
+      else requireFeature('fullLibrary');
+    },
+    [getDrill, requireFeature],
+  );
+}
+
 /** Apply the adaptive engine when the user has it; otherwise return the plan unchanged. */
 export function useAdaptive() {
   const { data } = useApp();

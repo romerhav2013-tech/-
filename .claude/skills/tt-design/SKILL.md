@@ -266,9 +266,14 @@ color, every control wired to a real setting (search for its read site before ad
 - Numbers: Western digits, one format per screen, units after the number with a space
   (`12 דק׳` or `12 דקות`, chosen once). Signed changes in an LTR span so the sign stays put.
 - Hebrew headings line height 1.15 to 1.25 (final letters drop below the line); body 1.5.
-- Table-tennis words players actually use: פורהנד, בקהנד, טופספין, צ׳יפ (or דחיפה),
-  הגשה, קבלה, מולטיבול, עבודת רגליים. Keep them consistent across drills; do not translate
-  them into textbook Hebrew.
+- Table-tennis words players actually use: פורהנד, בקהנד, ספין, טופספין, בקספין, סיידספין,
+  פוש (short, over the table), צ׳ופ (defensive, from a distance), בלוק, לופ, פליק, דרופ שוט,
+  פאנץ׳, לוב, קאונטר, סמאש, פיבוט, הגשה, קבלה, מולטיבול, עבודת רגליים. Not דחיפה, חסימה or
+  חיתוך: those are kept only as other names in the glossary, for search.
+- A term used in a drill must exist in `src/domain/glossary.ts` with an explanation. Drill pages
+  link each term once per screen (`linkTexts`), never every occurrence.
+- Every drill has 4 or 5 `steps` (stance, incoming ball, movement, target, recovery) and one
+  `success` sentence that says exactly when to press the success button.
 - English strings follow the same rules in sentence case.
 
 ## 7. Motion and feedback

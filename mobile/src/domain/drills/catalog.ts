@@ -1,4 +1,5 @@
 import type { CategoryId, Drill, Level } from '../types';
+import { matchesByTerm } from '../terms';
 import { FREE_DRILLS } from './free';
 
 /**
@@ -41,6 +42,8 @@ export function drillFromRow(row: Record<string, any>): Drill {
     premium: row.premium ?? true,
     name: row.name,
     description: row.description,
+    steps: row.steps ?? undefined,
+    success: row.success ?? undefined,
     tips: row.tips,
     mistakes: row.mistakes,
     videoPath: row.video_path ?? null,
@@ -59,6 +62,6 @@ export function filterDrills<T extends { id: string; category: CategoryId; level
     (d) =>
       (!opts.category || opts.category === 'all' || d.category === opts.category) &&
       (!opts.level || d.level === opts.level) &&
-      (!q || d.name.he.toLowerCase().includes(q) || d.name.en.toLowerCase().includes(q)),
+      (!q || d.name.he.toLowerCase().includes(q) || d.name.en.toLowerCase().includes(q) || matchesByTerm(d.name, q)),
   );
 }

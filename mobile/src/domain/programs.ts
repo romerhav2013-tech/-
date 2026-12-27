@@ -82,7 +82,7 @@ export const PROGRAMS: Program[] = [
     cover: 'sv_tomahawk', group: 'skills',
     name: { he: 'הגשות מנצחות', en: 'Winning Serves' },
     tagline: {
-      he: '4 שבועות של דיוק, סיבוב והסתרה, והגשה שמביאה נקודות.',
+      he: '4 שבועות של דיוק, ספין והסתרה, והגשה שמביאה נקודות.',
       en: '4 weeks of placement, spin and disguise, and serves that win points.',
     },
     phases: [
@@ -95,7 +95,7 @@ export const PROGRAMS: Program[] = [
         ],
       },
       {
-        fromWeek: 3, toWeek: 4, focus: { he: 'סיבוב והסתרה', en: 'Spin & disguise' },
+        fromWeek: 3, toWeek: 4, focus: { he: 'ספין והסתרה', en: 'Spin & disguise' },
         sessions: [
           [i('sv_pendulum', 300, 30, 20), i('sv_reverse', 300, 20, 30), i('sv_third', 300, 20, 0)],
           [i('sv_tomahawk', 300, 20, 20), i('sv_reverse', 300, 20, 30), i('sv_short', 240, 30, 0)],
@@ -144,7 +144,7 @@ export const PROGRAMS: Program[] = [
     cover: 'bl_vs_power', group: 'skills',
     name: { he: 'בלוק והגנה', en: 'Block & Defence' },
     tagline: {
-      he: '4 שבועות של חסימות וחיתוך הגנתי, ואיך עוברים מהגנה להתקפה.',
+      he: '4 שבועות של בלוקים וצ׳ופ, ואיך עוברים מהגנה להתקפה.',
       en: '4 weeks of blocks and defensive chops, and how to turn defence into attack.',
     },
     phases: [
@@ -171,7 +171,7 @@ export const PROGRAMS: Program[] = [
     cover: 'rc_banana', group: 'skills',
     name: { he: 'קבלה שמנצחת', en: 'Winning Returns' },
     tagline: {
-      he: '4 שבועות של קריאת סיבוב, דחיפה קצרה ופליק, עד החזרה שמכתיבה את הנקודה.',
+      he: '4 שבועות של קריאת ספין, פוש קצר ופליק, עד החזרה שמכתיבה את הנקודה.',
       en: '4 weeks of reading spin, short pushes and flicks, up to a return that sets up the point.',
     },
     phases: [
@@ -233,7 +233,7 @@ export const PROGRAMS: Program[] = [
     cover: 'rc_drop_short', group: 'skills',
     name: { he: 'משחק קצר', en: 'The Short Game' },
     tagline: {
-      he: '4 שבועות מעל השולחן: הגשה קצרה, דחיפה קצרה, עצירה ופליק.',
+      he: '4 שבועות מעל השולחן: הגשה קצרה, פוש קצר, דרופ שוט ופליק.',
       en: '4 weeks over the table: short serves, short pushes, drop shots and flicks.',
     },
     phases: [
@@ -246,7 +246,7 @@ export const PROGRAMS: Program[] = [
         ],
       },
       {
-        fromWeek: 3, toWeek: 4, focus: { he: 'פליק ועצירה', en: 'Flicks & drops' },
+        fromWeek: 3, toWeek: 4, focus: { he: 'פליק ודרופ שוט', en: 'Flicks & drops' },
         sessions: [
           [i('fw_inout', 120, 0, 20), i('ch_touch_short', 300), i('rc_drop_short', 300), i('sv_top_short', 240, 30, 0)],
           [i('fw_lunge', 120, 0, 20), i('rc_flick_fh', 300), i('rc_flick_bh', 300), i('ch_push_to_flick', 300, 0, 0)],
@@ -390,7 +390,7 @@ export const PROGRAMS: Program[] = [
         ],
       },
       {
-        fromWeek: 3, toWeek: 4, focus: { he: 'סיבוב, דיוק ותנועה', en: 'Spin, accuracy & movement' },
+        fromWeek: 3, toWeek: 4, focus: { he: 'ספין, דיוק ותנועה', en: 'Spin, accuracy & movement' },
         sessions: [
           [i('fw_skater', 180), i('fw_shadow_falkenberg', 240), i('sv_pendulum', 300, 30), i('sv_game_seven', 300, 30, 0)],
           [i('fw_star', 240), i('fw_shadow_2_1', 240), i('sv_long_top', 300, 20), i('sv_short_fh', 300, 30, 0)],

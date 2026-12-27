@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, BackHandler, Pressable, View, useWindowDimensions } from 'react-native';
-import { router } from 'expo-router';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { router, useFocusEffect } from 'expo-router';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { activateKeepAwakeAsync, deactivateKeepAwake } from 'expo-keep-awake';
 import { Icon } from '@/components/Icon';
 import { Button, Num, Row, Txt, useHaptic } from '@/components/ui';
@@ -24,6 +24,7 @@ import {
   type EngineState,
   type StepResult,
 } from '@/domain/workoutEngine';
+import { nextCue, type Cue } from '@/domain/drills/cues';
 import { L, t } from '@/lib/i18n';
 import { mmss, uuid } from '@/lib/format';
 import { say, stopSpeech } from '@/lib/speech';
@@ -53,6 +54,7 @@ export default function Workout() {
   const { colors } = useTheme();
   const { width, height } = useWindowDimensions();
   const landscape = width > height;
+  const insets = useSafeAreaInsets();
   const { pendingPlan, settings, addSession } = useApp();
   const { nameOf, categoryOf, getDrill } = useSubscription();
   const haptic = useHaptic();
@@ -61,6 +63,7 @@ export default function Workout() {
   const [now, setNow] = useState(() => Date.now());
   const nextRhythmBeep = useRef(0);
   const finished = useRef(false);
+  const [cue, setCue] = useState<{ step: Cue; until: number } | null>(null);
   const loc = settings.locale;
 
   const name = useCallback((id: string) => L(nameOf(id)), [nameOf]);
@@ -142,10 +145,15 @@ export default function Workout() {
           if (nextRhythmBeep.current) {
             beep(true);
             haptic('light');
+            const step = nextCue(it.drillId);
+            setCue(step && { step, until: n + CUE_MS });
           }
           nextRhythmBeep.current = n + 2000 + Math.random() * 1000;
         }
-      } else nextRhythmBeep.current = 0;
+      } else {
+        nextRhythmBeep.current = 0;
+        setCue(null);
+      }
     }, 250);
     return () => clearInterval(id);
   }, [apply, categoryOf, getDrill, haptic]);
@@ -188,14 +196,26 @@ export default function Workout() {
   }, [apply, categoryOf]);
 
   // Android's back button and gesture ask before leaving, like the close button.
-  useEffect(() => {
-    const sub = BackHandler.addEventListener('hardwareBackPress', () => {
-      if (finished.current || !stateRef.current) return false;
-      confirmExit();
-      return true;
-    });
-    return () => sub.remove();
-  }, [confirmExit]);
+  // Only while this screen is in front, so Back also closes a drill page opened from here.
+  useFocusEffect(
+    useCallback(() => {
+      const sub = BackHandler.addEventListener('hardwareBackPress', () => {
+        if (finished.current || !stateRef.current) return false;
+        confirmExit();
+        return true;
+      });
+      return () => sub.remove();
+    }, [confirmExit]),
+  );
+
+  /** Pause and open the drill's instructions; the workout waits, paused, for the way back. */
+  const showHow = (id: string) => {
+    const s = stateRef.current;
+    if (!s) return;
+    stopSpeech();
+    if (s.pausedAt === null) apply({ state: pause(s, Date.now()), events: [] });
+    router.push({ pathname: '/drill/[id]', params: { id, inWorkout: '1' } });
+  };
 
   if (!state) return <View style={{ flex: 1, backgroundColor: colors.bg }} />;
 
@@ -207,13 +227,46 @@ export default function Workout() {
   const phaseLabel = state.phase === 'prep' ? t('wo.prep') : state.phase === 'rest' ? t('wo.rest') : t('wo.work');
   const nextItem = state.plan.items[state.index + 1];
   const attempts = state.success + state.miss;
+  // While resting, the drill to read about is the next one.
+  const shownId = state.phase === 'rest' && nextItem ? nextItem.drillId : it.drillId;
+  const shownDrill = getDrill(shownId);
 
   const dur = phaseDuration(state);
   const ringValue = dur ? 1 - elapsedMs(state, now) / 1000 / dur : it.reps ? attempts / it.reps : 0;
-  const ring = Math.round(landscape ? Math.min(height * 0.62, 300) : Math.min(width - space.xl * 2, height * (state.phase === 'work' ? 0.34 : 0.44), 330));
+  const working = state.phase === 'work';
+  // What the screen has left for the drill and its timer, after the top bar and the two buttons.
+  const room = height - insets.top - insets.bottom - 64 - 96 - space.lg * 2;
+  const short = room < (landscape ? 260 : 600);
+  // Everything beside the ring has a known height, so the ring takes the rest and nothing overlaps.
+  const besideRing = (short ? 22 + 68 : 22 + 100) + (landscape && working ? 0 : 60) + (nextItem && state.phase !== 'rest' ? 32 : 0) + (landscape || !working ? 0 : short ? 196 : 228);
+  const ring = Math.round(Math.max(96, Math.min(room - besideRing, landscape ? 300 : width - space.xl * 2, height * (working ? 0.34 : 0.44), 330)));
+  const bare = ring < 200;
   const timerText = left !== null ? mmss(left) : `${attempts}/${it.reps}`;
-  const timerSize = Math.max(88, Math.round(ring * (timerText.length > 5 ? 0.26 : 0.32)));
+  const timerSize = Math.round(Math.max(Math.min(88, ring * 0.38), ring * (timerText.length > 5 ? 0.26 : 0.32)));
   const total = state.plan.items.length;
+
+  const howButton = shownDrill ? (
+      <Pressable
+        accessibilityRole="button"
+        onPress={() => showHow(shownId)}
+        hitSlop={6}
+        style={({ pressed }) => ({
+          minHeight: 40,
+          justifyContent: 'center',
+          paddingHorizontal: space.lg,
+          marginBottom: short ? space.sm : space.md,
+          alignSelf: 'center',
+          borderRadius: radius.pill,
+          borderWidth: 1.5,
+          borderColor: colors.accent,
+          opacity: pressed ? 0.6 : 1,
+        })}
+      >
+        <Txt color={colors.accent} style={{ fontFamily: fonts.bold, fontSize: 15, lineHeight: 20 }}>
+          {t('wo.how')}
+        </Txt>
+      </Pressable>
+  ) : null;
 
   return (
     <SafeAreaView style={{ flex: 1, backgroundColor: colors.bg }} edges={['top', 'bottom', 'left', 'right']}>
@@ -250,24 +303,39 @@ export default function Workout() {
           <Txt v="title" color={paused ? colors.textDim : phaseColor} style={{ fontSize: 16, lineHeight: 20 }}>
             {paused ? t('wo.paused') : phaseLabel}
           </Txt>
-          <Txt v="h1" center style={{ marginTop: 2, marginBottom: space.md, fontSize: 40, lineHeight: 46 }} numberOfLines={2}>
+          <Txt v="h1" center style={{ marginTop: 2, marginBottom: space.sm, fontSize: short ? 27 : 40, lineHeight: short ? 33 : 46 }} numberOfLines={2}>
             {state.phase === 'rest' && nextItem ? t('wo.next', { drill: name(nextItem.drillId) }) : name(it.drillId)}
           </Txt>
-          <Ring value={ringValue} size={ring} stroke={Math.max(8, ring * 0.035)} color={paused ? colors.textFaint : phaseColor} track={colors.surface2}>
-            <Num size={timerSize} color={paused ? colors.textDim : colors.text}>
-              {timerText}
-            </Num>
-            {state.phase === 'work' && left === null && (
-              <Txt v="caption" dim>
-                {t('wo.repsHint')}
-              </Txt>
-            )}
-            {state.phase === 'work' && left !== null && it.reps > 0 && (
-              <Txt v="caption" dim>
-                {t('wo.repsTarget', { done: attempts, n: it.reps })}
-              </Txt>
-            )}
-          </Ring>
+          {landscape && working ? null : howButton}
+          {bare ? (
+            // No room for a readable ring: the number alone, large. The line at the top shows the progress.
+            <Row gap={space.md} style={{ justifyContent: 'center', height: 100 }}>
+              <Num size={88} color={paused ? colors.textDim : colors.text}>
+                {timerText}
+              </Num>
+              {cue && !paused ? <View style={{ width: 72, alignItems: 'center' }}>{now < cue.until ? <Direction cue={cue.step} color={phaseColor} size={72} /> : null}</View> : null}
+            </Row>
+          ) : (
+            <Ring value={ringValue} size={ring} stroke={Math.max(8, ring * 0.035)} color={paused ? colors.textFaint : phaseColor} track={colors.surface2}>
+              <Num size={timerSize} color={paused ? colors.textDim : colors.text}>
+                {timerText}
+              </Num>
+              {cue && !paused ? (
+                // The place is kept between cues, so the timer does not jump.
+                <View style={{ height: arrowSize(ring) }}>{now < cue.until ? <Direction cue={cue.step} color={phaseColor} size={arrowSize(ring)} /> : null}</View>
+              ) : null}
+              {working && left === null && (
+                <Txt v="caption" dim center>
+                  {t('wo.repsHint')}
+                </Txt>
+              )}
+              {working && left !== null && it.reps > 0 && (
+                <Txt v="caption" dim center>
+                  {t('wo.repsTarget', { done: attempts, n: it.reps })}
+                </Txt>
+              )}
+            </Ring>
+          )}
           {state.phase !== 'rest' && nextItem && (
             <Txt v="caption" dim style={{ marginTop: space.md }}>
               {t('wo.next', { drill: name(nextItem.drillId) })}
@@ -278,9 +346,15 @@ export default function Workout() {
         {/* Counters. Portrait: size to content (flex:0 means a 0% basis on web, which let the controls cover them). */}
         {state.phase === 'work' && (
           <View style={[{ justifyContent: 'center', gap: space.sm }, landscape ? { flex: 1 } : { flexShrink: 0 }]}>
+            {landscape ? howButton : null}
+            {shownDrill?.success && !(landscape && short) ? (
+              <Txt v="caption" dim center numberOfLines={2}>
+                {t('wo.successIs', { rule: L(shownDrill.success) })}
+              </Txt>
+            ) : null}
             <Row gap={space.md}>
-              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} edge={colors.successEdge} icon="check" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
-              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} edge={colors.dangerEdge} icon="close" onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.success')} count={state.success} color={colors.success} edge={colors.successEdge} icon="check" low={short} onPress={() => { haptic('light'); apply(record(stateRef.current!, 'success', Date.now(), categoryOf)); }} />
+              <CounterButton label={t('wo.miss')} count={state.miss} color={colors.danger} edge={colors.dangerEdge} icon="close" low={short} onPress={() => { haptic('light'); apply(record(stateRef.current!, 'miss', Date.now(), categoryOf)); }} />
             </Row>
             <Row style={{ justifyContent: 'center' }} gap={space.xl}>
               <Pressable accessibilityRole="button" onPress={() => apply({ state: undo(stateRef.current!, 'success'), events: [] })} hitSlop={8} style={({ pressed }) => ({ minHeight: 40, justifyContent: 'center', opacity: pressed ? 0.5 : 1 })}>
@@ -334,16 +408,39 @@ export default function Workout() {
   );
 }
 
-function CounterButton({ label, count, color, edge, icon, onPress }: { label: string; count: number; color: string; edge: string; icon: 'check' | 'close'; onPress: () => void }) {
+/** How long an arrow stays: gone before the next beep, so the same side twice still reads as two cues. */
+const CUE_MS = 1300;
+const arrowSize = (ring: number) => Math.round(Math.min(96, ring * 0.32));
+
+/** Which way to step on this beep. Real left and right, so it is not mirrored in Hebrew. */
+function Direction({ cue, color, size }: { cue: Cue; color: string; size: number }) {
+  const label = t(cue.dir === 0 ? 'wo.cueCenter' : cue.dir < 0 ? 'wo.cueLeft' : 'wo.cueRight');
+  if (cue.dir === 0) {
+    return <View accessible accessibilityLabel={label} style={{ width: size * 0.6, height: size * 0.6, marginVertical: size * 0.2, borderRadius: size * 0.3, borderWidth: 6, borderColor: color }} />;
+  }
+  const arrow = (k: number) => (
+    <View key={k} style={{ marginHorizontal: -size / 4, transform: [{ rotate: cue.dir < 0 ? '90deg' : '-90deg' }] }}>
+      <Icon name="chevronDown" size={size} color={color} strokeWidth={3.4} />
+    </View>
+  );
+  return (
+    <View accessible accessibilityLabel={label} style={{ flexDirection: 'row' }}>
+      {arrow(0)}
+      {cue.far ? arrow(1) : null}
+    </View>
+  );
+}
+
+function CounterButton({ label, count, color, edge, icon, low, onPress }: { label: string; count: number; color: string; edge: string; icon: 'check' | 'close'; low: boolean; onPress: () => void }) {
   const { colors } = useTheme();
   return (
     <Pressable accessibilityRole="button" accessibilityLabel={`${label}: ${count}`} onPress={onPress} style={{ flex: 1 }}>
       {({ pressed }) => (
         <View style={{ borderRadius: radius.lg, opacity: pressed ? 0.75 : 1 }}>
-          <View style={{ minHeight: 112, borderRadius: radius.lg, backgroundColor: color, borderWidth: 1, borderColor: edge, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
+          <View style={{ minHeight: low ? 84 : 112, borderRadius: radius.lg, backgroundColor: color, borderWidth: 1, borderColor: edge, alignItems: 'center', justifyContent: 'center', gap: 2 }}>
             <Row gap={8}>
               <Icon name={icon} color={colors.white} size={24} strokeWidth={3} />
-              <Num size={56} color={colors.white}>
+              <Num size={low ? 40 : 56} color={colors.white}>
                 {count}
               </Num>
             </Row>

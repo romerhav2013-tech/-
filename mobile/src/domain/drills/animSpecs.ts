@@ -14,10 +14,10 @@ export const ANIM_SPECS: Record<string, AnimSpec> = {
   fw_inout: footwork([{ x: 0.6, d: -0.08, stroke: 'fh' }, { x: 0.6, d: 0.14 }]),
   sv_short: point([me(oM, 'serve', { d: 'short' })]),
   sv_target: point([me([oF, oM, oB], 'serve', { d: 'long', cycle: true })], { zones: [{ x: oF, depth: 'long' }, { x: oM, depth: 'long' }, { x: oB, depth: 'long' }] }),
-  rc_push: point([op(M, 'serve', { d: 'short' }), me(oB, 'push')]),
+  rc_push: point([op(M, 'serve', { d: 'short' }), me(oB, 'push', { d: 'short' })]),
   ch_push: rally([me(oB, 'push'), op(B, 'push')]),
   bl_basic: rally([op(B, 'top'), me(oB, 'block')]),
-  ts_basic: rally([me(oB, 'top'), op(F, 'block')]),
+  ts_basic: point([op(F, 'push', { d: 'long' }), me(oB, 'top')]),
 
   // --- Forehand ----------------------------------------------------------------
   fh_counter: rally([me(oF, 'counter'), op(F, 'counter')], { tempo: 1.2 }),
@@ -157,7 +157,7 @@ export const ANIM_SPECS: Record<string, AnimSpec> = {
   ts_vs_chop: rally([me(oB, 'top'), op(F, 'chop')], { oppBack: 0.12 }),
   ts_fh_first: point([me(oM, 'serve'), op(F, 'push', { d: 'long' }), me(oB, 'top'), op(F, 'block'), me(oF, 'top')]),
   ts_bh_vs_chop: rally([me(oB, 'top'), op(B, 'chop')], { oppBack: 0.12 }),
-  ts_after_push: point([me(oB, 'push'), op(B, 'push'), me(oB, 'push'), op(F, 'push', { d: 'long' }), me(oB, 'top')]),
+  ts_after_push: point([me(oB, 'push', { d: 'short' }), op(B, 'push', { d: 'short' }), me(oB, 'push', { d: 'short' }), op(F, 'push', { d: 'long' }), me(oB, 'top')]),
   ts_consistency: rally([me(oB, 'top'), op(F, 'block')]),
   ts_counter: rally([me(oF, 'top'), op(F, 'top')], { meBack: 0.08, oppBack: 0.08 }),
   ts_loop_loop: rally([me(oF, 'top'), op(F, 'top')], { meBack: 0.12, oppBack: 0.12 }),

@@ -5,9 +5,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { AppBar, LevelTag, ProBadge, Segmented, Txt, useHaptic } from '@/components/ui';
 import { DrillThumb } from '@/components/DrillThumb';
 import { Icon } from '@/components/Icon';
+import { GlossaryLink, TermRows } from '@/components/terms';
 import { CATEGORY_IDS, type CategoryId, type Level } from '@/domain/types';
 import { FREE_DRILLS } from '@/domain/drills/free';
 import { filterDrills, type DrillTeaser } from '@/domain/drills/catalog';
+import { searchTerms } from '@/domain/terms';
 import { L, t } from '@/lib/i18n';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useLocale } from '@/providers/AppState';
@@ -39,6 +41,9 @@ export default function Library() {
       : teasers.map((d) => ({ ...d, locked: true, premium: true }));
     return filterDrills([...free, ...premium], { category, level, query });
   }, [catalog, teasers, isPremium, category, level, query]);
+
+  // A search for a term also offers its explanation, above the drills.
+  const terms = useMemo(() => (query.trim().length > 1 ? searchTerms(query).slice(0, 2).map((x) => x.id) : []), [query]);
 
   const active = (category !== 'all' ? 1 : 0) + (level ? 1 : 0);
   const summary =
@@ -161,6 +166,8 @@ export default function Library() {
           </View>
         ) : null}
       </View>
+
+      <View style={{ marginTop: space.md }}>{terms.length ? <TermRows ids={terms} /> : <GlossaryLink />}</View>
     </View>
   );
 

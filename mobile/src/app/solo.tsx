@@ -3,12 +3,13 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import { router } from 'expo-router';
 import { Button, Header, LevelTag, ModalHeader, Num, ProBadge, Row, Screen, Section, Txt } from '@/components/ui';
 import { DrillThumb } from '@/components/DrillThumb';
+import { Icon } from '@/components/Icon';
 import { FREE_PLANS } from '@/domain/drills/free';
 import { SOLO_GROUPS, SOLO_PLANS, type SoloGroup } from '@/domain/solo';
 import type { CategoryId, Plan } from '@/domain/types';
 import { L, t, type TKey } from '@/lib/i18n';
 import { planMinutes } from '@/lib/format';
-import { useAdaptive, useStartWorkout } from '@/lib/plans';
+import { useAdaptive, useOpenDrill, useStartWorkout } from '@/lib/plans';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useSubscription } from '@/providers/Subscription';
 
@@ -57,6 +58,7 @@ function SoloCard({ plan, level, about, free, open, onToggle, locked }: { plan: 
   const { nameOf, categoryOf } = useSubscription();
   const start = useStartWorkout();
   const adapt = useAdaptive();
+  const openDrill = useOpenDrill();
   const minutes = planMinutes(plan.items);
   return (
     <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: open ? colors.accent : colors.border, overflow: 'hidden' }}>
@@ -107,14 +109,22 @@ function SoloCard({ plan, level, about, free, open, onToggle, locked }: { plan: 
           </Txt>
           <View style={{ marginTop: space.xs, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
             {plan.items.map((it, i) => (
-              <Row key={`${it.drillId}-${i}`} style={{ justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
-                <Txt style={{ flex: 1 }} numberOfLines={1}>
-                  {L(nameOf(it.drillId))}
-                </Txt>
-                <Txt v="caption" dim style={{ writingDirection: 'ltr' }}>
-                  {it.reps ? t('common.reps', { n: it.reps }) : t('common.minShort', { n: Math.round(it.sec / 60) })}
-                </Txt>
-              </Row>
+              <Pressable
+                key={`${it.drillId}-${i}`}
+                accessibilityRole="button"
+                onPress={() => openDrill(it.drillId)}
+                style={({ pressed }) => ({ opacity: pressed ? 0.6 : 1 })}
+              >
+                <Row style={{ minHeight: 44, justifyContent: 'space-between', paddingVertical: 10, borderBottomWidth: StyleSheet.hairlineWidth, borderBottomColor: colors.border }}>
+                  <Txt style={{ flex: 1 }} numberOfLines={1}>
+                    {L(nameOf(it.drillId))}
+                  </Txt>
+                  <Txt v="caption" dim style={{ writingDirection: 'ltr' }}>
+                    {it.reps ? t('common.reps', { n: it.reps }) : t('common.minShort', { n: Math.round(it.sec / 60) })}
+                  </Txt>
+                  <Icon name="chevron" size={14} color={colors.textFaint} strokeWidth={2} />
+                </Row>
+              </Pressable>
             ))}
           </View>
           <View style={{ marginTop: space.lg }}>

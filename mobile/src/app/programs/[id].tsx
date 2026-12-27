@@ -18,7 +18,7 @@ import {
 } from '@/domain/programs';
 import { L, t } from '@/lib/i18n';
 import { planMinutes } from '@/lib/format';
-import { useContinueProgram } from '@/lib/plans';
+import { useContinueProgram, useOpenDrill } from '@/lib/plans';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useApp } from '@/providers/AppState';
 import { useSubscription } from '@/providers/Subscription';
@@ -33,6 +33,7 @@ export default function ProgramDetail() {
   const { data, stopProgram } = useApp();
   const { nameOf, has } = useSubscription();
   const go = useContinueProgram();
+  const openDrill = useOpenDrill();
   const program = getProgram(id);
   if (!program) return null;
 
@@ -116,9 +117,19 @@ export default function ProgramDetail() {
         {next ? (
           <View style={{ borderRadius: radius.lg, backgroundColor: colors.surface, borderWidth: 1, borderColor: colors.border, paddingHorizontal: space.md }}>
             {preview.items.map((it, i) => (
-              <Row
+              <Pressable
                 key={`${it.drillId}-${i}`}
-                style={{ paddingVertical: space.md, borderTopWidth: i ? StyleSheet.hairlineWidth : 0, borderTopColor: colors.border }}
+                accessibilityRole="button"
+                onPress={() => openDrill(it.drillId)}
+                style={({ pressed }) => ({
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  gap: space.md,
+                  paddingVertical: space.md,
+                  borderTopWidth: i ? StyleSheet.hairlineWidth : 0,
+                  borderTopColor: colors.border,
+                  opacity: pressed ? 0.6 : 1,
+                })}
               >
                 <DrillThumb id={it.drillId} width={72} height={46} radius={radius.sm} />
                 <Txt numberOfLines={2} style={{ flex: 1, fontFamily: fonts.semibold, fontSize: 15, lineHeight: 20 }}>
@@ -127,7 +138,8 @@ export default function ProgramDetail() {
                 <Txt v="caption" dim style={{ fontFamily: fonts.semibold }}>
                   {it.sec ? t('common.minShort', { n: Math.max(1, Math.round(it.sec / 60)) }) : t('common.reps', { n: it.reps })}
                 </Txt>
-              </Row>
+                <Icon name="chevron" size={14} color={colors.textFaint} strokeWidth={2} />
+              </Pressable>
             ))}
           </View>
         ) : null}

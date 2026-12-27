@@ -90,6 +90,8 @@ describe('drill demos look physically right', () => {
   });
 
   it('every view keeps the table and both players in the picture', () => {
+    // Collected and checked once: an expect per point took minutes.
+    const bad: string[] = [];
     for (const view of VIEWS) {
       const { W, H } = VIEW_SIZE[view];
       const cam = makeCamera(view, W, H);
@@ -108,15 +110,16 @@ describe('drill demos look physically right', () => {
           const s = buildScene(spec, t, { view, cam, pal: PALETTE_DARK, labels: { me: 'me', opp: 'opp' } });
           for (const pr of s.prims) {
             const pts = pr.k === 'line' ? [pr.a, pr.b] : pr.k === 'circle' ? [pr.c] : pr.pts;
-            for (const [x, y] of pts) expect(Number.isFinite(x) && Number.isFinite(y)).toBe(true);
+            for (const [x, y] of pts) if (!Number.isFinite(x) || !Number.isFinite(y)) bad.push(`${id} ${view} ${t.toFixed(1)} ${pr.k}`);
           }
           // Both players (their heads) stay in the picture.
           for (const l of s.labels) {
-            expect([id, view, l.x > 0 && l.x < W && l.y > 0 && l.y < H]).toEqual([id, view, true]);
+            if (!(l.x > 0 && l.x < W && l.y > 0 && l.y < H)) bad.push(`${id} ${view} ${t.toFixed(1)} out of the picture`);
           }
         }
       }
     }
+    expect(bad).toEqual([]);
   });
 
   it('mirrors the picture for left-handers', () => {

@@ -39,6 +39,10 @@ export interface Drill {
   premium: boolean;
   name: Bilingual;
   description: Bilingual;
+  /** What to do, in order. Missing only in a list cached before this field existed. */
+  steps?: BilingualList;
+  /** What counts as a success in this drill (the check button in a workout). */
+  success?: Bilingual;
   tips: BilingualList;
   mistakes: BilingualList;
   /** Path inside the private `drill-videos` storage bucket (premium only). */
