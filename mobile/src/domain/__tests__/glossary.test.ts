@@ -123,4 +123,10 @@ describe('drill instructions', () => {
     const old = /חיתוך|חתוכ|דחיפות|חסימ|סיבוב צד|סיבוב אחורי|סטופ/;
     for (const d of ALL) for (const x of [d.name.he, d.description.he, ...d.steps!.he, ...d.tips.he, ...d.mistakes.he, d.success!.he]) expect(x).not.toMatch(old);
   });
+
+  it('puts the searched term itself first', () => {
+    for (const x of TERMS) expect(searchTerms(x.name.he)[0].id).toBe(x.id);
+    expect(searchTerms('צ׳ופ')[0].id).toBe('chop');
+    expect(searchTerms('ספין')[0].id).toBe('spin');
+  });
 });

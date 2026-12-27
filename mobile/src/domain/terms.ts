@@ -135,7 +135,9 @@ const names = (x: Term) => [x.name.he, x.name.en, ...(x.also?.he ?? []), ...(x.a
 export function searchTerms(query: string): Term[] {
   const q = norm(query.trim());
   if (!q) return TERMS;
-  const byName = TERMS.filter((x) => names(x).some((n) => n.includes(q)));
+  // The term itself first ("chop" before "push", which some call a short chop), then other full names.
+  const rank = (x: Term) => (norm(x.name.he) === q || norm(x.name.en) === q ? 0 : names(x).includes(q) ? 1 : names(x).some((n) => n.startsWith(q)) ? 2 : 3);
+  const byName = TERMS.filter((x) => names(x).some((n) => n.includes(q))).sort((a, b) => rank(a) - rank(b));
   return byName.length ? byName : TERMS.filter((x) => norm(`${x.short.he} ${x.short.en}`).includes(q));
 }
 
