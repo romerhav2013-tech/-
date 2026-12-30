@@ -5,6 +5,7 @@ import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.os.Build
+import android.util.Log
 import com.google.mediapipe.framework.image.BitmapImageBuilder
 import com.google.mediapipe.tasks.core.BaseOptions
 import com.google.mediapipe.tasks.core.Delegate
@@ -58,13 +59,21 @@ class StrokePoseModule : Module() {
 
     Events("onProgress")
 
-    AsyncFunction("track") Coroutine { uri: String -> withContext(Dispatchers.Default) { track(uri) } }
+    AsyncFunction("track") Coroutine { uri: String -> withContext(Dispatchers.Default) { logged { track(uri) } } }
 
     AsyncFunction("stills") Coroutine { uri: String, times: List<Double> -> withContext(Dispatchers.IO) { stills(uri, times) } }
 
     Function("cancel") { turn.incrementAndGet() }
 
     OnDestroy { turn.incrementAndGet() }
+  }
+
+  /** The screen only says that the analysis stopped; the reason goes to the phone's own log. */
+  private suspend fun <T> logged(work: suspend () -> T): T = try {
+    work()
+  } catch (e: Throwable) {
+    if (e !is Cancelled) Log.w("StrokePose", "Analysis stopped", e)
+    throw e
   }
 
   private fun open(uri: String): MediaMetadataRetriever {

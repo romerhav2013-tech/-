@@ -148,6 +148,22 @@ export default function AiCoach() {
       </Section>
 
       <Section title={t('ai.step2')}>
+        {/* What went wrong comes first: under the tips it would sit below the edge of the screen. */}
+        {failure && (
+          <View style={{ marginBottom: space.md }}>
+            <Notice tone="error" title={t(failure === 'perm' ? 'ai.permTitle' : 'ai.errorTitle')} body={t(`ai.fail.${failure}` as TKey)} />
+          </View>
+        )}
+        {problem && (
+          <View style={{ marginBottom: space.md }}>
+            <Notice
+              tone="error"
+              title={t(`ai.problem.${problem}Title` as TKey)}
+              body={t(`ai.problem.${problem}` as TKey)}
+              action={problem === 'other_hand' ? <LinkAction label={t('ai.switchHand')} onPress={() => updateSettings({ handedness: hand === 'right' ? 'left' : 'right' })} /> : undefined}
+            />
+          </View>
+        )}
         <Card>
           {busy ? (
             <View accessibilityLiveRegion="polite">
@@ -186,21 +202,6 @@ export default function AiCoach() {
             </>
           )}
         </Card>
-        {failure && (
-          <View style={{ marginTop: space.md }}>
-            <Notice tone="error" title={t(failure === 'perm' ? 'ai.permTitle' : 'ai.errorTitle')} body={t(`ai.fail.${failure}` as TKey)} />
-          </View>
-        )}
-        {problem && (
-          <View style={{ marginTop: space.md }}>
-            <Notice
-              tone="error"
-              title={t(`ai.problem.${problem}Title` as TKey)}
-              body={t(`ai.problem.${problem}` as TKey)}
-              action={problem === 'other_hand' ? <LinkAction label={t('ai.switchHand')} onPress={() => updateSettings({ handedness: hand === 'right' ? 'left' : 'right' })} /> : undefined}
-            />
-          </View>
-        )}
       </Section>
 
       {past ? (
