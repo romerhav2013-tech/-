@@ -32,7 +32,7 @@ interface AuthContextValue {
   profile: Profile | null;
   ageStatus: AgeStatus;
   consent: ConsentStatus;
-  /** Can personal data go to the cloud (sync, AI coach, coach link, purchases)? */
+  /** Can personal data go to the cloud (sync, coach link, purchases)? */
   cloudOk: boolean;
   signIn: (email: string, password: string) => Promise<void>;
   signUp: (email: string, password: string) => Promise<{ needsConfirmation: boolean }>;

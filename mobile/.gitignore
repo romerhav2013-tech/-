@@ -47,3 +47,9 @@ example
 .env.local
 supabase/.env
 scripts/drill-videos/tt.js
+
+# copied by scripts/web-pose.mjs before a web build
+/public/pose/
+
+# native build output of local modules
+/modules/*/android/build/

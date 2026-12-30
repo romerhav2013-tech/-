@@ -59,7 +59,7 @@ src/
 supabase/
   migrations/     Schema, RLS policies, RPCs, triggers, storage bucket
   seed/           Premium drill catalog (JSON) → `npm run seed:build` → seed.sql
-  functions/      ai-coach, revenuecat-webhook, delete-account, parental-consent
+  functions/      revenuecat-webhook, delete-account, parental-consent
   tests/          SQL tests for the RLS rules
 ```
 
@@ -94,14 +94,12 @@ Key design choices:
 4. Set the Edge Function secrets and deploy:
    ```bash
    supabase secrets set \
-     ANTHROPIC_API_KEY=... \
      REVENUECAT_SECRET_API_KEY=...        # RevenueCat v1 secret key
      REVENUECAT_WEBHOOK_SECRET=...        # any long random string, also set in RevenueCat
    # optional
-   supabase secrets set AI_DAILY_LIMIT=10 \
+   supabase secrets set \
      RESEND_API_KEY=... CONSENT_FROM_EMAIL="TT Coach <consent@yourdomain>" \
      CONSENT_PAGE_URL=https://yourdomain/consent PRIVACY_URL=https://yourdomain/privacy
-   supabase functions deploy ai-coach
    supabase functions deploy delete-account
    supabase functions deploy revenuecat-webhook --no-verify-jwt
    supabase functions deploy parental-consent --no-verify-jwt
@@ -126,14 +124,26 @@ limits, server-set `updated_at`, coach invite codes and the limit on guessing th
 
 | Function | What it does |
 | --- | --- |
-| `ai-coach` | Takes about 6 frames from the user's clip (the video itself stays on the phone), asks Claude for structured feedback on stance, grip and arm motion, validates it, stores it in `ai_feedback`. Premium only, `AI_DAILY_LIMIT` per day. |
 | `revenuecat-webhook` | Called by RevenueCat webhooks and by the app after a purchase/restore. Always re-reads the subscriber from the RevenueCat API before writing `entitlements`. |
 | `delete-account` | In-app account deletion: deletes the RevenueCat subscriber, then the auth user (all rows cascade). |
 | `parental-consent` | Emails the parent of a user under 16 a 6-digit code (stored only as a salted hash, 5 attempts). The child types it in the app (`verify_code`) and the profile is marked as approved. If `CONSENT_PAGE_URL` is set, the email also links to an approve/decline page; the `*.supabase.co` domain serves HTML as plain text, so host that page on your own domain. Without Resend configured nothing is sent: the app says so and the code is only logged. Builds without a server use an on-device parent approval instead (adult check + name + guardian confirmation), which can be withdrawn from the consent screen. |
 
-The AI coach uses the model id in `supabase/functions/ai-coach/index.ts`. It has server-side
-fallback on (`fallbacks: 'default'`): if that model is overloaded, Anthropic may serve the
-request with a fallback model rather than fail. Remove the `betas` and `fallbacks` lines if you need one fixed model.
+### AI coach (no server)
+
+The stroke check runs on the device, so it needs no key and no account:
+
+| Part | Where |
+| --- | --- |
+| Finding the body in a clip | Android: `modules/stroke-pose` (Kotlin, MediaPipe Pose Landmarker). Web: `src/lib/pose.web.ts`, same model. iOS: not built yet, the screen says so and the paywall leaves the feature out. |
+| Finding strokes and measuring them | `src/domain/stroke/analyze.ts`, plain functions with tests |
+| What the coach says | `src/domain/stroke/feedback.ts`, one text per measurement and side |
+
+MediaPipe reports usage statistics to Google by default. The module's `AndroidManifest.xml`
+removes the sender, because the app promises that nothing about a clip leaves the phone. Keep
+that when updating the library.
+
+`npm run build:web` copies the model and MediaPipe's browser files to `public/pose` and exports
+the web build. The `ai_feedback` table from the first version of the feature is unused.
 
 ## 4. RevenueCat & store products
 

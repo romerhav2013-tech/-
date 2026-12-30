@@ -8,6 +8,8 @@ export const KEYS = {
   /** The umpire: the match being played, and the last finished ones. */
   matchLive: 'ttcoach:match-live:v1',
   matches: 'ttcoach:matches:v1',
+  /** Stroke checks made on the phone. */
+  strokeChecks: 'ttcoach:stroke-checks:v1',
 } as const;
 
 export async function loadJSON<T>(key: string): Promise<T | null> {

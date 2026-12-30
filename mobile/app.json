@@ -11,9 +11,9 @@
       "bundleIdentifier": "com.example.ttcoach",
       "supportsTablet": true,
       "infoPlist": {
-        "NSCameraUsageDescription": "Used to film a short clip of your stroke for AI technique feedback.",
-        "NSMicrophoneUsageDescription": "Video clips are recorded with sound; audio is never analyzed or uploaded.",
-        "NSPhotoLibraryUsageDescription": "Choose an existing clip of your stroke for AI technique feedback.",
+        "NSCameraUsageDescription": "Used to film a short clip of your stroke for technique feedback. The clip is analyzed on the device.",
+        "NSMicrophoneUsageDescription": "Video clips are recorded with sound; the sound is never used or uploaded.",
+        "NSPhotoLibraryUsageDescription": "Choose an existing clip of your stroke for technique feedback. The clip is analyzed on the device.",
         "ITSAppUsesNonExemptEncryption": false
       }
     },
@@ -68,9 +68,9 @@
       [
         "expo-image-picker",
         {
-          "photosPermission": "Choose an existing clip of your stroke for AI technique feedback.",
-          "cameraPermission": "Used to film a short clip of your stroke for AI technique feedback.",
-          "microphonePermission": "Video clips are recorded with sound; audio is never analyzed or uploaded."
+          "photosPermission": "Choose an existing clip of your stroke for technique feedback. The clip is analyzed on the device.",
+          "cameraPermission": "Used to film a short clip of your stroke for technique feedback. The clip is analyzed on the device.",
+          "microphonePermission": "Video clips are recorded with sound; the sound is never used or uploaded."
         }
       ]
     ],

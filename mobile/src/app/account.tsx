@@ -50,7 +50,7 @@ export default function Account() {
       <Txt v="bodyLg">{user ? t('acct.body') : t('acct.bodyLocal')}</Txt>
       {user && (
         <Card style={{ marginTop: space.lg }}>
-          {[t('acct.item1'), t('acct.item2'), t('acct.item3'), t('acct.item4')].map((i, k) => (
+          {[t('acct.item1'), t('acct.item2'), t('acct.item4')].map((i, k) => (
             <Txt key={i} dim style={{ marginTop: k ? space.sm : 0 }}>
               {i}
             </Txt>

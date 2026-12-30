@@ -237,8 +237,10 @@ and period, a trial line only when real, restore and terms as quiet links. No co
 no fake discounts, no crossed-out prices, no "most popular" unless measured.
 
 **Coach mode and AI coach.** Coaches scan many athletes: dense list, one line per athlete,
-last session date and adherence as numbers. AI coach: show the result (score ring and
-three concrete tips), never a robot, sparkle or "AI-powered" label.
+last session date and adherence as numbers. AI coach: show the result, never a robot,
+sparkle or "AI-powered" label. It runs on the phone (section 23 of `DESIGN-HE.md`): no overall
+grade, only "n of m measurements in range", the one thing to fix first, and a plain line about
+what the camera did not see. Never claim it checks the grip, the racket or the ball.
 
 **Match with umpire (`app/match/`).** Read at 1 to 3 m, like the workout. The scoreboard is
 the table seen from the umpire's chair (`components/ScoreTable.tsx`: blue top, white edge and

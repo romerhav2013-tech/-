@@ -1,0 +1,22 @@
+plugins {
+  id 'com.android.library'
+  id 'expo-module-gradle-plugin'
+}
+
+group = 'expo.modules.strokepose'
+version = '1.0.0'
+
+android {
+  namespace "expo.modules.strokepose"
+  defaultConfig {
+    versionCode 1
+    versionName '1.0.0'
+    consumerProguardFiles 'consumer-rules.pro'
+  }
+  // The same model file serves Android and the web build, so the repo holds it once.
+  sourceSets.main.assets.srcDirs += ['../model']
+}
+
+dependencies {
+  implementation 'com.google.mediapipe:tasks-vision:0.10.35'
+}

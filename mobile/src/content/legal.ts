@@ -47,8 +47,8 @@ export const TERMS: Doc = {
     {
       h: { he: '5. מאמן AI', en: '5. AI coach' },
       p: {
-        he: 'המשוב של מאמן ה-AI נוצר אוטומטית ממספר תמונות סטילס מהסרטון שלך, ועלול להיות שגוי או חלקי. אין לראות בו תחליף למאמן מוסמך. יש להעלות רק סרטונים שלך או של מי שנתן/ה לך רשות.',
-        en: 'AI coach feedback is generated automatically from a few still frames of your clip and may be wrong or incomplete. It does not replace a qualified coach. Only submit clips of yourself or of people who gave you permission.',
+        he: 'המשוב של מאמן ה-AI נוצר אוטומטית בתוך הטלפון, ממדידה משוערת של תנוחת הגוף בסרטון, ועלול להיות שגוי או חלקי. אין לראות בו תחליף למאמן מוסמך. יש לנתח רק סרטונים שלך או של מי שנתנו לכך רשות.',
+        en: 'AI coach feedback is generated automatically on your phone from an approximate measurement of the body position in your clip, and may be wrong or incomplete. It does not replace a qualified coach. Only analyze clips of yourself or of people who gave you permission.',
       },
     },
     {
@@ -102,22 +102,22 @@ export const PRIVACY: Doc = {
     {
       h: { he: 'איזה מידע אנחנו אוספים', en: 'What we collect' },
       p: {
-        he: '• תאריך לידה — לבדיקת גיל ולצורך אישור הורה.\n• שם, אימייל ותשובות שאלון ההרשמה (רמה, סגנון, מטרות) — נשמרים במכשיר, לצורך התאמת האימונים.\n• כתובת אימייל וסיסמה (מוצפנת) — אם יצרת חשבון.\n• נתוני אימון — אימונים, תוצאות, הערות, הישגים — במכשיר, ובענן רק אם יש לך מנוי או מאמן מקושר.\n• מאמן AI — כ-6 תמונות סטילס מהסרטון שבחרת, והמשוב שנוצר. הסרטון עצמו לא עולה לשרת.\n• אימייל של הורה — למשתמשים מתחת לגיל 16, לשליחת בקשת האישור.\n• רכישות — מצב המנוי (לא פרטי תשלום; התשלום מתבצע אצל Apple או Google).',
-        en: '• Birth date — to check age and for parental consent.\n• Name, email and your sign-up answers (level, style, goals) — kept on your device, to fit your training.\n• Email and password (hashed) — if you create an account.\n• Training data — workouts, results, notes, badges — on your device, and in the cloud only if you subscribe or are linked to a coach.\n• AI coach — about 6 still frames from the clip you choose, and the feedback generated. The video itself is not uploaded.\n• Parent’s email — for users under 16, to send the consent request.\n• Purchases — your subscription status (no payment details; payment is handled by Apple or Google).',
+        he: '• תאריך לידה — לבדיקת גיל ולצורך אישור הורה.\n• שם, אימייל ותשובות שאלון ההרשמה (רמה, סגנון, מטרות) — נשמרים במכשיר, לצורך התאמת האימונים.\n• כתובת אימייל וסיסמה (מוצפנת) — אם יצרת חשבון.\n• נתוני אימון — אימונים, תוצאות, הערות, הישגים — במכשיר, ובענן רק אם יש לך מנוי או מאמן מקושר.\n• מאמן AI: הסרטון מנותח בתוך הטלפון. הסרטון, התמונות ומדידות הגוף לא נשלחים לאף אחד. רק תוצאות המדידה נשמרות, במכשיר בלבד, ונמחקות עם שאר הנתונים.\n• אימייל של הורה — למשתמשים מתחת לגיל 16, לשליחת בקשת האישור.\n• רכישות — מצב המנוי (לא פרטי תשלום; התשלום מתבצע אצל Apple או Google).',
+        en: '• Birth date — to check age and for parental consent.\n• Name, email and your sign-up answers (level, style, goals) — kept on your device, to fit your training.\n• Email and password (hashed) — if you create an account.\n• Training data — workouts, results, notes, badges — on your device, and in the cloud only if you subscribe or are linked to a coach.\n• AI coach: the clip is analyzed on your phone. The video, its pictures and the body measurements are not sent to anyone. Only the measurement results are kept, on the device only, and are deleted with the rest of your data.\n• Parent’s email — for users under 16, to send the consent request.\n• Purchases — your subscription status (no payment details; payment is handled by Apple or Google).',
       },
     },
     {
       h: { he: 'למה', en: 'Why' },
       p: {
-        he: 'כדי לספק את השירות (גיבוי, סנכרון, ניתוח, מצב מאמן), לאמת מנויים, לשלוח תזכורות שביקשת (מקומיות במכשיר), ולעמוד בדרישות חוק.',
-        en: 'To provide the Service (backup, sync, analysis, coach mode), verify subscriptions, send the reminders you asked for (local, on your device), and comply with the law.',
+        he: 'כדי לספק את השירות (גיבוי, סנכרון, מצב מאמן), לאמת מנויים, לשלוח תזכורות שביקשת (מקומיות במכשיר), ולעמוד בדרישות חוק.',
+        en: 'To provide the Service (backup, sync, coach mode), verify subscriptions, send the reminders you asked for (local, on your device), and comply with the law.',
       },
     },
     {
       h: { he: 'עם מי אנחנו משתפים', en: 'Who we share with' },
       p: {
-        he: 'ספקי שירות שמעבדים מידע עבורנו בלבד: Supabase (אחסון ומסד נתונים), Anthropic (ניתוח התמונות של מאמן ה-AI), RevenueCat ו-Apple/Google (מנויים), ו-[ספק אימייל] (אימייל לאישור הורה). המאמן שלך רואה את נתוני האימון שלך רק אם הצטרפת אליו.',
-        en: 'Service providers that process data on our behalf only: Supabase (storage and database), Anthropic (analyzing AI coach frames), RevenueCat and Apple/Google (subscriptions), and [email provider] (parental consent email). Your coach sees your training data only if you joined them.',
+        he: 'ספקי שירות שמעבדים מידע עבורנו בלבד: Supabase (אחסון ומסד נתונים), RevenueCat ו-Apple/Google (מנויים), ו-[ספק אימייל] (אימייל לאישור הורה). המאמן שלך רואה את נתוני האימון שלך רק אם הצטרפת אליו.',
+        en: 'Service providers that process data on our behalf only: Supabase (storage and database), RevenueCat and Apple/Google (subscriptions), and [email provider] (parental consent email). Your coach sees your training data only if you joined them.',
       },
     },
     {

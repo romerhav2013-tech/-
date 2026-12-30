@@ -150,7 +150,7 @@ export default function DrillDetail() {
                   const uri = await pickVideo(source, drill.id);
                   if (uri) updateSettings({ drillVideos: { ...settings.drillVideos, [drill.id]: uri } });
                 } catch (e) {
-                  setMineError(e instanceof Error && e.message === 'permission' ? t('ai.permBody') : t('drill.myVideoError'));
+                  setMineError(e instanceof Error && e.message === 'permission' ? t('common.permBody') : t('drill.myVideoError'));
                 }
               }}
               onRemove={() => {

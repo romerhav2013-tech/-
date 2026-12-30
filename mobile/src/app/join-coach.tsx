@@ -28,7 +28,7 @@ export default function JoinCoach() {
 
   async function join() {
     if (!cloudOk) return router.push('/consent');
-    if (!supabase) return setResult({ ok: false, text: t('ai.err.not_configured') });
+    if (!supabase) return setResult({ ok: false, text: t('common.needsServer') });
     setBusy(true);
     setResult(null);
     try {
@@ -85,7 +85,7 @@ export default function JoinCoach() {
       <Txt dim>{t('join.sub')}</Txt>
       <Gap />
       {!configured ? (
-        <Txt dim>{t('ai.err.not_configured')}</Txt>
+        <Txt dim>{t('common.needsServer')}</Txt>
       ) : (
         <View style={{ gap: space.md }}>
           <Input label={t('join.name')} value={name} onChangeText={setName} maxLength={60} autoComplete="name" />

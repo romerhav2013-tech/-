@@ -8,6 +8,7 @@ import { PROGRAMS } from '@/domain/programs';
 import { SOLO_PLANS } from '@/domain/solo';
 import { FREE_HISTORY_DAYS } from '@/domain/stats';
 import { L, t, type TKey } from '@/lib/i18n';
+import { poseAvailable } from '@/lib/pose';
 import { fonts, radius, space, useTheme } from '@/lib/theme';
 import { useAuth } from '@/providers/Auth';
 import { useSubscription } from '@/providers/Subscription';
@@ -49,7 +50,8 @@ export function ProIncludes({ compare = true }: { compare?: boolean }) {
       title: t('pw.incl.adaptiveTitle'),
       body: t('pw.incl.adaptiveBody', { n: ADAPTIVE.lookbackSessions, up: pct(ADAPTIVE.progressAt), down: pct(ADAPTIVE.keepAt), mid: pct(ADAPTIVE.volumeUpAt), min: ADAPTIVE.minAttempts }),
     },
-    { icon: 'video', title: t('pw.incl.aiTitle'), body: t('pw.incl.aiBody'), server: true },
+    // Only where the phone can really do it (not on iOS yet).
+    ...(poseAvailable ? [{ icon: 'video' as const, title: t('pw.incl.aiTitle'), body: t('pw.incl.aiBody') }] : []),
     { icon: 'chart', title: t('pw.incl.statsTitle'), body: t('pw.incl.statsBody', { n: FREE_HISTORY_DAYS }) },
     { icon: 'shield', title: t('pw.incl.syncTitle'), body: t('pw.incl.syncBody'), server: true },
   ];
@@ -102,7 +104,7 @@ export function ProIncludes({ compare = true }: { compare?: boolean }) {
               {t('pw.premium')}
             </Txt>
           </Row>
-          {COMPARISON.map((r) => (
+          {COMPARISON.filter((r) => r.key !== 'aiCoach' || poseAvailable).map((r) => (
             <Row key={r.key} gap={0} style={{ paddingHorizontal: space.md, minHeight: 40, borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border }}>
               <Txt v="caption" style={{ flex: 1, paddingVertical: 8 }}>
                 {t(`cmp.${r.key}` as TKey)}

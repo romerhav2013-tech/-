@@ -1,7 +1,6 @@
 /**
  * Age gate. The app is for ages 12+. Users under 16 need verified parental consent
- * before any personal data leaves the device (cloud sync, AI coach, coach link,
- * purchases). Until then they can use the free features in local-only mode.
+ * before any personal data leaves the device (cloud sync, coach link, purchases). Until then they can use the free features in local-only mode.
  */
 export const MIN_AGE = 12;
 export const CONSENT_AGE = 16;
@@ -30,7 +29,7 @@ export function ageStatus(birthDate: string, now: Date): AgeStatus {
   return 'adult';
 }
 
-/** Can this user's data go to the cloud (sync, AI analysis, coach link, purchase)? */
+/** Can this user's data go to the cloud (sync, coach link, purchase)? */
 export function cloudAllowed(status: AgeStatus, consent: ConsentStatus): boolean {
   if (status === 'adult') return true;
   if (status === 'needsConsent') return consent === 'granted';

@@ -1,3 +1,4 @@
+import { STROKES } from '../stroke/analyze';
 import { he } from '@/lib/i18n/he';
 import { en } from '@/lib/i18n/en';
 import { BADGES } from '@/domain/gamification';
@@ -9,9 +10,10 @@ import { VIEWS } from '../drills/rig';
 test('dynamic keys exist', () => {
   const keys = [
     ...['progress','volumeUp','keep','regress','volumeDown','addWeakness'].map((k) => `adapt.${k}`),
-    ...['stance','grip','arm'].map((k) => `ai.${k}`),
+    ...['stance','body','arm','moment1','moment2','moment3'].map((k) => `ai.${k}`),
     ...['good','ok','needs_work'].map((k) => `ai.rating.${k}`),
-    ...['premium_required','consent_required','rate_limited','refused','not_configured','generic'].map((k) => `ai.err.${k}`),
+    ...['no_player','arm_hidden','no_stroke','other_hand'].flatMap((k) => [`ai.problem.${k}`, `ai.problem.${k}Title`]),
+    ...['perm','video','model'].map((k) => `ai.fail.${k}`),
     ...BADGES.map((b) => `badge.${b.id}`),
     ...CATEGORY_IDS.flatMap((c) => [`cat.${c}`, `cat.short.${c}`]),
     ...COMPARISON.flatMap((r) => [`cmp.${r.key}`, ...[r.free, r.premium].filter((v) => typeof v === 'string')]),
@@ -20,7 +22,7 @@ test('dynamic keys exist', () => {
     ...[1,2,3].map((l) => `level.${l}`),
     ...['solo','partner','robot'].map((m) => `mode.${m}`),
     ...['system','dark','light'].map((m) => `set.theme.${m}`),
-    ...['fh_drive','bh_drive','fh_loop','bh_loop','serve','push','flick','block'].map((s) => `stroke.${s}`),
+    ...STROKES.map((s) => `stroke.${s}`),
     ...Object.keys(FEATURE_REQUIREMENT).map((f) => `pw.feature.${f}`),
     ...[1,2,3,4,5].map((i) => `sum.feel${i}`),
     ...['errFull','errCode','errInactive','errConsent','errTooMany','errGeneric'].map((k) => `join.${k}`),

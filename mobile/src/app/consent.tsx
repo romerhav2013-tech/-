@@ -77,7 +77,7 @@ export default function Consent() {
       </Txt>
       <Card style={{ marginTop: space.lg }}>
         <Txt bold>{t('consent.whatTitle')}</Txt>
-        {[t('consent.what1'), t('consent.what2'), t('consent.what3'), t('consent.what4')].map((w) => (
+        {[t('consent.what1'), t('consent.what3'), t('consent.what4')].map((w) => (
           <Row key={w} gap={space.sm} style={{ marginTop: space.sm, alignItems: 'flex-start' }}>
             <View style={{ width: 12, height: 2, backgroundColor: colors.textFaint, marginTop: 11 }} />
             <Txt dim style={{ flex: 1 }}>

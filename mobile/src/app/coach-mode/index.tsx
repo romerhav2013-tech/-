@@ -116,7 +116,7 @@ export default function CoachMode() {
       </Row>
       {!supabase && (
         <View style={{ marginTop: space.lg }}>
-          <Notice body={t('ai.err.not_configured')} />
+          <Notice body={t('common.needsServer')} />
         </View>
       )}
 

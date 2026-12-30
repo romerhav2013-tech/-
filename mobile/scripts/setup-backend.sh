@@ -6,8 +6,8 @@
 # It asks for your keys (secret ones are typed hidden and never written to disk, except the
 # public ones that go into .env), then:
 #   1. links the Supabase project and applies the database schema + drill catalog
-#   2. stores the server secrets (Anthropic, RevenueCat, optional email)
-#   3. deploys the four Edge Functions
+#   2. stores the server secrets (RevenueCat, optional email)
+#   3. deploys the three Edge Functions
 #   4. writes .env with the public keys the app needs
 #
 # Requirements: Node 20+, a Supabase account + project, and psql (PostgreSQL client) for the seed.
@@ -28,8 +28,6 @@ echo "Dashboard → Connect → Connection string (URI, Session pooler), with yo
 DB_URL=$(ask_secret "Database connection string")
 
 say "Server secrets"
-echo "Anthropic Console → API keys (for the AI coach). Leave empty to skip the AI coach for now."
-ANTHROPIC=$(ask_secret "ANTHROPIC_API_KEY")
 echo "RevenueCat → Project settings → API keys → Secret API key (v1). Leave empty if not set up yet."
 RC_SECRET=$(ask_secret "REVENUECAT_SECRET_API_KEY")
 RC_HOOK=$(openssl rand -hex 24)
@@ -51,14 +49,12 @@ psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/seed.sql
 echo "Schema and drill catalog applied."
 
 say "2/4 Storing server secrets"
-args=("REVENUECAT_WEBHOOK_SECRET=$RC_HOOK" "AI_DAILY_LIMIT=10")
-[ -n "$ANTHROPIC" ] && args+=("ANTHROPIC_API_KEY=$ANTHROPIC")
+args=("REVENUECAT_WEBHOOK_SECRET=$RC_HOOK")
 [ -n "$RC_SECRET" ] && args+=("REVENUECAT_SECRET_API_KEY=$RC_SECRET")
 [ -n "$RESEND" ] && args+=("RESEND_API_KEY=$RESEND" "CONSENT_FROM_EMAIL=$FROM")
 $SB secrets set "${args[@]}"
 
 say "3/4 Deploying Edge Functions"
-$SB functions deploy ai-coach
 $SB functions deploy delete-account
 $SB functions deploy revenuecat-webhook --no-verify-jwt
 $SB functions deploy parental-consent --no-verify-jwt
