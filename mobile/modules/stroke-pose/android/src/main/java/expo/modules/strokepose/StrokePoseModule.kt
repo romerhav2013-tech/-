@@ -158,7 +158,8 @@ class StrokePoseModule : Module() {
           }
         }
       }.awaitAll()
-      if (read.get() == 0) throw UnreadableVideo()
+      // With most pictures missing, "no stroke" would be a guess about a clip nobody has seen.
+      if (read.get() * 2 < count) throw UnreadableVideo()
       found.mapIndexed { i, lm -> mapOf("t" to from + i / fps, "lm" to lm) }
     } finally {
       model.close()
