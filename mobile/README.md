@@ -143,7 +143,9 @@ removes the sender, because the app promises that nothing about a clip leaves th
 that when updating the library.
 
 `npm run build:web` copies the model and MediaPipe's browser files to `public/pose` and exports
-the web build. The `ai_feedback` table from the first version of the feature is unused.
+the web build. If the web host refuses `.task` files (the public demo page does, with a 415), build
+with `EXPO_PUBLIC_NO_POSE=1` and leave `pose/` out: the AI coach screen then says that it is not
+available there. The `ai_feedback` table from the first version of the feature is unused.
 
 ## 4. RevenueCat & store products
 

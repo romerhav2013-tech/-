@@ -8,7 +8,8 @@ import { LM_COUNT, type PoseFrame } from '@/domain/stroke/analyze';
 import { PoseFailed, type Still } from './poseTypes';
 
 export { PoseFailed, type Still };
-export const poseAvailable = typeof WebAssembly === 'object';
+/** A host that does not serve the model file is built with EXPO_PUBLIC_NO_POSE=1; the screen then says so. */
+export const poseAvailable = typeof WebAssembly === 'object' && process.env.EXPO_PUBLIC_NO_POSE !== '1';
 
 const FPS = 15;
 const MIN_FPS = 12;
