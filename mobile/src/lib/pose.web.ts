@@ -5,11 +5,11 @@
  */
 import type { PoseLandmarker } from '@mediapipe/tasks-vision';
 import { LM_COUNT, type PoseFrame } from '@/domain/stroke/analyze';
+import { bundleModels, fromBase64 } from './poseBundle';
 import { PoseFailed, type Still } from './poseTypes';
 
 export { PoseFailed, type Still };
-/** A host that does not serve the model file is built with EXPO_PUBLIC_NO_POSE=1; the screen then says so. */
-export const poseAvailable = typeof WebAssembly === 'object' && process.env.EXPO_PUBLIC_NO_POSE !== '1';
+export const poseAvailable = typeof WebAssembly === 'object';
 
 const FPS = 15;
 const MIN_FPS = 12;
@@ -37,13 +37,30 @@ function loadVision(base: string): Promise<Vision> {
     document.head.appendChild(el);
   });
 }
-function loadModel(): Promise<PoseLandmarker> {
+async function modelFile(url: string) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error('load');
+  const file = (await res.json()) as { name: string; base64: string };
+  return { name: file.name, data: fromBase64(file.base64) };
+}
+/** The part of the progress bar that belongs to loading the model, the first time only. */
+const LOAD_PART = 0.25;
+function loadModel(onProgress: (part: number) => void): Promise<PoseLandmarker> {
   model ??= (async () => {
     const base = new URL('pose/', document.baseURI).href;
-    const { FilesetResolver, PoseLandmarker } = await loadVision(base);
+    let parts = 0;
+    const step = <T>(v: T): T => {
+      onProgress((++parts / 4) * LOAD_PART);
+      return v;
+    };
+    const [{ FilesetResolver, PoseLandmarker }, ...models] = await Promise.all([
+      loadVision(base).then(step),
+      modelFile(`${base}pose_detector.json`).then(step),
+      modelFile(`${base}pose_landmarks_detector.json`).then(step),
+    ]);
     const files = await FilesetResolver.forVisionTasks(base.replace(/\/$/, ''));
     return PoseLandmarker.createFromOptions(files, {
-      baseOptions: { modelAssetPath: `${base}pose_landmarker_full.task`, delegate: 'CPU' },
+      baseOptions: { modelAssetBuffer: bundleModels(models), delegate: 'CPU' },
       runningMode: 'IMAGE',
       numPoses: 1,
     });
@@ -89,9 +106,10 @@ export async function trackPose(uri: string, onProgress: (part: number) => void)
   const mine = ++turn;
   const v = await open(uri);
   if (!v.videoWidth) throw new PoseFailed('video');
+  const loaded = model ? 0 : LOAD_PART;
   let landmarker: PoseLandmarker;
   try {
-    landmarker = await loadModel();
+    landmarker = await loadModel((part) => turn === mine && onProgress(part));
   } catch {
     throw new PoseFailed('model');
   }
@@ -107,7 +125,7 @@ export async function trackPose(uri: string, onProgress: (part: number) => void)
     const flat = r.landmarks[0];
     const body = r.worldLandmarks[0];
     out.push({ t, lm: flat && body && flat.length === LM_COUNT ? flat.flatMap((p, k) => [p.x, p.y, body[k].x, body[k].y, body[k].z, p.visibility]) : null });
-    onProgress((i + 1) / count);
+    onProgress(loaded + ((1 - loaded) * (i + 1)) / count);
     // Lets the progress bar draw between pictures.
     await new Promise((done) => setTimeout(done));
   }
